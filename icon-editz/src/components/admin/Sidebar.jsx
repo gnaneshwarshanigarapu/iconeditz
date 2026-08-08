@@ -40,12 +40,6 @@ export default function Sidebar({ mobileOpen = false, onMobileClose, collapsed =
   const isWebsiteActive = location.pathname.startsWith('/admin/content')
   const [websiteOpen, setWebsiteOpen] = useState(isWebsiteActive)
 
-  useEffect(() => {
-    if (isWebsiteActive) {
-      setWebsiteOpen(true)
-    }
-  }, [isWebsiteActive])
-
   // Close mobile drawer on route change
   useEffect(() => {
     if (onMobileClose) onMobileClose()

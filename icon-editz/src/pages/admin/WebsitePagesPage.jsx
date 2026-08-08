@@ -56,9 +56,9 @@ export default function WebsitePagesPage() {
     <div className="flex flex-col gap-6 max-w-6xl mx-auto space-y-2">
       {/* Top Banner Card */}
       <div className="rounded-2xl border border-white/10 bg-[#0e081f]/90 p-6 shadow-2xl backdrop-blur-xl">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-black text-white sm:text-3xl flex items-center gap-2">
+            <h1 className="text-2xl font-black text-white sm:text-3xl flex items-center gap-3">
               <Globe className="h-7 w-7 text-purple-400" />
               <span>CMS Page Manager</span>
             </h1>
@@ -67,15 +67,22 @@ export default function WebsitePagesPage() {
             </p>
           </div>
 
-          <div className="relative w-64">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted h-4 w-4" />
-            <input
-              type="search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search website pages..."
-              className="w-full rounded-xl border border-white/10 bg-white/[0.05] pl-9 pr-4 py-2 text-xs text-white placeholder:text-text-muted outline-none focus:border-primary"
-            />
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2 rounded-xl bg-white/[0.04] border border-white/10 px-3 py-1.5 text-xs text-text-muted">
+              <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span className="font-semibold text-white">{pages.length}</span> Total Pages
+            </div>
+
+            <div className="relative w-64">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted h-4 w-4" />
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search website pages..."
+                className="w-full rounded-xl border border-white/10 bg-white/[0.05] pl-9 pr-4 py-2 text-xs text-white placeholder:text-text-muted outline-none focus:border-primary transition-colors"
+              />
+            </div>
           </div>
         </div>
       </div>
