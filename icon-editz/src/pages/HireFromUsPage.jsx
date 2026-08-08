@@ -39,11 +39,44 @@ export default function HireFromUsPage() {
     <div className="relative overflow-hidden bg-[#0b0717] py-32 text-white">
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_15%_20%,rgba(124,58,237,.25),transparent_28%),radial-gradient(circle_at_80%_70%,rgba(192,38,211,.16),transparent_30%)]" />
       <div className="relative mx-auto grid max-w-7xl gap-10 px-6 lg:grid-cols-[.82fr_1fr] lg:px-8">
-        <motion.section initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} className="self-center">
-          <span className="inline-flex rounded-full border border-violet-400/30 bg-violet-500/10 px-4 py-2 text-xs font-semibold tracking-[.18em] text-violet-100">BOOK ICON EDITZ</span>
-          <h1 className="mt-6 text-5xl font-semibold leading-[.96] tracking-tight sm:text-6xl">{hero.heading || 'Let\'s Build Your\nNext Creative\nProject Together'}</h1>
-          <p className="mt-6 max-w-xl text-base leading-8 text-white/65 sm:text-lg">{hero.description || 'Tell us about your project and we\'ll prepare the perfect editing, motion graphics, branding, or content creation solution.'}</p>
-          <div className="mt-10 grid gap-3 sm:grid-cols-2">{['Fast Response', 'Professional Editing', 'Brand Strategy', 'Worldwide Remote Service'].map((item) => <div key={item} className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.06] p-4 shadow-xl backdrop-blur-xl"><span className="grid h-8 w-8 place-items-center rounded-full bg-violet-500/20 text-violet-200"><Check className="h-4 w-4" /></span><span className="text-sm font-semibold">{item}</span></div>)}</div>
+        <motion.section initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} className="self-center space-y-8">
+          <div>
+            <span className="inline-flex rounded-full border border-violet-400/30 bg-violet-500/10 px-4 py-2 text-xs font-semibold tracking-[.18em] text-violet-100">BOOK ICON EDITZ</span>
+            <h1 className="mt-6 text-4xl font-semibold leading-[.98] tracking-tight sm:text-5xl lg:text-6xl">{hero.heading || "Transform your creative vision into reality."}</h1>
+            <p className="mt-6 max-w-xl text-base leading-8 text-white/65 sm:text-lg">{hero.description || 'Master professional video editing skills or hire us for custom creative storytelling, 3D lyric visualizers, and brand motion graphics.'}</p>
+          </div>
+
+          {/* Smartphone Mockup Card */}
+          <div className="relative max-w-[340px] overflow-hidden rounded-[2.5rem] border-[4px] border-violet-500/30 bg-[#0d071b] p-4 shadow-[0_30px_90px_rgba(139,92,246,0.35)] backdrop-blur-2xl">
+            <div className="mx-auto mb-4 h-4 w-28 rounded-full bg-black/60 border border-white/10" />
+
+            <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-4 text-center">
+              <div className="relative mx-auto h-20 w-20 overflow-hidden rounded-full border-2 border-violet-400 shadow-lg shadow-violet-500/30">
+                <img src="/assets/logos/icon-editz.jpg" alt="Profile" className="h-full w-full object-cover" />
+              </div>
+
+              <h3 className="mt-3 text-base font-extrabold text-white">{hero.profileName || 'ICON EDITZ'}</h3>
+              <p className="text-xs text-violet-400 font-semibold">{hero.profileTagline || 'Creative Video Studio'}</p>
+              <p className="mt-2 text-[11px] leading-relaxed text-white/60">
+                {hero.profileBio || 'DOP | Filmmaker | Video Editor | Drone Pilot | Motion Graphics'}
+              </p>
+
+              <button type="button" className="mt-3 w-full rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-500 py-2 text-xs font-bold text-white shadow-md shadow-violet-500/20">
+                Follow Us
+              </button>
+            </div>
+
+            <div className="mt-3 grid grid-cols-3 gap-2">
+              {['REEL', 'POST', 'VIDEO'].map((tag, idx) => (
+                <div key={idx} className="group relative aspect-[3/4] overflow-hidden rounded-xl border border-white/10 bg-gradient-to-b from-violet-500/20 to-black/40 p-2 text-left">
+                  <span className="rounded bg-violet-500/40 px-1 py-0.5 text-[8px] font-black text-white uppercase">{tag}</span>
+                  <p className="absolute bottom-2 left-2 right-2 text-[10px] font-bold text-white leading-tight">Project {idx + 1}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">{['Fast Response', 'Professional Editing', 'Brand Strategy', 'Worldwide Remote Service'].map((item) => <div key={item} className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.06] p-4 shadow-xl backdrop-blur-xl"><span className="grid h-8 w-8 place-items-center rounded-full bg-violet-500/20 text-violet-200"><Check className="h-4 w-4" /></span><span className="text-sm font-semibold">{item}</span></div>)}</div>
         </motion.section>
 
         <motion.form initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} onSubmit={submit} className="rounded-[2rem] border border-violet-500/20 bg-white/[0.07] p-6 shadow-2xl backdrop-blur-xl sm:p-8">

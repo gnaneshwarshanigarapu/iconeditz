@@ -132,6 +132,13 @@ export default function VisualPageCms({ page, sections }) {
         } catch (err) {
           throw new Error(`Invalid JSON syntax in advanced editor: ${err.message}`)
         }
+      } else if (rawJsonText) {
+        try {
+          const parsed = JSON.parse(rawJsonText)
+          if (Array.isArray(parsed.items)) {
+            finalContent.items = parsed.items
+          }
+        } catch {}
       }
 
       const { error: requestError } = await supabase

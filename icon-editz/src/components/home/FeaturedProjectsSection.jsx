@@ -25,18 +25,32 @@ const FeaturedProjectsSection = memo(function FeaturedProjectsSection({ visibleP
             className="group overflow-hidden rounded-[1.8rem] border border-white/10 bg-white/5 backdrop-blur-xl"
           >
             <div className="relative aspect-video overflow-hidden bg-black">
-              <ImageWithFallback
-                src={project.thumbnail || '/assets/images/og-icon-editz.png'}
-                alt={project.title}
-                className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                loading="lazy"
-                decoding="async"
-              />
-              <div className="absolute inset-0 flex items-center justify-center bg-black/30 opacity-0 transition group-hover:opacity-100">
-                <div className="rounded-full bg-primary/90 p-4 text-white">
-                  <Play className="h-6 w-6" />
-                </div>
-              </div>
+              {project.videoUrl ? (
+                <video
+                  src={project.videoUrl}
+                  poster={project.thumbnail || '/og-image.png'}
+                  controls
+                  muted
+                  loop
+                  playsInline
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <>
+                  <ImageWithFallback
+                    src={project.thumbnail || '/og-image.png'}
+                    alt={project.title}
+                    className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                  <div className="absolute inset-0 flex items-center justify-center bg-black/30 opacity-0 transition group-hover:opacity-100 pointer-events-none">
+                    <div className="rounded-full bg-primary/90 p-4 text-white">
+                      <Play className="h-6 w-6" />
+                    </div>
+                  </div>
+                </>
+              )}
             </div>
             <div className="p-6">
               <p className="text-sm uppercase tracking-[0.3em] text-primary">{project.category || 'Portfolio'}</p>

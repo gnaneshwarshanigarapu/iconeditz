@@ -43,7 +43,7 @@ export default function AdminRoutes() {
         {/* 12 Core Sidebar Modules */}
         <Route path="/dashboard" element={<AdminPage title="Enterprise Dashboard"><AdminDashboard /></AdminPage>} />
         <Route path="/content" element={<AdminPage title="Website Pages Overview"><WebsitePagesPage /></AdminPage>} />
-        <Route path="/services" element={<AdminPage title="Services Management"><ServicesAdminPage /></AdminPage>} />
+        <Route path="/services" element={<Navigate to="/admin/content/services" replace />} />
         <Route path="/products" element={<AdminPage title="Products / Assets"><ProductList /></AdminPage>} />
         <Route path="/coupons" element={<AdminPage title="Coupons & Offers"><CouponsPage /></AdminPage>} />
         <Route path="/orders" element={<AdminPage title="Customer Orders"><OrdersPage /></AdminPage>} />

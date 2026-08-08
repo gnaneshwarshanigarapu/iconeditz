@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react'
 export default function ImageWithFallback({ src, alt, className = '', loading = 'lazy', ...props }) {
   const [isLoaded, setIsLoaded] = useState(false)
   const [hasError, setHasError] = useState(false)
-  const safeSrc = src || '/assets/images/og-icon-editz.png'
+  const safeSrc = src || '/og-image.png'
 
   useEffect(() => {
     setIsLoaded(false)

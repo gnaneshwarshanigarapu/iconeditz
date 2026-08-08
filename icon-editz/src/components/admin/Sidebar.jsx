@@ -130,13 +130,7 @@ export default function Sidebar({ mobileOpen = false, onMobileClose, collapsed =
           )}
         </div>
 
-        {/* 3. Services */}
-        <NavLink to="/admin/services" className={navClass} title="Services">
-          <FiBriefcase className="text-lg text-amber-400 shrink-0" />
-          {!collapsed && <span>Services</span>}
-        </NavLink>
-
-        {/* 4. Products / Assets */}
+        {/* 2. Products / Assets */}
         <NavLink to="/admin/products" className={navClass} title="Products / Assets">
           <FiBox className="text-lg text-blue-400 shrink-0" />
           {!collapsed && <span>Products / Assets</span>}
