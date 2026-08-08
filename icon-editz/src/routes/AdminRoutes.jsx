@@ -7,7 +7,6 @@ import AdminLayout from '../layouts/AdminLayout'
 const AdminLogin = lazy(() => import('../pages/AdminLogin'))
 const AdminDashboard = lazy(() => import('../pages/admin/AdminDashboard'))
 const WebsitePagesPage = lazy(() => import('../pages/admin/WebsitePagesPage'))
-const ServicesAdminPage = lazy(() => import('../pages/admin/ServicesAdminPage'))
 const MediaLibraryPage = lazy(() => import('../pages/admin/MediaLibraryPage'))
 const OrdersPage = lazy(() => import('../pages/admin/OrdersPage'))
 const PaymentAttemptsPage = lazy(() => import('../pages/admin/PaymentAttemptsPage'))

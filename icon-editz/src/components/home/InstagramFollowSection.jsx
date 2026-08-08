@@ -1,9 +1,25 @@
 import React, { memo } from 'react'
 import { motion } from 'framer-motion'
-import { Instagram, Send, Sparkles } from 'lucide-react'
+import { Send, Sparkles } from 'lucide-react'
 import SectionShell from './SectionShell'
 import { useSiteContent } from '../../hooks/useSiteContent'
 import { useCmsPage } from '../../services/cms'
+
+const InstagramIcon = ({ className = "h-5 w-5" }) => (
+  <svg
+    className={className}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
+    <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+    <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
+  </svg>
+)
 
 const InstagramFollowSection = memo(function InstagramFollowSection() {
   const { content } = useSiteContent()
@@ -86,7 +102,7 @@ const InstagramFollowSection = memo(function InstagramFollowSection() {
               rel="noopener noreferrer"
               className="inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-violet-600 to-fuchsia-500 px-6 py-4 text-sm font-extrabold text-white shadow-lg shadow-violet-500/40 hover:scale-[1.03] transition-all"
             >
-              <Instagram className="h-5 w-5" />
+              <InstagramIcon className="h-5 w-5" />
               <span>{cmsData.primaryLabel || "Follow on Instagram"}</span>
             </a>
 

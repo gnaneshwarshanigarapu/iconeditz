@@ -64,11 +64,11 @@ export default function Sidebar({ mobileOpen = false, onMobileClose, collapsed =
   const content = (
     <div className="flex h-full flex-col px-3 py-5 text-text">
       {/* Brand Header */}
-      <div className="mb-6 flex items-center justify-between px-2 shrink-0">
+      <div className="mb-6 flex items-center justify-between px-1 shrink-0">
         {!collapsed ? (
-          <div className="flex items-center justify-between w-full">
-            <Logo />
-            <span className="rounded-full bg-primary/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary border border-primary/30">
+          <div className="flex items-center justify-between w-full min-w-0 gap-2">
+            <Logo size="w-8 h-8" className="shrink-0" />
+            <span className="shrink-0 rounded-full bg-primary/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary border border-primary/30 whitespace-nowrap">
               CMS v2
             </span>
           </div>
