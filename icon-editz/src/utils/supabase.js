@@ -88,7 +88,19 @@ export const getUserOrders = async () => {
   if (!response.ok) throw new Error('Unable to load order history')
   return (await response.json()).data || []
 }
-export const getUserDownloads = async () => []
+export const getUserDownloads = async () => {
+  try {
+    const orders = await getUserOrders()
+    return (orders || []).filter(o => o.payment_status === 'PAID' || o.status === 'paid').map(o => ({
+      id: o.id,
+      order_id: o.id,
+      product_name: o.product_name || o.product_title || 'Purchased Asset',
+      created_at: o.created_at || new Date().toISOString(),
+    }))
+  } catch (e) {
+    return []
+  }
+}
 export const getUserWishlist = async () => []
 export const updateUserProfile = async (profile) => { const { data: { user } } = await requireClient().auth.getUser(); const { data, error } = await requireClient().from('profiles').upsert({ id: user.id, ...profile }).select().single(); if (error) throw error; return data }
 export const resendVerificationEmail = (email) => requireClient().auth.resend({ type: 'signup', email })

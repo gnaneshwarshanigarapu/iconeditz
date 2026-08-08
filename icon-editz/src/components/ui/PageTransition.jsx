@@ -2,6 +2,13 @@ import React, { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useLocation } from 'react-router-dom'
 
+const isHomeOrStore = (pathname) => {
+  if (!pathname) return false
+  if (pathname === '/') return true
+  if (pathname === '/store' || pathname.startsWith('/store/')) return true
+  return false
+}
+
 export default function PageTransition({ children }) {
   const location = useLocation()
   const [displayChildren, setDisplayChildren] = useState(children)
@@ -12,6 +19,12 @@ export default function PageTransition({ children }) {
       window.scrollTo({ top: 0, behavior: 'smooth' })
     }
   }, [children, location.key])
+
+  const shouldAnimate = isHomeOrStore(location.pathname)
+
+  if (!shouldAnimate) {
+    return <div className="min-h-screen">{displayChildren}</div>
+  }
 
   return (
     <AnimatePresence mode="wait" initial={false}>

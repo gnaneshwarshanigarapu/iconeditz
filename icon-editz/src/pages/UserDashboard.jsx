@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useAuth } from '../hooks/useAuth'
 import { getUserDownloads, getUserOrders, getUserWishlist, updateUserProfile } from '../utils/supabase'
 import { request } from '../utils/api'
+import { executeAssetDownload } from '../utils/downloadHelper'
 
 const tabs = [
   { id: 'purchases', label: 'My Purchases' },
@@ -46,14 +47,21 @@ export default function UserDashboard() {
     loadData()
   }, [user])
 
-  const handleDownload = async (orderId) => {
+  const handleDownload = async (orderId, productName = 'asset') => {
     if (!orderId) return
     try {
-      const { downloadUrl } = await request('/api/downloads', { method: 'POST', body: { orderId } })
-      window.open(downloadUrl, '_blank', 'noopener,noreferrer')
+      setStatusMessage('Preparing download link...')
+      await executeAssetDownload({
+        fetchDownloadUrl: async () => {
+          const res = await request('/api/downloads', { method: 'POST', body: { orderId } })
+          return res.downloadUrl || res.url || null
+        },
+        filename: productName,
+      })
+      setStatusMessage('Download started!')
     } catch (error) {
       console.error('Download URL error:', error)
-      setStatusMessage('Unable to generate secure download link. Please try again later.')
+      setStatusMessage(error.message || 'Unable to generate download link. Please try again later.')
     }
   }
 
@@ -186,7 +194,7 @@ export default function UserDashboard() {
                           </div>
                           <button
                             type="button"
-                            onClick={() => handleDownload(order.id)}
+                            onClick={() => handleDownload(order.id, order.product_name || order.product_title || 'asset')}
                             className="rounded-full border border-primary/15 bg-primary/5 px-4 py-2 text-sm text-primary transition hover:bg-primary/10"
                           >
                             Download again
@@ -212,7 +220,7 @@ export default function UserDashboard() {
                           </div>
                           <button
                             type="button"
-                            onClick={() => handleDownload(item.order_id)}
+                            onClick={() => handleDownload(item.order_id, item.product_name || item.title || 'asset')}
                             className="rounded-full border border-primary/15 bg-primary/5 px-4 py-2 text-sm text-primary transition hover:bg-primary/10"
                           >
                             Download file

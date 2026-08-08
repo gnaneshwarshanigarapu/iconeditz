@@ -5,6 +5,7 @@ import { useVerifyPayment } from '../../hooks/mutations/useVerifyPayment'
 import { commerceData, metaEvent } from '../../lib/metaPixel'
 import { trackGaCommerce } from '../../utils/tracking'
 import { api } from '../../services/api'
+import { executeAssetDownload } from '../../utils/downloadHelper'
 import { Loader2, CheckCircle2, Download, Mail } from 'lucide-react'
 
 export const prefetchRazorpayScript = () => {
@@ -165,36 +166,19 @@ export default function CheckoutModal({ product, onClose }) {
     setDownloading(true)
 
     try {
-      let downloadUrl = purchase.downloadUrl
+      await executeAssetDownload({
+        downloadUrl: purchase.downloadUrl,
+        fetchDownloadUrl: async () => {
+          if (!purchase.orderId) return null
+          setStatusMessage('Fetching secure download link...')
+          const res = await api.get(`/api/downloads?orderId=${purchase.orderId}`)
+          return res.data?.downloadUrl || null
+        },
+        filename: product?.title || 'asset',
+      })
 
-      if (!downloadUrl && purchase.orderId) {
-        setStatusMessage('Fetching secure download link...')
-        const res = await api.get(`/api/downloads?orderId=${purchase.orderId}`)
-        if (res.data?.downloadUrl) {
-          downloadUrl = res.data.downloadUrl
-        }
-      }
-
-      if (downloadUrl) {
-        const isExternalCloud =
-          downloadUrl.includes('drive.google.com') ||
-          downloadUrl.includes('dropbox.com') ||
-          downloadUrl.includes('mega.nz') ||
-          downloadUrl.includes('onedrive.live.com') ||
-          downloadUrl.includes('mediafire.com')
-
-        if (isExternalCloud) {
-          console.log('[Download Execution] Google Drive / External Cloud Link detected. Opening in secure window...', downloadUrl)
-          window.open(downloadUrl, '_blank')
-        } else {
-          console.log('[Download Execution] File URL / R2 Signed URL detected. Executing in-place download...', downloadUrl)
-          triggerInPlaceDownload(downloadUrl, product.title || 'asset')
-        }
-        setStatusMessage('Download started!')
-        setStatusType('success')
-      } else {
-        throw new Error('No downloadable file is attached to this asset.')
-      }
+      setStatusMessage('Download started!')
+      setStatusType('success')
     } catch (err) {
       setStatusMessage(err.message || 'Download failed. Please try again.')
     } finally {
