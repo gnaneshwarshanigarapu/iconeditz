@@ -3,6 +3,7 @@ import { motion } from 'framer-motion'
 import { Instagram, Send, Sparkles } from 'lucide-react'
 import SectionShell from './SectionShell'
 import { useSiteContent } from '../../hooks/useSiteContent'
+import { useCmsPage } from '../../services/cms'
 
 const InstagramFollowSection = memo(function InstagramFollowSection() {
   const { content } = useSiteContent()
