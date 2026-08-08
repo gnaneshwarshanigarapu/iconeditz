@@ -56,12 +56,8 @@ export default function HireFromUsPage() {
               </div>
 
               <h3 className="mt-3 text-base font-extrabold text-white">{hero.profileName || 'ICON EDITZ'}</h3>
-              <p className="text-xs text-violet-400 font-semibold">{hero.profileTagline || 'Creative Video Studio'}</p>
-              <p className="mt-2 text-[11px] leading-relaxed text-white/60">
-                {hero.profileBio || 'DOP | Filmmaker | Video Editor | Drone Pilot | Motion Graphics'}
-              </p>
 
-              <button type="button" className="mt-3 w-full rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-500 py-2 text-xs font-bold text-white shadow-md shadow-violet-500/20">
+              <button type="button" className="mt-4 w-full rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-500 py-2 text-xs font-bold text-white shadow-md shadow-violet-500/20">
                 Follow Us
               </button>
             </div>

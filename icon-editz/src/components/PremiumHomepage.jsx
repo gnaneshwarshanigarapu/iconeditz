@@ -9,6 +9,7 @@ import { useReducedMotion } from '../hooks/useReducedMotion'
 const ShowreelSection = lazy(() => import('./home/ShowreelSection'))
 const FeaturedServicesSection = lazy(() => import('./home/FeaturedServicesSection'))
 const FeaturedProjectsSection = lazy(() => import('./home/FeaturedProjectsSection'))
+const InstagramFollowSection = lazy(() => import('./home/InstagramFollowSection'))
 const ToolsSection = lazy(() => import('./home/ToolsSection'))
 const TestimonialsSection = lazy(() => import('./home/TestimonialsSection'))
 const FaqSection = lazy(() => import('./home/FaqSection'))
@@ -91,85 +92,15 @@ export default function PremiumHomepage() {
             transition={{ duration: 0.3 }}
             className="relative mx-auto flex w-full justify-center"
           >
-            {/* Instagram Profile Smartphone Container */}
-            <div className="relative w-full max-w-[340px] overflow-hidden rounded-[2.5rem] border-[4px] border-violet-500/30 bg-[#000000] p-4 shadow-[0_30px_90px_rgba(139,92,246,0.4)] backdrop-blur-2xl text-white">
-              {/* Top Speaker Notch */}
-              <div className="mx-auto mb-3 h-4 w-24 rounded-full bg-neutral-900 border border-white/10" />
-
-              {/* Instagram Handle Header */}
-              <div className="flex items-center justify-between px-1 mb-3">
-                <span className="text-xs font-bold font-mono tracking-tight">{content.hero.profileHandle || 'icon._editz'}</span>
-                <span className="text-[10px] text-text-muted">•••</span>
-              </div>
-
-              {/* Profile Main Header (Avatar + Stats) */}
-              <div className="flex items-center justify-between gap-3 px-1">
-                <div className="relative h-16 w-16 overflow-hidden rounded-full border-2 border-violet-500 p-0.5 shrink-0">
-                  <img
-                    src="/assets/logos/icon-editz.jpg"
-                    alt="icon._editz"
-                    className="h-full w-full rounded-full object-cover"
-                  />
-                </div>
-
-                <div className="flex flex-1 justify-around text-center">
-                  <div>
-                    <p className="text-xs font-extrabold text-white">{content.hero.postsCount || '46'}</p>
-                    <p className="text-[9px] text-text-muted">posts</p>
-                  </div>
-                  <div>
-                    <p className="text-xs font-extrabold text-white">{content.hero.followersCount || '1,222'}</p>
-                    <p className="text-[9px] text-text-muted">followers</p>
-                  </div>
-                  <div>
-                    <p className="text-xs font-extrabold text-white">{content.hero.followingCount || '47'}</p>
-                    <p className="text-[9px] text-text-muted">following</p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Profile Details & Bio */}
-              <div className="mt-3 px-1 space-y-1 text-left">
-                <h4 className="text-xs font-bold text-white">{content.hero.profileName || 'icon editz'}</h4>
-                <p className="text-[10px] text-text-muted font-medium">{content.hero.profileCategory || 'Editor'}</p>
-                <div className="text-[10px] leading-snug text-white/90 whitespace-pre-line">
-                  {content.hero.profileBio || '🎬 Beginner To Pro | Import To Export\n✨ Transforming ideas into visuals\n🎨 Motion Graphics | VFX | Color Grading'}
-                </div>
-                <a href={content.hero.telegramUrl || 'https://t.me/icon_editz1'} target="_blank" rel="noopener noreferrer" className="inline-block text-[10px] text-violet-400 font-semibold hover:underline">
-                  🔗 t.me/icon_editz1
-                </a>
-              </div>
-
-              {/* Action Buttons */}
-              <div className="mt-3 grid grid-cols-2 gap-2">
-                <a
-                  href={content.site?.instagram || 'https://instagram.com/icon._editz'}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="rounded-xl bg-white/10 py-1.5 text-center text-[10px] font-bold text-white hover:bg-white/20 transition-all"
-                >
-                  Following ∨
-                </a>
-                <Link
-                  to="/hire"
-                  className="rounded-xl bg-primary py-1.5 text-center text-[10px] font-bold text-white shadow-md shadow-primary/30 hover:bg-primary-hover transition-all"
-                >
-                  Message
-                </Link>
-              </div>
-
-              {/* Grid Reels Post Preview */}
-              <div className="mt-4 grid grid-cols-3 gap-1 pt-2 border-t border-white/10">
-                <div className="aspect-square bg-gradient-to-br from-amber-500/20 to-black p-1 rounded relative overflow-hidden flex flex-col justify-end">
-                  <span className="text-[7px] font-black text-amber-300">Log Footage</span>
-                </div>
-                <div className="aspect-square bg-gradient-to-br from-emerald-600/30 to-black p-1 rounded relative overflow-hidden flex flex-col justify-center items-center">
-                  <span className="text-[7px] font-black text-emerald-400">Proxies</span>
-                </div>
-                <div className="aspect-square bg-gradient-to-br from-purple-600/30 to-black p-1 rounded relative overflow-hidden flex flex-col justify-end">
-                  <span className="text-[7px] font-black text-purple-300">VFX Cut</span>
-                </div>
-              </div>
+            <div className="relative flex h-[min(420px,calc(100vw-3rem))] w-[min(420px,calc(100vw-3rem))] items-center justify-center rounded-3xl border border-violet-500/20 bg-white/5 shadow-[0_24px_70px_rgba(0,0,0,.32)] backdrop-blur-xl">
+              <div aria-hidden="true" className="absolute inset-10 rounded-full bg-[radial-gradient(circle,rgba(139,92,246,.38),transparent_68%)] blur-2xl" />
+              <img
+                src="/assets/logos/icon-editz.jpg"
+                alt="ICON EDITZ"
+                decoding="async"
+                fetchpriority="high"
+                className="relative h-[min(260px,62vw)] w-[min(260px,62vw)] rounded-2xl object-contain shadow-2xl"
+              />
             </div>
           </motion.div>
         </div>
@@ -186,6 +117,10 @@ export default function PremiumHomepage() {
 
       <Suspense fallback={<SectionSkeleton />}>
         <FeaturedProjectsSection visibleProjects={visibleProjects} />
+      </Suspense>
+
+      <Suspense fallback={<SectionSkeleton />}>
+        <InstagramFollowSection />
       </Suspense>
 
       <Suspense fallback={<SectionSkeleton />}>
