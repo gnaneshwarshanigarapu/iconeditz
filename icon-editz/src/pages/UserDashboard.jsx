@@ -54,7 +54,7 @@ export default function UserDashboard() {
       await executeAssetDownload({
         fetchDownloadUrl: async () => {
           const res = await request('/api/downloads', { method: 'POST', body: { orderId } })
-          return res.downloadUrl || res.url || null
+          return res.r2Url || res.driveUrl || res.downloadUrl || res.url || null
         },
         filename: productName,
       })

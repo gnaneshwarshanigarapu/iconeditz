@@ -369,7 +369,7 @@ async function verifyPayment(req, res) {
 
   const { data: orderList, error: orderErr } = await supabaseAdmin
     .from('orders')
-    .select('id,user_id,product_id,product_name,customer_name,customer_email,customer_phone,amount,payment_status,products(download_key,download_filename)')
+    .select('*, products(*)')
     .or(filter)
 
   let order = orderList && orderList.length > 0 ? orderList[0] : null
@@ -381,7 +381,7 @@ async function verifyPayment(req, res) {
     console.log(`[Payment Verification] Initial lookup empty. Retrying lookup using payment.notes.local_order_id = ${targetLocalOrderId}`)
     const { data: fallbackList } = await supabaseAdmin
       .from('orders')
-      .select('id,user_id,product_id,product_name,customer_name,customer_email,customer_phone,amount,payment_status,products(download_key,download_filename)')
+      .select('*, products(*)')
       .eq('id', targetLocalOrderId)
 
     if (fallbackList && fallbackList.length > 0) {
@@ -487,11 +487,13 @@ async function verifyPayment(req, res) {
   const eventId = `purchase_${order.id}`
   sendMetaPurchase(req, order, eventId).catch(() => {})
 
-  console.log(`[PUT /api/orders/verify] SUCCESS: Payment verified for order ${order.id}. Download URL generated: ${Boolean(delivery?.downloadUrl)}`)
+  console.log(`[PUT /api/orders/verify] SUCCESS: Payment verified for order ${order.id}. Delivery URLs: drive=${Boolean(delivery?.driveUrl)}, r2=${Boolean(delivery?.r2Url)}`)
 
   return res.json({
     success: true,
     downloadUrl: delivery?.downloadUrl || null,
+    driveUrl: delivery?.driveUrl || null,
+    r2Url: delivery?.r2Url || null,
     expiresAt: delivery?.expiresAt || null,
     orderId: order.id,
     product: order.product_name,

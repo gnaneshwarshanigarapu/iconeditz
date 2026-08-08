@@ -6,7 +6,7 @@ import { commerceData, metaEvent } from '../../lib/metaPixel'
 import { trackGaCommerce } from '../../utils/tracking'
 import { api } from '../../services/api'
 import { executeAssetDownload } from '../../utils/downloadHelper'
-import { Loader2, CheckCircle2, Download, Mail } from 'lucide-react'
+import { Loader2, CheckCircle2, Download, Mail, ExternalLink } from 'lucide-react'
 
 export const prefetchRazorpayScript = () => {
   if (typeof window === 'undefined' || window.Razorpay) return
@@ -133,54 +133,71 @@ export default function CheckoutModal({ product, onClose }) {
     }
   };
 
-  const hasAttachedFile = Boolean(
-    purchase?.downloadUrl ||
+  const driveUrl =
+    purchase?.driveUrl ||
+    purchase?.drive_url ||
+    product?.driveUrl ||
+    product?.drive_url ||
+    product?.google_drive_url ||
+    (purchase?.downloadUrl?.includes('drive.google.com') ? purchase.downloadUrl : null) ||
+    ((product?.downloadUrl || product?.zip_path || '').includes('drive.google.com') ? (product.downloadUrl || product.zip_path) : null)
+
+  const r2UrlOrKey =
+    purchase?.r2Url ||
+    purchase?.r2_url ||
+    product?.r2Url ||
     product?.downloadKey ||
     product?.download_key ||
     product?.r2_object_key ||
-    product?.downloadUrl ||
-    product?.zip_path
-  )
+    (purchase?.downloadUrl && !purchase?.downloadUrl?.includes('drive.google.com') ? purchase.downloadUrl : null) ||
+    (product?.downloadUrl && !product?.downloadUrl?.includes('drive.google.com') ? product.downloadUrl : null)
 
-  const triggerInPlaceDownload = (url, filename) => {
-    const link = document.createElement('a')
-    link.href = url
-    link.download = filename || ''
-    link.target = '_self'
-    document.body.appendChild(link)
-    link.click()
-    link.remove()
+  const hasDriveOption = Boolean(driveUrl)
+  const hasR2Option = Boolean(r2UrlOrKey)
+  const hasNeitherOption = !hasDriveOption && !hasR2Option
+
+  const handleDriveDownloadClick = async () => {
+    setDownloading(true)
+    try {
+      let targetDriveUrl = driveUrl
+      if (!targetDriveUrl && purchase?.orderId) {
+        setStatusMessage('Fetching Google Drive link...')
+        const res = await api.get(`/api/downloads?orderId=${purchase.orderId}`)
+        targetDriveUrl = res.data?.driveUrl || res.data?.downloadUrl
+      }
+      await executeAssetDownload({
+        downloadUrl: targetDriveUrl,
+        filename: product?.title || 'asset',
+      })
+      setStatusMessage('Opening Google Drive...')
+      setStatusType('success')
+    } catch (err) {
+      setStatusMessage(err.message || 'Unable to open Google Drive link.')
+      setStatusType('error')
+    } finally {
+      setDownloading(false)
+    }
   }
 
-  const handleDownloadClick = async () => {
-    if (!purchase) return
-
-    console.log('[Download Button Click]', {
-      orderId: purchase?.orderId,
-      productId: product?.id,
-      productTitle: product?.title,
-      hasAttachedFile,
-      downloadUrl: purchase?.downloadUrl,
-    })
-
+  const handleR2DownloadClick = async () => {
     setDownloading(true)
-
     try {
+      let targetR2Url = purchase?.r2Url || (r2UrlOrKey && r2UrlOrKey.startsWith('http') ? r2UrlOrKey : null)
       await executeAssetDownload({
-        downloadUrl: purchase.downloadUrl,
+        downloadUrl: targetR2Url,
         fetchDownloadUrl: async () => {
-          if (!purchase.orderId) return null
-          setStatusMessage('Fetching secure download link...')
+          if (!purchase?.orderId) return null
+          setStatusMessage('Generating secure download link...')
           const res = await api.get(`/api/downloads?orderId=${purchase.orderId}`)
-          return res.data?.downloadUrl || null
+          return res.data?.r2Url || res.data?.downloadUrl || null
         },
         filename: product?.title || 'asset',
       })
-
       setStatusMessage('Download started!')
       setStatusType('success')
     } catch (err) {
       setStatusMessage(err.message || 'Download failed. Please try again.')
+      setStatusType('error')
     } finally {
       setDownloading(false)
     }
@@ -297,34 +314,51 @@ export default function CheckoutModal({ product, onClose }) {
                 </div>
               </div>
 
-              {!hasAttachedFile && !purchase.downloadUrl && (
-                <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200 font-medium text-center">
-                  ⚠️ No downloadable file is attached to this asset.
+              {hasNeitherOption ? (
+                <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs font-medium text-amber-200 text-center space-y-1">
+                  <p className="font-bold text-sm">Download is not available yet. Please contact support.</p>
+                  <p className="text-amber-300/80">Contact us at support@iconeditz.com for assistance.</p>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {hasDriveOption && (
+                    <button
+                      type="button"
+                      onClick={handleDriveDownloadClick}
+                      disabled={downloading}
+                      className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-blue-400/30 bg-blue-600/20 hover:bg-blue-600/30 py-3.5 px-4 font-bold text-blue-100 shadow-lg transition-all hover:scale-[1.01] active:scale-[0.99] disabled:opacity-50"
+                    >
+                      <ExternalLink className="h-5 w-5 text-blue-300 shrink-0" />
+                      <span>Download from Google Drive</span>
+                    </button>
+                  )}
+
+                  {hasR2Option && (
+                    <button
+                      type="button"
+                      onClick={handleR2DownloadClick}
+                      disabled={downloading}
+                      className="flex w-full items-center justify-center gap-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 py-3.5 px-4 font-bold text-white shadow-xl shadow-violet-600/25 transition-all hover:scale-[1.01] active:scale-[0.99] disabled:opacity-50"
+                    >
+                      {downloading ? (
+                        <>
+                          <Loader2 className="h-5 w-5 animate-spin shrink-0" />
+                          <span>Securing Download...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Download className="h-5 w-5 shrink-0" />
+                          <span>Download File</span>
+                        </>
+                      )}
+                    </button>
+                  )}
+
+                  <button onClick={onClose} className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/10 bg-surface-dark py-3.5 font-medium text-white transition-colors hover:bg-white/10">
+                    🏠 Back to Store
+                  </button>
                 </div>
               )}
-
-              <div className="space-y-3">
-                <button 
-                  onClick={handleDownloadClick} 
-                  disabled={!hasAttachedFile && !purchase.downloadUrl || downloading}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-violet-600 hover:bg-violet-500 py-3.5 text-center font-bold text-white shadow-xl shadow-violet-600/25 transition-all hover:scale-[1.01] active:scale-[0.99] disabled:opacity-50"
-                >
-                  {downloading ? (
-                    <>
-                      <Loader2 className="h-5 w-5 animate-spin" />
-                      <span>Downloading...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Download className="h-5 w-5" />
-                      <span>Download Now</span>
-                    </>
-                  )}
-                </button>
-                <button onClick={onClose} className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/10 bg-surface-dark py-3.5 font-medium text-white transition-colors hover:bg-white/10">
-                  🏠 Back to Store
-                </button>
-              </div>
             </div>
           )}
         </div>

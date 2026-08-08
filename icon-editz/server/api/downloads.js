@@ -57,6 +57,8 @@ async function getDownload(req, res) {
   return res.json({
     success: true,
     downloadUrl: delivery.downloadUrl,
+    driveUrl: delivery.driveUrl,
+    r2Url: delivery.r2Url,
     expiresAt: delivery.expiresAt,
     orderId: order.id,
     product: order.product_name,

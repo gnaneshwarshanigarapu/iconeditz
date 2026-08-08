@@ -57,9 +57,17 @@ function sanitizeProductPayload(body) {
     const thumb = body.thumbnail ?? body.thumbnail_path
     payload.thumbnail_path = thumb ? String(thumb).trim() : null
   }
+  if (body.drive_url !== undefined || body.driveUrl !== undefined || body.google_drive_url !== undefined || body.googleDriveLink !== undefined || body.driveLink !== undefined) {
+    const drive = body.drive_url ?? body.driveUrl ?? body.google_drive_url ?? body.googleDriveLink ?? body.driveLink
+    payload.drive_url = drive ? String(drive).trim() : null
+  }
   if (body.downloadUrl !== undefined || body.zip_path !== undefined) {
     const zip = body.downloadUrl ?? body.zip_path
-    payload.zip_path = zip ? String(zip).trim() : null
+    if (zip && (zip.includes('drive.google.com') || zip.includes('dropbox.com') || zip.includes('mega.nz'))) {
+      if (!payload.drive_url) payload.drive_url = String(zip).trim()
+    } else {
+      payload.zip_path = zip ? String(zip).trim() : null
+    }
   }
   if (body.download_key !== undefined || body.downloadKey !== undefined || body.r2_object_key !== undefined) {
     const key = body.download_key ?? body.downloadKey ?? body.r2_object_key
@@ -120,6 +128,27 @@ function sanitizeProductPayload(body) {
   return payload
 }
 
+function formatProductRecord(p) {
+  const drive_url = p.drive_url || p.google_drive_url || (p.zip_path?.includes('drive.google.com') ? p.zip_path : null)
+  const downloadKey = p.download_key || p.r2_object_key || null
+  const downloadUrl = p.zip_path && !p.zip_path.includes('drive.google.com') ? p.zip_path : (p.download_url && !p.download_url.includes('drive.google.com') ? p.download_url : '')
+
+  return {
+    ...p,
+    thumbnail: p.thumbnail_path || p.thumbnail || '/assets/images/og-icon-editz.png',
+    discountPrice: p.discount_price ?? p.discountPrice ?? p.price,
+    driveUrl: drive_url || '',
+    drive_url: drive_url || '',
+    google_drive_url: drive_url || '',
+    downloadUrl,
+    downloadKey,
+    download_key: downloadKey,
+    r2_object_key: downloadKey,
+    downloadFilename: p.download_filename || null,
+    demoVideo: p.demo_video || p.demoVideo || '',
+  }
+}
+
 async function handleGetProducts(req, res) {
   const productId = req.query.id
   if (productId) return handleGetProduct(req, res, productId)
@@ -136,15 +165,7 @@ async function handleGetProducts(req, res) {
 
   const { data, error } = await query
   if (error) throw error
-  const mapped = (data || []).map((p) => ({
-    ...p,
-    thumbnail: p.thumbnail_path || p.thumbnail || '/assets/images/og-icon-editz.png',
-    discountPrice: p.discount_price ?? p.discountPrice ?? p.price,
-    downloadUrl: p.zip_path || p.downloadUrl || '',
-    downloadKey: p.download_key || p.r2_object_key || null,
-    downloadFilename: p.download_filename || null,
-    demoVideo: p.demo_video || p.demoVideo || '',
-  }))
+  const mapped = (data || []).map(formatProductRecord)
   return res.json({ data: mapped, products: mapped })
 }
 
@@ -176,21 +197,8 @@ export async function handleGetProduct(req, res, requestedId = req.query.id) {
     return res.status(404).json({ success: false, code: 'PRODUCT_DELETED', error: 'Product has been deleted' })
   }
 
-  const thumbnail = data.thumbnail_path || data.thumbnail || '/assets/images/og-icon-editz.png'
-  const discountPrice = data.discount_price ?? data.discountPrice ?? data.price
-  const downloadUrl = data.zip_path || data.downloadUrl || ''
-  const downloadKey = data.download_key || data.r2_object_key || null
-  const downloadFilename = data.download_filename || null
-  const demoVideo = data.demo_video || data.demoVideo || ''
-
   const formatted = {
-    ...data,
-    thumbnail,
-    discountPrice,
-    downloadUrl,
-    downloadKey,
-    downloadFilename,
-    demoVideo,
+    ...formatProductRecord(data),
     adminPreview: isAdmin,
   }
 

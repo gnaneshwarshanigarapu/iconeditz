@@ -16,7 +16,9 @@ export default function ProductForm({ defaultValues, onSubmit, isEditing = false
       price: 0,
       discountPrice: 0,
       description: '',
+      driveUrl: '',
       downloadUrl: '',
+      downloadKey: '',
       thumbnail: '',
       mainImage: '',
       screenshots: '',
@@ -200,33 +202,44 @@ export default function ProductForm({ defaultValues, onSubmit, isEditing = false
           </div>
         </div>
 
-        {/* Private Paid Download Card (Matches Screenshot 3/5) */}
-        <div className="rounded-2xl border border-white/10 bg-[#0e081f]/90 p-6 shadow-xl space-y-3 backdrop-blur-xl">
+        {/* Private Paid Download Card */}
+        <div className="rounded-2xl border border-white/10 bg-[#0e081f]/90 p-6 shadow-xl space-y-4 backdrop-blur-xl">
           <div>
-            <h3 className="text-sm font-bold text-white">Private Paid Download</h3>
+            <h3 className="text-sm font-bold text-white">Private Paid Download Options</h3>
             <p className="text-[11px] text-text-muted mt-0.5">
-              Use this for ZIP files, project files, LUT packs, templates, and paid course materials. Customers can access this only after successful payment.
+              Provide a Google Drive link, a Cloudflare R2 uploaded file, or both. Customers receive access after payment.
             </p>
           </div>
 
-          <div>
-            <label className={labelClass}>Legacy Download File URL</label>
-            <input
-              {...register('downloadUrl')}
-              className={inputClass}
-              placeholder="https://example.com/file.zip"
-            />
+          <div className="space-y-3 pt-1">
+            <div>
+              <label className={labelClass}>Google Drive Link / URL</label>
+              <input
+                {...register('driveUrl')}
+                className={inputClass}
+                placeholder="https://drive.google.com/file/d/..."
+              />
+            </div>
+
+            <div>
+              <label className={labelClass}>Cloudflare R2 File Key or URL</label>
+              <input
+                {...register('downloadUrl')}
+                className={inputClass}
+                placeholder="https://r2.example.com/file.zip or R2 key"
+              />
+            </div>
           </div>
 
-          {watchDownloadUrl && (watchDownloadUrl.includes('drive.google.com') || watchDownloadUrl.includes('dropbox.com') || watchDownloadUrl.includes('mega.nz')) && (
+          {(watch('driveUrl') || (watchDownloadUrl && watchDownloadUrl.includes('drive.google.com'))) && (
             <div className="rounded-xl border border-blue-500/30 bg-blue-500/10 p-3 text-xs space-y-1">
               <div className="flex items-center justify-between text-blue-300 font-bold">
-                <span>🔗 External Cloud Link Attached (Google Drive / Cloud)</span>
+                <span>🔗 Google Drive Link Attached</span>
                 <span className="font-mono text-[10px] bg-blue-500/20 px-2 py-0.5 rounded text-blue-200">
-                  External Cloud URL
+                  Google Drive
                 </span>
               </div>
-              <p className="font-mono text-[11px] text-text-muted break-all">{watchDownloadUrl}</p>
+              <p className="font-mono text-[11px] text-text-muted break-all">{watch('driveUrl') || watchDownloadUrl}</p>
             </div>
           )}
 
@@ -235,7 +248,7 @@ export default function ProductForm({ defaultValues, onSubmit, isEditing = false
               <div className="flex items-center justify-between text-purple-300 font-bold">
                 <span>⚡ Cloudflare R2 Object Key Attached</span>
                 <span className="font-mono text-[10px] bg-purple-500/20 px-2 py-0.5 rounded text-purple-200">
-                  {watchFileSize ? `${Math.round(watchFileSize / 1024 / 1024 * 100) / 100} MB` : 'Attached'}
+                  {watchFileSize ? `${Math.round(watchFileSize / 1024 / 1024 * 100) / 100} MB` : 'R2 Attached'}
                 </span>
               </div>
               <p className="font-mono text-[11px] text-text-muted break-all">{watchDownloadKey}</p>
@@ -245,7 +258,7 @@ export default function ProductForm({ defaultValues, onSubmit, isEditing = false
           <div className="pt-1">
             <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-xs font-bold text-white hover:bg-white/10 transition-all">
               <FiUploadCloud />
-              <span>{uploadingField === 'downloadUrl' ? 'Uploading ZIP...' : 'Upload Private File to R2'}</span>
+              <span>{uploadingField === 'downloadUrl' ? 'Uploading ZIP to R2...' : 'Upload Private File to Cloudflare R2'}</span>
               <input
                 type="file"
                 className="hidden"

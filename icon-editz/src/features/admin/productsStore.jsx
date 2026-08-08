@@ -8,20 +8,34 @@ const ProductsContext = createContext(null)
 // Components will be responsible for their own data fetching and state management.
 export function ProductsProvider({ children }) {
 
-  const normalize = (product) => ({
-    ...product,
-    thumbnail: product.thumbnail || product.thumbnail_path,
-    image: product.image || product.thumbnail_path,
-    demoVideo: product.demoVideo || product.demo_video,
-    discountPrice: product.discountPrice ?? product.discount_price,
-    downloadUrl: product.zip_path || product.downloadUrl || '',
-    downloadKey: product.download_key || product.r2_object_key || product.downloadKey || null,
-    downloadFilename: product.download_filename || product.downloadFilename || null,
-    storageProvider: product.storage_provider || product.storageProvider || null,
-    downloadType: product.download_type || product.downloadType || null,
-    fileSize: product.file_size || product.fileSize || null,
-    contentType: product.content_type || product.contentType || null,
-  })
+  const normalize = (product) => {
+    const rawDrive = product.drive_url || product.driveUrl || product.google_drive_url || product.googleDriveLink || product.driveLink || ''
+    const rawZip = product.zip_path || product.downloadUrl || ''
+    const driveUrl = rawDrive || (rawZip.includes('drive.google.com') ? rawZip : '')
+    const downloadKey = product.download_key || product.r2_object_key || product.downloadKey || null
+    const downloadUrl = rawZip.includes('drive.google.com') ? '' : rawZip
+
+    return {
+      ...product,
+      thumbnail: product.thumbnail || product.thumbnail_path,
+      image: product.image || product.thumbnail_path,
+      demoVideo: product.demoVideo || product.demo_video,
+      discountPrice: product.discountPrice ?? product.discount_price,
+      driveUrl: driveUrl || '',
+      drive_url: driveUrl || '',
+      google_drive_url: driveUrl || '',
+      downloadUrl: downloadUrl || '',
+      zip_path: downloadUrl || '',
+      downloadKey,
+      download_key: downloadKey,
+      r2_object_key: downloadKey,
+      downloadFilename: product.download_filename || product.downloadFilename || null,
+      storageProvider: product.storage_provider || product.storageProvider || null,
+      downloadType: product.download_type || product.downloadType || null,
+      fileSize: product.file_size || product.fileSize || null,
+      contentType: product.content_type || product.contentType || null,
+    }
+  }
   const getProducts = useCallback(async () => {
     const response = await request('/api/products')
     return { data: (response.data || []).map(normalize), products: (response.data || []).map(normalize), count: response.data?.length || 0, error: null }
@@ -35,7 +49,8 @@ export function ProductsProvider({ children }) {
   const toRecord = (product) => ({
     ...product,
     thumbnail_path: product.thumbnail || product.image || null,
-    zip_path: product.downloadUrl || product.zip_path || null,
+    drive_url: product.driveUrl || product.drive_url || product.google_drive_url || (product.downloadUrl?.includes('drive.google.com') ? product.downloadUrl : null),
+    zip_path: (product.downloadUrl || product.zip_path || '').includes('drive.google.com') ? null : (product.downloadUrl || product.zip_path || null),
     download_key: product.downloadKey || product.download_key || product.r2_object_key || null,
     download_filename: product.downloadFilename || product.download_filename || product.original_filename || null,
     storage_provider: product.storageProvider || product.storage_provider || (product.downloadKey || product.download_key ? 'r2' : 'supabase'),

@@ -5,81 +5,97 @@ import { supabaseAdmin } from './supabaseAdmin.js'
 const safeFileName = (name) => (name || 'download').replace(/[^a-zA-Z0-9._-]/g, '-')
 
 export async function createDelivery(order) {
-  const downloadKey =
-    order.products?.download_key ||
+  const prod = order.products || {}
+
+  // 1. Identify Google Drive link
+  let driveUrl =
+    order.drive_url ||
+    prod.drive_url ||
+    prod.google_drive_url ||
+    prod.googleDriveLink ||
+    prod.driveLink ||
+    null
+
+  const rawZip = prod.zip_path || order.zip_path || prod.download_url || order.download_url || ''
+  if (!driveUrl && (rawZip.includes('drive.google.com') || rawZip.includes('dropbox.com') || rawZip.includes('mega.nz') || rawZip.includes('onedrive.live.com') || rawZip.includes('mediafire.com'))) {
+    driveUrl = rawZip
+  }
+
+  // 2. Identify R2 File Key or R2 URL
+  let r2Key =
+    prod.download_key ||
     order.download_key ||
-    order.products?.r2_object_key ||
+    prod.r2_object_key ||
     order.r2_object_key ||
-    order.products?.zip_path ||
-    order.zip_path ||
-    order.products?.download_url ||
-    order.download_url
+    null
 
-  const filename = order.products?.download_filename || order.products?.original_filename || order.product_name || 'asset'
+  if (!r2Key && rawZip && !rawZip.includes('drive.google.com') && !rawZip.includes('dropbox.com') && !rawZip.includes('mega.nz')) {
+    r2Key = rawZip
+  }
 
-  console.log(`[Download API Signed URL] Processing order ${order.id} for product '${order.product_name || order.products?.title}'`, {
+  const filename = prod.download_filename || prod.original_filename || order.product_name || 'asset'
+
+  console.log(`[Delivery] Processing order ${order.id} for product '${order.product_name || prod.title}'`, {
     order_id: order.id,
-    payment_status: order.payment_status || order.status,
-    download_key: downloadKey,
+    drive_url: driveUrl,
+    r2_key: r2Key,
     filename,
-    storage_provider: process.env.STORAGE_PROVIDER || 'supabase',
   })
 
-  if (!downloadKey) {
-    console.warn(`[Download URL Generation] Order ${order.id} has no download_key or file path attached`)
-    return { downloadUrl: null, message: 'No downloadable file is attached to this asset.' }
-  }
+  let r2DownloadUrl = null
+  let expiresAt = null
 
-  // Direct HTTP/HTTPS URL
-  if (downloadKey.startsWith('http://') || downloadKey.startsWith('https://')) {
-    console.log(`[Download API Signed URL] Order ${order.id}: Direct URL detected (${downloadKey})`)
-    return { downloadUrl: downloadKey, expiresAt: new Date(Date.now() + 86400000).toISOString() }
-  }
+  if (r2Key) {
+    if (r2Key.startsWith('http://') || r2Key.startsWith('https://')) {
+      r2DownloadUrl = r2Key
+      expiresAt = new Date(Date.now() + 86400000).toISOString()
+    } else {
+      // Cloudflare R2 presigned URL
+      try {
+        if (process.env.R2_ENDPOINT && process.env.R2_ACCESS_KEY_ID) {
+          console.log(`[Delivery] Generating Cloudflare R2 signed URL for key: ${r2Key}`)
+          const r2Result = await createSignedR2DownloadUrl(r2Key, filename)
+          r2DownloadUrl = r2Result.downloadUrl
+          expiresAt = r2Result.expiresAt
+        }
+      } catch (r2Error) {
+        console.warn(`[Delivery] R2 signed URL generation failed, trying Supabase fallback:`, r2Error.message)
+      }
 
-  // Provider 1: Cloudflare R2
-  const provider = (process.env.STORAGE_PROVIDER || 'supabase').toLowerCase()
-  if (provider === 'r2' && process.env.R2_ENDPOINT && process.env.R2_ACCESS_KEY_ID) {
-    try {
-      console.log(`[Download URL Generation] Generating Cloudflare R2 signed URL for key: ${downloadKey}`)
-      const r2Result = await createSignedR2DownloadUrl(downloadKey, filename)
-      return r2Result
-    } catch (r2Error) {
-      console.warn(`[Download URL Generation] R2 generation failed, falling back to Supabase Storage:`, r2Error.message)
-    }
-  }
+      // Supabase Storage fallback
+      if (!r2DownloadUrl) {
+        try {
+          const bucket = process.env.SUPABASE_STORAGE_BUCKET || 'uploads'
+          const expiresIn = 15 * 60
+          const cleanKey = r2Key.replace(new RegExp(`^${bucket}/`), '').replace(/^\/+/, '')
+          const { data, error } = await supabaseAdmin.storage
+            .from(bucket)
+            .createSignedUrl(cleanKey, expiresIn, { download: safeFileName(filename) })
 
-  // Provider 2: Supabase Storage
-  try {
-    const bucket = process.env.SUPABASE_STORAGE_BUCKET || 'uploads'
-    const expiresIn = 15 * 60 // 15 minutes
-    console.log(`[Download URL Generation] Generating Supabase Storage signed URL for bucket '${bucket}', key: ${downloadKey}`)
+          if (!error && data?.signedUrl) {
+            r2DownloadUrl = data.signedUrl
+            expiresAt = new Date(Date.now() + expiresIn * 1000).toISOString()
+          }
+        } catch (supabaseError) {
+          console.error(`[Delivery] Supabase Storage signed URL exception:`, supabaseError.message)
+        }
+      }
 
-    const cleanKey = downloadKey.replace(new RegExp(`^${bucket}/`), '').replace(/^\/+/, '')
-    const { data, error } = await supabaseAdmin.storage
-      .from(bucket)
-      .createSignedUrl(cleanKey, expiresIn, {
-        download: safeFileName(filename),
-      })
-
-    if (!error && data?.signedUrl) {
-      return {
-        downloadUrl: data.signedUrl,
-        expiresAt: new Date(Date.now() + expiresIn * 1000).toISOString(),
+      if (!r2DownloadUrl) {
+        const bucket = process.env.SUPABASE_STORAGE_BUCKET || 'uploads'
+        r2DownloadUrl = `${process.env.SUPABASE_URL || 'https://airzrnsiuzbdugmmcmts.supabase.co'}/storage/v1/object/public/${bucket}/${r2Key.replace(/^\/+/, '')}`
+        expiresAt = new Date(Date.now() + 86400000).toISOString()
       }
     }
-    if (error) {
-      console.warn(`[Download URL Generation] Supabase createSignedUrl notice:`, error.message)
-    }
-  } catch (supabaseError) {
-    console.error(`[Download URL Generation] Supabase Storage signed URL exception:`, supabaseError.message)
   }
 
-  // Fallback: Construct public URL from Supabase Storage
-  const bucket = process.env.SUPABASE_STORAGE_BUCKET || 'uploads'
-  const publicUrl = `${process.env.SUPABASE_URL || 'https://airzrnsiuzbdugmmcmts.supabase.co'}/storage/v1/object/public/${bucket}/${downloadKey.replace(/^\/+/, '')}`
+  const primaryDownloadUrl = r2DownloadUrl || driveUrl || null
+
   return {
-    downloadUrl: publicUrl,
-    expiresAt: new Date(Date.now() + 86400000).toISOString(),
+    downloadUrl: primaryDownloadUrl,
+    driveUrl: driveUrl || null,
+    r2Url: r2DownloadUrl || null,
+    expiresAt,
   }
 }
 
