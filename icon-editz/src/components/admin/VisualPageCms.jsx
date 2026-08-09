@@ -3,27 +3,64 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
-import { Copy, Eye, GripVertical, Save, Trash2, Plus, Code } from 'lucide-react'
+import { GripVertical, Save, Trash2, Plus, Code, CheckCircle2, AlertCircle } from 'lucide-react'
 import { supabase } from '../../utils/supabase'
-import DatabaseSetupNotice, { isMissingSchemaError } from './DatabaseSetupNotice'
+import DatabaseSetupNotice from './DatabaseSetupNotice'
+
+const SECTION_ALIASES = {
+  'Story': ['Story', 'About', 'who-i-am'],
+  'About': ['About', 'Story', 'who-i-am'],
+  'Instagram Community': ['Instagram Community', 'Instagram', 'Social', 'community'],
+  'Instagram': ['Instagram', 'Instagram Community', 'Social'],
+  'Services': ['Services', 'Featured Services', 'homeServices'],
+  'Featured Services': ['Featured Services', 'Services', 'homeServices'],
+  'Projects': ['Projects', 'Featured Projects', 'Portfolio'],
+  'Featured Projects': ['Featured Projects', 'Projects', 'Portfolio'],
+  'Portfolio': ['Portfolio', 'Projects', 'Featured Projects'],
+  'Pricing': ['Pricing', 'Packages'],
+  'Packages': ['Packages', 'Pricing'],
+  'Tools': ['Tools', 'Software', 'skills'],
+  'Stats': ['Stats', 'metrics'],
+  'Skills': ['Skills', 'capabilities'],
+}
+
+const findMatchingSectionRow = (rows, activeSection) => {
+  if (!Array.isArray(rows) || rows.length === 0) return null
+  // 1. Exact string match
+  const direct = rows.find((r) => r.section === activeSection)
+  if (direct) return direct
+
+  // 2. Alias string match
+  const aliases = SECTION_ALIASES[activeSection] || []
+  for (const alias of aliases) {
+    const matched = rows.find((r) => r.section === alias)
+    if (matched) return matched
+  }
+
+  // 3. Normalized case-insensitive match
+  const lowerActive = activeSection.toLowerCase().replace(/[^a-z0-9]/g, '')
+  return (
+    rows.find((r) => (r.section || '').toLowerCase().replace(/[^a-z0-9]/g, '') === lowerActive) || null
+  )
+}
 
 const sectionSchema = z.object({
-  eyebrow: z.string().max(300).optional(),
-  heading: z.string().max(500).optional(),
-  title: z.string().max(500).optional(),
-  subtitle: z.string().max(500).optional(),
-  description: z.string().max(5000).optional(),
-  primaryCta: z.string().max(100).optional(),
-  primaryHref: z.string().max(500).optional(),
-  secondaryCta: z.string().max(100).optional(),
-  secondaryHref: z.string().max(500).optional(),
-  primaryLabel: z.string().max(100).optional(),
-  primaryUrl: z.string().max(500).optional(),
-  secondaryLabel: z.string().max(100).optional(),
-  secondaryUrl: z.string().max(500).optional(),
-  imageUrl: z.string().max(1000).optional(),
-  videoUrl: z.string().max(1000).optional(),
-  thumbnail: z.string().max(1000).optional(),
+  eyebrow: z.string().max(1000).optional(),
+  heading: z.string().max(2000).optional(),
+  title: z.string().max(2000).optional(),
+  subtitle: z.string().max(2000).optional(),
+  description: z.string().max(10000).optional(),
+  primaryCta: z.string().max(500).optional(),
+  primaryHref: z.string().max(2000).optional(),
+  secondaryCta: z.string().max(500).optional(),
+  secondaryHref: z.string().max(2000).optional(),
+  primaryLabel: z.string().max(500).optional(),
+  primaryUrl: z.string().max(2000).optional(),
+  secondaryLabel: z.string().max(500).optional(),
+  secondaryUrl: z.string().max(2000).optional(),
+  imageUrl: z.string().max(5000).optional(),
+  videoUrl: z.string().max(5000).optional(),
+  thumbnail: z.string().max(5000).optional(),
   status: z.enum(['draft', 'published']),
   sortOrder: z.coerce.number().int().min(0),
 })
@@ -63,29 +100,31 @@ const normalizeSectionContent = (value) => {
   return value
 }
 
-const buildFormDefaults = (value, sectionName, availableSections) => {
-  const normalized = normalizeSectionContent(value)
-  const resolvedSortOrder = normalized.sortOrder ?? availableSections.indexOf(sectionName)
+const buildFormDefaults = (row, sectionName, availableSections) => {
+  const normalized = normalizeSectionContent(row?.content)
+  const resolvedSortOrder = row?.sort_order ?? normalized.sortOrder ?? availableSections.indexOf(sectionName)
+  const resolvedStatus = row?.status || normalized.status || 'published'
+
   return {
     ...emptySection,
     ...normalized,
-    eyebrow: normalized.eyebrow || '',
-    heading: normalized.heading || normalized.title || normalized.label || '',
-    title: normalized.title || normalized.heading || '',
-    subtitle: normalized.subtitle || '',
-    description: normalized.description || '',
-    primaryCta: normalized.primaryCta || normalized.primaryLabel || '',
-    primaryHref: normalized.primaryHref || normalized.primaryUrl || '',
+    eyebrow: normalized.eyebrow || normalized.subtitle || normalized.label || '',
+    heading: normalized.heading || normalized.title || normalized.name || normalized.label || '',
+    title: normalized.title || normalized.heading || normalized.name || '',
+    subtitle: normalized.subtitle || normalized.eyebrow || '',
+    description: normalized.description || normalized.bio || normalized.profileBio || normalized.text || '',
+    primaryCta: normalized.primaryCta || normalized.primaryLabel || normalized.buttonText || '',
+    primaryHref: normalized.primaryHref || normalized.primaryUrl || normalized.buttonUrl || '',
     secondaryCta: normalized.secondaryCta || normalized.secondaryLabel || '',
     secondaryHref: normalized.secondaryHref || normalized.secondaryUrl || '',
-    primaryLabel: normalized.primaryLabel || normalized.primaryCta || '',
-    primaryUrl: normalized.primaryUrl || normalized.primaryHref || '',
+    primaryLabel: normalized.primaryLabel || normalized.primaryCta || normalized.buttonText || '',
+    primaryUrl: normalized.primaryUrl || normalized.primaryHref || normalized.buttonUrl || '',
     secondaryLabel: normalized.secondaryLabel || normalized.secondaryCta || '',
     secondaryUrl: normalized.secondaryUrl || normalized.secondaryHref || '',
-    imageUrl: normalized.imageUrl || normalized.thumbnail || '',
-    videoUrl: normalized.videoUrl || '',
-    thumbnail: normalized.thumbnail || normalized.imageUrl || '',
-    status: normalized.status || 'published',
+    imageUrl: normalized.imageUrl || normalized.thumbnail || normalized.image || normalized.poster || normalized.profileImage || '',
+    videoUrl: normalized.videoUrl || normalized.showreelUrl || '',
+    thumbnail: normalized.thumbnail || normalized.imageUrl || normalized.image || normalized.poster || '',
+    status: resolvedStatus,
     sortOrder: resolvedSortOrder,
   }
 }
@@ -109,9 +148,9 @@ export default function VisualPageCms({ page, sections }) {
     },
   })
 
-  const selectedSection = useMemo(() => rows.find((item) => item.section === active) ?? null, [rows, active])
+  const selectedSection = useMemo(() => findMatchingSectionRow(rows, active), [rows, active])
   const currentContent = useMemo(() => normalizeSectionContent(selectedSection?.content), [selectedSection?.content])
-  const defaults = useMemo(() => buildFormDefaults(selectedSection?.content, active, sections), [selectedSection?.content, active, sections])
+  const defaults = useMemo(() => buildFormDefaults(selectedSection, active, sections), [selectedSection, active, sections])
 
   const form = useForm({ resolver: zodResolver(sectionSchema), defaultValues: defaults })
 
@@ -123,6 +162,7 @@ export default function VisualPageCms({ page, sections }) {
 
   const mutation = useMutation({
     mutationFn: async (values) => {
+      // Safe Deep Merge preserving existing unmapped properties (e.g. handle, bio, profileBio, items)
       let finalContent = { ...currentContent, ...values }
 
       if (showJsonEditor && rawJsonText) {
@@ -141,10 +181,21 @@ export default function VisualPageCms({ page, sections }) {
         } catch {}
       }
 
+      const targetSectionKey = selectedSection?.section || active
+      const targetStatus = values.status || 'published'
+      const targetSort = values.sortOrder ?? 0
+
       const { error: requestError } = await supabase
         .from('page_content')
         .upsert(
-          { page, section: active, content: finalContent, status: values.status || 'published', sort_order: values.sortOrder || 0, updated_at: new Date().toISOString() },
+          {
+            page,
+            section: targetSectionKey,
+            content: finalContent,
+            status: targetStatus,
+            sort_order: targetSort,
+            updated_at: new Date().toISOString(),
+          },
           { onConflict: 'page,section' }
         )
       if (requestError) throw requestError
@@ -158,7 +209,8 @@ export default function VisualPageCms({ page, sections }) {
 
   const remove = useMutation({
     mutationFn: async () => {
-      const { error: requestError } = await supabase.from('page_content').delete().eq('page', page).eq('section', active)
+      const targetSectionKey = selectedSection?.section || active
+      const { error: requestError } = await supabase.from('page_content').delete().eq('page', page).eq('section', targetSectionKey)
       if (requestError) throw requestError
     },
     onSuccess: () => {
@@ -203,28 +255,58 @@ export default function VisualPageCms({ page, sections }) {
 
   return (
     <div className="grid gap-6 xl:grid-cols-[240px_minmax(0,1fr)]">
-      <aside className="rounded-2xl border border-white/10 bg-white/[.04] p-3">
-        <p className="px-3 py-2 text-xs font-semibold uppercase tracking-widest text-text-muted">{page}</p>
-        {sections.map((section, index) => (
-          <button
-            key={section}
-            onClick={() => setActive(section)}
-            className={`mb-1 flex w-full items-center gap-2 rounded-xl px-3 py-3 text-left text-sm transition ${
-              active === section ? 'bg-primary/20 text-white font-semibold' : 'text-text-muted hover:bg-white/5 hover:text-white'
-            }`}
-          >
-            <GripVertical className="h-4 w-4 opacity-50" />
-            {section}
-            <span className="ml-auto text-xs opacity-50">{index + 1}</span>
-          </button>
-        ))}
+      {/* Sidebar Sections Selector */}
+      <aside className="rounded-2xl border border-white/10 bg-white/[.04] p-3 space-y-1">
+        <p className="px-3 py-2 text-xs font-bold uppercase tracking-widest text-purple-400">{page}</p>
+        {sections.map((section, index) => {
+          const row = findMatchingSectionRow(rows, section)
+          const isPopulated = Boolean(row && row.content && Object.keys(row.content).length > 0)
+          const isPublished = row?.status === 'published'
+
+          return (
+            <button
+              key={section}
+              onClick={() => setActive(section)}
+              className={`flex w-full items-center gap-2 rounded-xl px-3 py-3 text-left text-xs font-semibold transition ${
+                active === section
+                  ? 'bg-gradient-to-r from-violet-600 to-purple-600 text-white shadow-md'
+                  : 'text-text-muted hover:bg-white/5 hover:text-white'
+              }`}
+            >
+              <GripVertical className="h-4 w-4 opacity-40" />
+              <span className="truncate flex-1">{section}</span>
+              {isPopulated ? (
+                <span className={`h-2 w-2 rounded-full ${isPublished ? 'bg-emerald-400' : 'bg-amber-400'}`} title={isPublished ? 'Published' : 'Draft'} />
+              ) : (
+                <span className="h-1.5 w-1.5 rounded-full bg-white/20" title="Empty" />
+              )}
+            </button>
+          )
+        })}
       </aside>
 
-      <section className="rounded-2xl border border-white/10 bg-white/[.04] p-5 sm:p-7">
-        <div className="mb-7 flex flex-wrap items-start justify-between gap-4">
+      {/* Main Section Form */}
+      <section className="rounded-2xl border border-white/10 bg-white/[.04] p-5 sm:p-7 space-y-6">
+        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-white/10 pb-5">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-widest text-primary">Section editor</p>
-            <h2 className="mt-1 text-2xl font-bold text-white">{active}</h2>
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-extrabold uppercase tracking-widest text-purple-400">Section Editor</span>
+              {selectedSection && (
+                <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase border ${
+                  selectedSection.status === 'published' ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30' : 'bg-amber-500/20 text-amber-300 border-amber-500/30'
+                }`}>
+                  {selectedSection.status || 'published'}
+                </span>
+              )}
+            </div>
+            <h2 className="mt-1 text-2xl font-bold text-white flex items-center gap-3">
+              <span>{active}</span>
+              {selectedSection?.section && selectedSection.section !== active && (
+                <span className="text-xs font-normal text-text-muted">
+                  (DB Key: <code className="text-purple-300 font-mono">{selectedSection.section}</code>)
+                </span>
+              )}
+            </h2>
           </div>
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={() => setShowJsonEditor(!showJsonEditor)} className="admin-button-secondary">
@@ -243,26 +325,71 @@ export default function VisualPageCms({ page, sections }) {
         </div>
 
         <form id="section-form" onSubmit={form.handleSubmit((values) => mutation.mutate(values))} className="space-y-6">
-          <FormError message={form.formState.errors.root?.message || mutation.error?.message || jsonError} />
-
           {/* Core Content Fields */}
           <div className="grid gap-4 sm:grid-cols-2">
-            <Input label="Eyebrow / Subtitle" registration={form.register('eyebrow')} />
-            <Input label="Heading / Title" registration={form.register('heading')} />
+            <label className="block space-y-1.5">
+              <span className="text-xs font-semibold text-white/80">Eyebrow / Subtitle</span>
+              <input type="text" {...form.register('eyebrow')} className="admin-input" placeholder="e.g. JOIN THE COMMUNITY" />
+            </label>
+
+            <label className="block space-y-1.5">
+              <span className="text-xs font-semibold text-white/80">Heading / Title</span>
+              <input type="text" {...form.register('heading')} className="admin-input" placeholder="e.g. Follow Icon Editz on Instagram" />
+            </label>
           </div>
 
-          <TextArea label="Description" registration={form.register('description')} />
+          <label className="block space-y-1.5">
+            <span className="text-xs font-semibold text-white/80">Description / Story</span>
+            <textarea {...form.register('description')} rows={4} className="admin-input" placeholder="Enter section body copy or description..." />
+          </label>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <Input label="Primary Button Label" registration={form.register('primaryLabel')} />
-            <Input label="Primary Button URL" registration={form.register('primaryUrl')} />
-            <Input label="Secondary Button Label" registration={form.register('secondaryLabel')} />
-            <Input label="Secondary Button URL" registration={form.register('secondaryUrl')} />
+            <label className="block space-y-1.5">
+              <span className="text-xs font-semibold text-white/80">Primary Button Label</span>
+              <input type="text" {...form.register('primaryLabel')} className="admin-input" placeholder="e.g. Follow on Instagram" />
+            </label>
+
+            <label className="block space-y-1.5">
+              <span className="text-xs font-semibold text-white/80">Primary Button URL</span>
+              <input type="text" {...form.register('primaryUrl')} className="admin-input" placeholder="https://..." />
+            </label>
+
+            <label className="block space-y-1.5">
+              <span className="text-xs font-semibold text-white/80">Secondary Button Label</span>
+              <input type="text" {...form.register('secondaryLabel')} className="admin-input" placeholder="e.g. Join Telegram" />
+            </label>
+
+            <label className="block space-y-1.5">
+              <span className="text-xs font-semibold text-white/80">Secondary Button URL</span>
+              <input type="text" {...form.register('secondaryUrl')} className="admin-input" placeholder="https://..." />
+            </label>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <MediaField label="Image URL / Thumbnail" value={form.watch('imageUrl')} onChange={(val) => form.setValue('imageUrl', val)} />
-            <MediaField label="Video URL" value={form.watch('videoUrl')} onChange={(val) => form.setValue('videoUrl', val)} />
+            <label className="block space-y-1.5">
+              <span className="text-xs font-semibold text-white/80">Image URL / Thumbnail / Poster</span>
+              <input type="text" {...form.register('imageUrl')} className="admin-input" placeholder="/assets/... or https://..." />
+            </label>
+
+            <label className="block space-y-1.5">
+              <span className="text-xs font-semibold text-white/80">Video URL</span>
+              <input type="text" {...form.register('videoUrl')} className="admin-input" placeholder="https://..." />
+            </label>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2 pt-2 border-t border-white/10">
+            <label className="block space-y-1.5">
+              <span className="text-xs font-semibold text-white/80">Publish Status</span>
+              <select {...form.register('status')} className="admin-input">
+                <option value="published">Published (Visible to public)</option>
+                <option value="draft">Draft (Hidden from public)</option>
+              </select>
+            </label>
+
+            <label className="block space-y-1.5">
+              <span className="text-xs font-semibold text-white/80">Sort Order</span>
+              <input type="number" {...form.register('sortOrder')} className="admin-input" />
+            </label>
           </div>
 
           {/* Structured Items List Editor (Cards, Services, Packages, FAQ, Testimonials, Badges, Software, etc.) */}
@@ -270,7 +397,7 @@ export default function VisualPageCms({ page, sections }) {
             <div className="mt-8 rounded-2xl border border-white/10 bg-black/20 p-5 space-y-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <h3 className="text-lg font-bold text-white">Section Items ({currentContent.items.length})</h3>
+                  <h3 className="text-base font-bold text-white">Section Items ({currentContent.items.length})</h3>
                   <p className="text-xs text-text-muted">Edit individual cards, list items, features, or options below.</p>
                 </div>
                 <button type="button" onClick={handleAddItem} className="admin-button-secondary text-xs">
@@ -280,9 +407,9 @@ export default function VisualPageCms({ page, sections }) {
 
               <div className="space-y-4">
                 {currentContent.items.map((item, idx) => (
-                  <div key={idx} className="rounded-xl border border-white/5 bg-white/[.02] p-4 relative group space-y-3">
+                  <div key={idx} className="rounded-xl border border-white/10 bg-white/[.02] p-4 relative space-y-3">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-semibold text-primary uppercase">Item #{idx + 1} {item.title || item.name || item.question || item.skill || ''}</span>
+                      <span className="text-xs font-bold text-purple-300 uppercase">Item #{idx + 1}: {item.title || item.name || item.question || item.skill || ''}</span>
                       <button type="button" onClick={() => handleRemoveItem(idx)} className="text-red-400 hover:text-red-300 p-1 text-xs">
                         <Trash2 className="h-4 w-4" />
                       </button>
@@ -305,14 +432,14 @@ export default function VisualPageCms({ page, sections }) {
                                 type="text"
                                 value={v.join(', ')}
                                 onChange={(e) => handleItemUpdate(idx, k, e.target.value.split(',').map((s) => s.trim()).filter(Boolean))}
-                                className="admin-input"
+                                className="admin-input text-xs"
                               />
                             ) : (
                               <input
                                 type="text"
                                 value={String(v ?? '')}
                                 onChange={(e) => handleItemUpdate(idx, k, e.target.value)}
-                                className="admin-input"
+                                className="admin-input text-xs"
                               />
                             )}
                           </label>
@@ -332,10 +459,10 @@ export default function VisualPageCms({ page, sections }) {
             </div>
           )}
 
-          {/* Advanced Raw JSON Editor Toggle */}
+          {/* Advanced Raw JSON Editor */}
           {showJsonEditor && (
             <div className="mt-6 rounded-2xl border border-white/10 bg-black/40 p-4 space-y-2">
-              <label className="block text-sm font-semibold text-primary">Advanced JSON Content Payload</label>
+              <label className="block text-sm font-semibold text-purple-300">Advanced JSON Content Payload</label>
               <textarea
                 value={rawJsonText}
                 onChange={(e) => {
@@ -349,72 +476,11 @@ export default function VisualPageCms({ page, sections }) {
                 }}
                 className="font-mono text-xs admin-input min-h-48 text-emerald-400 bg-black/60"
               />
+              {jsonError && <p className="text-xs text-red-400 font-mono">{jsonError}</p>}
             </div>
           )}
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Select label="Status" registration={form.register('status')} options={['published', 'draft']} />
-            <Input label="Sort Order" type="number" registration={form.register('sortOrder')} />
-          </div>
         </form>
       </section>
     </div>
   )
-}
-
-function Input({ label, registration, type = 'text' }) {
-  return (
-    <label className="block text-sm font-medium text-white/80">
-      {label}
-      <input type={type} {...registration} className="admin-input mt-2" />
-    </label>
-  )
-}
-
-function TextArea({ label, registration }) {
-  return (
-    <label className="block text-sm font-medium text-white/80">
-      {label}
-      <textarea {...registration} className="admin-input mt-2 min-h-24" />
-    </label>
-  )
-}
-
-function Select({ label, registration, options }) {
-  return (
-    <label className="block text-sm font-medium text-white/80">
-      {label}
-      <select {...registration} className="admin-input mt-2">
-        {options.map((option) => (
-          <option key={option} value={option}>
-            {option}
-          </option>
-        ))}
-      </select>
-    </label>
-  )
-}
-
-function MediaField({ label, value, onChange }) {
-  return (
-    <label className="block text-sm font-medium text-white/80">
-      {label}
-      <input
-        value={value || ''}
-        onChange={(event) => onChange(event.target.value)}
-        className="admin-input mt-2"
-        placeholder="https://..."
-      />
-    </label>
-  )
-}
-
-function FormError({ message }) {
-  return message ? (
-    <p className="rounded-xl border border-red-400/20 bg-red-500/10 p-3 text-sm text-red-200">
-      {isMissingSchemaError(message)
-        ? 'This CMS section is not initialized yet. Run the database migration from Database Health.'
-        : message}
-    </p>
-  ) : null
 }

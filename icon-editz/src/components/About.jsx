@@ -12,6 +12,7 @@ const hasContent = (value) => {
 export default function About() {
   const { content } = useCmsPage('About Page')
   const hero = content.Hero || {}
+  const story = content.Story || content.About || {}
   const stats = hasContent(content.Stats?.items)
     ? content.Stats.items
     : [
@@ -46,7 +47,7 @@ export default function About() {
           {/* Section Header */}
           <motion.div variants={fadeInUp} className="text-center lg:text-left space-y-3">
             <span className="text-xs font-extrabold uppercase tracking-widest text-purple-400">
-              STUDIO STORY & PHILOSOPHY
+              {hero.eyebrow || 'STUDIO STORY & PHILOSOPHY'}
             </span>
             <h2 className="text-3xl sm:text-5xl font-black text-white tracking-tight">
               {hero.heading || 'ABOUT ICON EDITZ'}
@@ -59,12 +60,18 @@ export default function About() {
             <motion.div variants={fadeInLeft} className="lg:col-span-6 space-y-6">
               <div className="rounded-3xl border border-purple-500/20 bg-[#0e081f]/90 p-8 shadow-2xl space-y-6 backdrop-blur-xl">
                 <h3 className="text-xl font-extrabold text-white">
-                  Crafting Visual Stories That Stand Out
+                  {story.heading || story.title || 'Crafting Visual Stories That Stand Out'}
                 </h3>
                 <p className="text-base text-text-muted leading-relaxed font-medium">
-                  {hero.description ||
+                  {story.description ||
+                    hero.description ||
                     'Icon Editz is a premium creative studio and digital asset hub specializing in high-impact video editing, motion graphics, color grading, and creator templates.'}
                 </p>
+                {story.eyebrow && (
+                  <p className="text-sm text-text-muted leading-relaxed font-normal">
+                    {story.eyebrow}
+                  </p>
+                )}
                 <p className="text-sm text-text-muted leading-relaxed font-normal">
                   Our mission is simple: empower filmmakers, creators, and brands with cutting-edge visual aesthetics, drag-and-drop editing packs, and cinematic storytelling techniques that command attention.
                 </p>

@@ -11,7 +11,7 @@ export default function Hero() {
   const [showreelModalOpen, setShowreelModalOpen] = useState(false)
 
   return (
-    <section id="hero" className="relative min-h-screen pt-32 pb-20 overflow-hidden bg-[#050308]">
+    <section id="hero" className="relative min-h-screen pt-36 sm:pt-44 pb-20 overflow-hidden bg-[#050308]">
       {/* Soft Purple Ambient Backlight */}
       <div className="absolute top-1/3 right-1/4 -z-10 h-[500px] w-[500px] rounded-full bg-purple-900/25 blur-[150px] pointer-events-none" />
       <div className="absolute top-20 left-10 -z-10 h-72 w-72 rounded-full bg-violet-900/15 blur-[120px] pointer-events-none" />
