@@ -64,16 +64,12 @@ export default function About() {
                 </h3>
                 <p className="text-base text-text-muted leading-relaxed font-medium">
                   {story.description ||
-                    hero.description ||
                     'Icon Editz is a premium creative studio and digital asset hub specializing in high-impact video editing, motion graphics, color grading, and creator templates.'}
                 </p>
-                {story.eyebrow && (
-                  <p className="text-sm text-text-muted leading-relaxed font-normal">
-                    {story.eyebrow}
-                  </p>
-                )}
                 <p className="text-sm text-text-muted leading-relaxed font-normal">
-                  Our mission is simple: empower filmmakers, creators, and brands with cutting-edge visual aesthetics, drag-and-drop editing packs, and cinematic storytelling techniques that command attention.
+                  {story.eyebrow ||
+                    story.subtitle ||
+                    'Our mission is simple: empower filmmakers, creators, and brands with cutting-edge visual aesthetics, drag-and-drop editing packs, and cinematic storytelling techniques that command attention.'}
                 </p>
 
                 {/* Key Pillars */}

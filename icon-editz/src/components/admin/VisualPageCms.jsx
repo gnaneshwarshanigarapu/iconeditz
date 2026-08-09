@@ -3,7 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
-import { GripVertical, Save, Trash2, Plus, Code, CheckCircle2, AlertCircle } from 'lucide-react'
+import { GripVertical, Save, Trash2, Plus, Code } from 'lucide-react'
 import { supabase } from '../../utils/supabase'
 import DatabaseSetupNotice from './DatabaseSetupNotice'
 
@@ -24,20 +24,111 @@ const SECTION_ALIASES = {
   'Skills': ['Skills', 'capabilities'],
 }
 
+const SECTION_DEFAULTS = {
+  'Homepage': {
+    'Hero': {
+      eyebrow: 'PREMIUM CREATIVE STUDIO',
+      heading: 'Transform your creative vision into reality.',
+      subtitle: 'Beginner To Pro | Import To Export',
+      description: 'Master professional video editing skills with our comprehensive courses. Learn industry-standard techniques, creative storytelling, and advanced workflows that bring your ideas to life.',
+      primaryLabel: 'Get started',
+      primaryUrl: '/store',
+      secondaryLabel: 'Follow us',
+      secondaryUrl: 'https://www.instagram.com/icon._editz/',
+    },
+    'Showreel': {
+      heading: 'Creative Showreel 2026',
+      description: 'A refined preview of premium editing, motion graphics, and brand-focused storytelling for modern digital audiences.',
+      videoUrl: 'https://airzrnsiuzbdugmmcmts.supabase.co/storage/v1/object/public/uploads/videos/1786031466505-37054005-3d-lyrics-video-1.mp4',
+      primaryLabel: 'Watch Projects',
+      primaryUrl: '/projects',
+    },
+    'Instagram Community': {
+      eyebrow: 'JOIN THE COMMUNITY',
+      heading: 'Follow Icon Editz on Instagram',
+      description: 'Follow us for editing tips, creative workflows, preset drops, tutorials, and behind-the-scenes content.',
+      primaryLabel: 'Follow on Instagram',
+      primaryUrl: 'https://instagram.com/icon._editz',
+      secondaryLabel: 'Join Telegram',
+      secondaryUrl: 'https://t.me/icon_editz1',
+      profileHandle: 'icon._editz',
+      profileCategory: 'Video Editor & Creative Studio',
+      profileBio: '🎬 Professional Video Editing | Motion Graphics\n✨ Presets & Creative Digital Assets\n🎨 After Effects | Premiere Pro | DaVinci',
+      followersCount: '5,325',
+      followingCount: '50+',
+      postsCount: '120+',
+    },
+    'CTA': {
+      eyebrow: 'READY TO ELEVATE YOUR CONTENT?',
+      heading: 'Let’s Create Something Extraordinary Together.',
+      description: 'Whether you need custom video editing, motion graphics, or premium digital assets, we are here to bring your vision to life.',
+      primaryLabel: 'Start a Project',
+      primaryUrl: '/hire',
+      secondaryLabel: 'Explore Store',
+      secondaryUrl: '/store',
+    },
+  },
+  'About Page': {
+    'Hero': {
+      eyebrow: 'STUDIO STORY & PHILOSOPHY',
+      heading: 'ABOUT ICON EDITZ',
+      description: 'Creative video editing, motion graphics, and visual storytelling.',
+      primaryLabel: 'View Projects',
+      primaryUrl: '/projects',
+      secondaryLabel: 'Hire Me',
+      secondaryUrl: '/hire',
+    },
+    'Story': {
+      eyebrow: 'Our mission is simple: empower filmmakers, creators, and brands with cutting-edge visual aesthetics, drag-and-drop editing packs, and cinematic storytelling techniques that command attention.',
+      heading: 'Crafting Visual Stories That Stand Out',
+      description: 'Icon Editz is a premium creative studio and digital asset hub specializing in high-impact video editing, motion graphics, color grading, and creator templates.',
+    },
+  },
+  'Services Page': {
+    'Hero': {
+      eyebrow: 'OUR CREATIVE SERVICES',
+      heading: 'High-Impact Editing & Motion Solutions',
+      description: 'Explore our specialized editing services crafted for creators, brands, filmmakers, and musicians.',
+      primaryLabel: 'Book a Service',
+      primaryUrl: '/hire',
+    },
+  },
+  'Projects Page': {
+    'Hero': {
+      eyebrow: 'OUR PORTFOLIO',
+      heading: 'Featured Projects',
+      description: 'Browse our latest video editing, motion graphics, 3D lyric visualizers, and brand work.',
+    },
+  },
+  'Store Page': {
+    'Hero': {
+      eyebrow: 'DIGITAL ASSETS & PRESETS',
+      heading: 'Creative Assets Store',
+      description: 'Premium LUTs, sound packs, motion templates and more - built for editors.',
+    },
+  },
+  'Hire From Us Page': {
+    'Hero': {
+      eyebrow: 'BOOK ICON EDITZ',
+      heading: 'Transform your creative vision into reality.',
+      description: 'Master professional video editing skills or hire us for custom creative storytelling, 3D lyric visualizers, and brand motion graphics.',
+      primaryLabel: 'Send Project Enquiry',
+      primaryUrl: '/hire',
+    },
+  },
+}
+
 const findMatchingSectionRow = (rows, activeSection) => {
   if (!Array.isArray(rows) || rows.length === 0) return null
-  // 1. Exact string match
   const direct = rows.find((r) => r.section === activeSection)
   if (direct) return direct
 
-  // 2. Alias string match
   const aliases = SECTION_ALIASES[activeSection] || []
   for (const alias of aliases) {
     const matched = rows.find((r) => r.section === alias)
     if (matched) return matched
   }
 
-  // 3. Normalized case-insensitive match
   const lowerActive = activeSection.toLowerCase().replace(/[^a-z0-9]/g, '')
   return (
     rows.find((r) => (r.section || '').toLowerCase().replace(/[^a-z0-9]/g, '') === lowerActive) || null
@@ -100,30 +191,37 @@ const normalizeSectionContent = (value) => {
   return value
 }
 
-const buildFormDefaults = (row, sectionName, availableSections) => {
+const buildFormDefaults = (row, sectionName, availableSections, pageName) => {
   const normalized = normalizeSectionContent(row?.content)
-  const resolvedSortOrder = row?.sort_order ?? normalized.sortOrder ?? availableSections.indexOf(sectionName)
-  const resolvedStatus = row?.status || normalized.status || 'published'
+  const defaultFallback =
+    SECTION_DEFAULTS[pageName]?.[sectionName] ||
+    SECTION_DEFAULTS['Homepage']?.[sectionName] ||
+    SECTION_DEFAULTS['About Page']?.[sectionName] ||
+    {}
+
+  const merged = { ...defaultFallback, ...normalized }
+  const resolvedSortOrder = row?.sort_order ?? merged.sortOrder ?? availableSections.indexOf(sectionName)
+  const resolvedStatus = row?.status || merged.status || 'published'
 
   return {
     ...emptySection,
-    ...normalized,
-    eyebrow: normalized.eyebrow || normalized.subtitle || normalized.label || '',
-    heading: normalized.heading || normalized.title || normalized.name || normalized.label || '',
-    title: normalized.title || normalized.heading || normalized.name || '',
-    subtitle: normalized.subtitle || normalized.eyebrow || '',
-    description: normalized.description || normalized.bio || normalized.profileBio || normalized.text || '',
-    primaryCta: normalized.primaryCta || normalized.primaryLabel || normalized.buttonText || '',
-    primaryHref: normalized.primaryHref || normalized.primaryUrl || normalized.buttonUrl || '',
-    secondaryCta: normalized.secondaryCta || normalized.secondaryLabel || '',
-    secondaryHref: normalized.secondaryHref || normalized.secondaryUrl || '',
-    primaryLabel: normalized.primaryLabel || normalized.primaryCta || normalized.buttonText || '',
-    primaryUrl: normalized.primaryUrl || normalized.primaryHref || normalized.buttonUrl || '',
-    secondaryLabel: normalized.secondaryLabel || normalized.secondaryCta || '',
-    secondaryUrl: normalized.secondaryUrl || normalized.secondaryHref || '',
-    imageUrl: normalized.imageUrl || normalized.thumbnail || normalized.image || normalized.poster || normalized.profileImage || '',
-    videoUrl: normalized.videoUrl || normalized.showreelUrl || '',
-    thumbnail: normalized.thumbnail || normalized.imageUrl || normalized.image || normalized.poster || '',
+    ...merged,
+    eyebrow: merged.eyebrow || merged.subtitle || merged.label || '',
+    heading: merged.heading || merged.title || merged.name || merged.label || '',
+    title: merged.title || merged.heading || merged.name || '',
+    subtitle: merged.subtitle || merged.eyebrow || '',
+    description: merged.description || merged.bio || merged.profileBio || merged.text || '',
+    primaryCta: merged.primaryCta || merged.primaryLabel || merged.buttonText || '',
+    primaryHref: merged.primaryHref || merged.primaryUrl || merged.buttonUrl || '',
+    secondaryCta: merged.secondaryCta || merged.secondaryLabel || '',
+    secondaryHref: merged.secondaryHref || merged.secondaryUrl || '',
+    primaryLabel: merged.primaryLabel || merged.primaryCta || merged.buttonText || '',
+    primaryUrl: merged.primaryUrl || merged.primaryHref || merged.buttonUrl || '',
+    secondaryLabel: merged.secondaryLabel || merged.secondaryCta || '',
+    secondaryUrl: merged.secondaryUrl || merged.secondaryHref || '',
+    imageUrl: merged.imageUrl || merged.thumbnail || merged.image || merged.poster || merged.profileImage || '',
+    videoUrl: merged.videoUrl || merged.showreelUrl || '',
+    thumbnail: merged.thumbnail || merged.imageUrl || merged.image || merged.poster || '',
     status: resolvedStatus,
     sortOrder: resolvedSortOrder,
   }
@@ -150,20 +248,19 @@ export default function VisualPageCms({ page, sections }) {
 
   const selectedSection = useMemo(() => findMatchingSectionRow(rows, active), [rows, active])
   const currentContent = useMemo(() => normalizeSectionContent(selectedSection?.content), [selectedSection?.content])
-  const defaults = useMemo(() => buildFormDefaults(selectedSection, active, sections), [selectedSection, active, sections])
+  const defaults = useMemo(() => buildFormDefaults(selectedSection, active, sections, page), [selectedSection, active, sections, page])
 
   const form = useForm({ resolver: zodResolver(sectionSchema), defaultValues: defaults })
 
   useEffect(() => {
     form.reset(defaults)
-    setRawJsonText(JSON.stringify(currentContent, null, 2))
+    setRawJsonText(JSON.stringify({ ...defaults, ...currentContent }, null, 2))
     setJsonError(null)
   }, [defaults, currentContent, form])
 
   const mutation = useMutation({
     mutationFn: async (values) => {
-      // Safe Deep Merge preserving existing unmapped properties (e.g. handle, bio, profileBio, items)
-      let finalContent = { ...currentContent, ...values }
+      let finalContent = { ...defaults, ...currentContent, ...values }
 
       if (showJsonEditor && rawJsonText) {
         try {
@@ -278,7 +375,7 @@ export default function VisualPageCms({ page, sections }) {
               {isPopulated ? (
                 <span className={`h-2 w-2 rounded-full ${isPublished ? 'bg-emerald-400' : 'bg-amber-400'}`} title={isPublished ? 'Published' : 'Draft'} />
               ) : (
-                <span className="h-1.5 w-1.5 rounded-full bg-white/20" title="Empty" />
+                <span className="h-1.5 w-1.5 rounded-full bg-white/20" title="Default Fallback Active" />
               )}
             </button>
           )
@@ -291,13 +388,11 @@ export default function VisualPageCms({ page, sections }) {
           <div>
             <div className="flex items-center gap-2">
               <span className="text-xs font-extrabold uppercase tracking-widest text-purple-400">Section Editor</span>
-              {selectedSection && (
-                <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase border ${
-                  selectedSection.status === 'published' ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30' : 'bg-amber-500/20 text-amber-300 border-amber-500/30'
-                }`}>
-                  {selectedSection.status || 'published'}
-                </span>
-              )}
+              <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase border ${
+                (selectedSection?.status || 'published') === 'published' ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30' : 'bg-amber-500/20 text-amber-300 border-amber-500/30'
+              }`}>
+                {selectedSection?.status || 'published'}
+              </span>
             </div>
             <h2 className="mt-1 text-2xl font-bold text-white flex items-center gap-3">
               <span>{active}</span>
