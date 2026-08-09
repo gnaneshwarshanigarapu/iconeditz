@@ -5,7 +5,6 @@ import { Link, NavLink } from 'react-router-dom'
 
 const navItems = [
   { label: 'Home', to: '/', end: true },
-  { label: 'Courses', to: '/store' },
   { label: 'About', to: '/about' },
   { label: 'Services', to: '/services' },
   { label: 'Assets', to: '/store' },
@@ -26,8 +25,8 @@ export default function Navbar() {
 
   return (
     <>
-      <div className="fixed top-5 left-0 z-50 w-full px-4">
-        <div className="mx-auto max-w-5xl">
+      <div className="fixed top-5 left-0 z-50 w-full px-4 sm:px-6 lg:px-12">
+        <div className="mx-auto max-w-7xl">
           <motion.header
             initial={{ y: -20, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
@@ -43,7 +42,7 @@ export default function Navbar() {
             </Link>
 
             {/* Desktop Navigation */}
-            <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-1">
+            <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-1.5">
               {navItems.map((item, idx) => (
                 <NavLink key={idx} to={item.to} end={item.end} className={linkClass}>
                   {item.label}
