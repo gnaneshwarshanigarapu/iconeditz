@@ -30,7 +30,7 @@ export default function CmsCta({ content: pageContent }) {
         <div className="absolute right-0 top-0 -z-10 h-72 w-72 rounded-full bg-purple-600/20 blur-[100px] pointer-events-none" />
         <div className="max-w-3xl space-y-4">
           <span className="text-xs uppercase font-extrabold tracking-widest text-purple-400">
-            START YOUR PROJECT
+            {content.eyebrow || 'START YOUR PROJECT'}
           </span>
           <h2 className="text-3xl sm:text-5xl font-black text-white leading-tight">{heading}</h2>
           {subheading && <p className="text-base sm:text-lg text-text-muted leading-relaxed font-medium">{subheading}</p>}

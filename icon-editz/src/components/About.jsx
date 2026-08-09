@@ -22,8 +22,9 @@ export default function About() {
         { label: 'Creative Excellence', value: '100%' },
       ]
 
-  const skills = hasContent(content.skills?.items)
-    ? content.skills.items
+  const skillsSection = content.skills || {}
+  const skills = hasContent(skillsSection.items)
+    ? skillsSection.items
     : [
         { skill: 'Video Editing & Pacing', level: 98 },
         { skill: 'After Effects Motion Graphics', level: 95 },
@@ -106,7 +107,7 @@ export default function About() {
 
               {/* Core Skills Progress */}
               <div className="rounded-3xl border border-purple-500/20 bg-[#0e081f]/90 p-8 shadow-2xl space-y-6 backdrop-blur-xl">
-                <h3 className="text-lg font-extrabold text-white mb-4">Core Creative Capabilities</h3>
+                <h3 className="text-lg font-extrabold text-white mb-4">{skillsSection.heading || 'Core Creative Capabilities'}</h3>
                 <div className="space-y-4">
                   {skills.map((item, index) => {
                     const skillName = item.skill || item.name || item.title

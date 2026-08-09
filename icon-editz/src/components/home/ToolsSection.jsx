@@ -3,15 +3,15 @@ import { motion } from 'framer-motion'
 import { Sparkles } from 'lucide-react'
 import SectionShell from './SectionShell'
 
-const ToolsSection = memo(function ToolsSection({ visibleTools }) {
+const ToolsSection = memo(function ToolsSection({ visibleTools, content = {} }) {
   if (!visibleTools || visibleTools.length === 0) return null
 
   return (
     <SectionShell
       id="tools"
-      eyebrow="Tools & Software"
-      title="The software stack behind polished work"
-      description="A refined toolkit for editing, motion design, and polished social-first delivery."
+      eyebrow={content.eyebrow || 'Tools & Software'}
+      title={content.heading || 'The software stack behind polished work'}
+      description={content.description || 'A refined toolkit for editing, motion design, and polished social-first delivery.'}
     >
       <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
         {visibleTools.map((tool, index) => (

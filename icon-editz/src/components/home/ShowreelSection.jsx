@@ -18,9 +18,9 @@ const ShowreelSection = memo(function ShowreelSection({ showreel }) {
   return (
     <SectionShell
       id="showreel"
-      eyebrow="Showreel"
-      title="A cinematic preview of the full experience"
-      description="A focused preview that opens into a richer story when you choose to explore more."
+      eyebrow={showreel.eyebrow || 'Showreel'}
+      title={showreel.heading || 'A cinematic preview of the full experience'}
+      description={showreel.sectionDescription || 'A focused preview that opens into a richer story when you choose to explore more.'}
     >
       <div className="grid gap-8 lg:grid-cols-[1.3fr_0.7fr]">
         <motion.div
@@ -48,7 +48,7 @@ const ShowreelSection = memo(function ShowreelSection({ showreel }) {
           <h3 className="mt-6 text-2xl font-semibold text-white">{showreel.title}</h3>
           <p className="mt-4 text-base leading-8 text-text-muted">{showreel.description}</p>
           <a
-            href="/projects"
+            href={showreel.buttonUrl || '/projects'}
             className="mt-8 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-5 py-3 text-sm font-semibold text-primary transition hover:bg-primary/20"
           >
             {showreel.buttonText || 'View Projects'} <ArrowRight className="h-4 w-4" />

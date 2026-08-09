@@ -2,15 +2,15 @@ import React, { memo } from 'react'
 import { motion } from 'framer-motion'
 import SectionShell from './SectionShell'
 
-const TestimonialsSection = memo(function TestimonialsSection({ visibleTestimonials }) {
+const TestimonialsSection = memo(function TestimonialsSection({ visibleTestimonials, content = {} }) {
   if (!visibleTestimonials || visibleTestimonials.length === 0) return null
 
   return (
     <SectionShell
       id="testimonials"
-      eyebrow="Testimonials"
-      title="Trusted by creators and clients who value quality"
-      description="A calm, elegant proof section that stays lightweight and quick to browse."
+      eyebrow={content.eyebrow || 'Testimonials'}
+      title={content.heading || 'Trusted by creators and clients who value quality'}
+      description={content.description || 'A calm, elegant proof section that stays lightweight and quick to browse.'}
     >
       <div className="grid gap-6 lg:grid-cols-3">
         {visibleTestimonials.map((item, index) => (

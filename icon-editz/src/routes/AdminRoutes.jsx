@@ -24,6 +24,7 @@ const Settings = lazy(() => import('../pages/admin/Settings'))
 const DatabaseHealthPage = lazy(() => import('../pages/admin/DatabaseHealthPage'))
 const HireRequestsPage = lazy(() => import('../pages/admin/HireRequestsPage'))
 const AiAdminPage = lazy(() => import('../pages/admin/AiAdminPage'))
+const ProjectManagerPage = lazy(() => import('../pages/admin/ProjectManagerPage'))
 
 function AdminPage({ title, children }) {
   return (
@@ -57,8 +58,9 @@ export default function AdminRoutes() {
         {/* Website CMS Sub-editors */}
         <Route path="/content/homepage" element={<AdminPage title="Home Page CMS"><PageContentCms page="Homepage" sections={['Navbar', 'Hero', 'Showreel', 'Services', 'Projects', 'Instagram Community', 'Tools', 'Testimonials', 'FAQ', 'CTA', 'SEO']} /></AdminPage>} />
         <Route path="/content/about" element={<AdminPage title="About Page CMS"><PageContentCms page="About Page" sections={['Hero', 'Story', 'Skills', 'Stats', 'Timeline', 'Tools', 'CTA', 'SEO']} /></AdminPage>} />
-        <Route path="/content/services" element={<AdminPage title="Services Page CMS"><PageContentCms page="Services Page" sections={['Hero', 'Services', 'Pricing', 'FAQ', 'Testimonials', 'CTA', 'SEO']} /></AdminPage>} />
+        <Route path="/content/services" element={<AdminPage title="Services Page CMS"><PageContentCms page="Services Page" sections={['Hero', 'Services', 'Process', 'Features', 'Industries', 'Tools', 'Pricing', 'FAQ', 'Testimonials', 'CTA', 'SEO']} /></AdminPage>} />
         <Route path="/content/projects" element={<AdminPage title="Projects Page CMS"><PageContentCms page="Projects Page" sections={['Hero', 'Portfolio', 'CTA', 'SEO']} /></AdminPage>} />
+        <Route path="/content/project-manager" element={<AdminPage title="Project Manager"><ProjectManagerPage /></AdminPage>} />
         <Route path="/content/store" element={<AdminPage title="Store Page CMS"><PageContentCms page="Store Page" sections={['Hero', 'FAQ', 'CTA', 'SEO']} /></AdminPage>} />
         <Route path="/content/hire-from-us" element={<AdminPage title="Hire Page CMS"><PageContentCms page="Hire From Us Page" sections={['Hero', 'Contact', 'Form', 'Services', 'Process', 'FAQ', 'CTA', 'SEO']} /></AdminPage>} />
         <Route path="/content/footer" element={<AdminPage title="Footer CMS"><SingletonContentCms table="footer_content" title="Footer CMS" /></AdminPage>} />

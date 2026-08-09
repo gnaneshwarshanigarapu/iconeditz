@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useCmsPage } from '../services/cms'
+import { useCMS } from '../hooks/useCMS'
 import { staggerContainer, fadeInUp, scaleIn } from '../utils/animations'
 import { FiPlay, FiX } from 'react-icons/fi'
 import { resolveVideoUrl } from '../utils/media'
@@ -44,7 +45,10 @@ function ProjectPreview({ project }) {
 
 export default function Projects() {
   const { content } = useCmsPage('Projects Page')
-  const rawData = content.Projects?.items || content.Portfolio?.items || []
+  const { data: managedProjects = [] } = useCMS({ collection: 'projects' })
+  const fallbackProjects = content.projects?.items || content.portfolio?.items || content.Projects?.items || content.Portfolio?.items || []
+  const rawData = (managedProjects.length ? managedProjects.filter((project) => project.status === 'published').sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0)) : fallbackProjects)
+  const hero = content.hero || content.Hero || {}
 
   const projectsData = rawData.map((item) => ({
     ...item,
@@ -72,10 +76,10 @@ export default function Projects() {
           {/* Section Title */}
           <motion.div variants={fadeInUp} className="mb-16">
             <h2 className="text-4xl md:text-5xl font-bold">
-              <span className="text-gradient">{content.Hero?.heading || content.Hero?.title || 'Featured Projects'}</span>
+              <span className="text-gradient">{hero.heading || hero.title || 'Featured Projects'}</span>
             </h2>
-            {content.Hero?.description && (
-              <p className="mt-4 text-base text-text-muted max-w-2xl">{content.Hero.description}</p>
+            {hero.description && (
+              <p className="mt-4 text-base text-text-muted max-w-2xl">{hero.description}</p>
             )}
             <div className="w-20 h-1 bg-gradient-purple mt-4 rounded-full" />
           </motion.div>

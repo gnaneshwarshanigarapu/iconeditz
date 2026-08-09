@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { ChevronDown } from 'lucide-react'
 import SectionShell from './SectionShell'
 
-const FaqSection = memo(function FaqSection({ visibleFaq }) {
+const FaqSection = memo(function FaqSection({ visibleFaq, content = {} }) {
   const [activeFaq, setActiveFaq] = useState(0)
 
   if (!visibleFaq || visibleFaq.length === 0) return null
@@ -11,9 +11,9 @@ const FaqSection = memo(function FaqSection({ visibleFaq }) {
   return (
     <SectionShell
       id="faq"
-      eyebrow="FAQ"
-      title="Answers to the questions most clients ask"
-      description="A simple accordion layout that keeps the page focused and easy to scan."
+      eyebrow={content.eyebrow || 'FAQ'}
+      title={content.heading || 'Answers to the questions most clients ask'}
+      description={content.description || 'A simple accordion layout that keeps the page focused and easy to scan.'}
     >
       <div className="mx-auto max-w-3xl space-y-3">
         {visibleFaq.map((item, index) => (

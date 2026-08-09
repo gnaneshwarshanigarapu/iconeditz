@@ -4,15 +4,15 @@ import { Play } from 'lucide-react'
 import SectionShell from './SectionShell'
 import ImageWithFallback from '../ui/ImageWithFallback'
 
-const FeaturedProjectsSection = memo(function FeaturedProjectsSection({ visibleProjects = [] }) {
+const FeaturedProjectsSection = memo(function FeaturedProjectsSection({ visibleProjects = [], content = {} }) {
   if (!visibleProjects || visibleProjects.length === 0) return null
 
   return (
     <SectionShell
       id="projects"
-      eyebrow="FEATURED PORTFOLIO"
-      title="Cinematic Projects & High-Impact Collaborations"
-      description="Hand-crafted edits, motion graphics, and visual storytelling created for creators, music artists, and brands."
+      eyebrow={content.eyebrow || 'FEATURED PORTFOLIO'}
+      title={content.heading || 'Cinematic Projects & High-Impact Collaborations'}
+      description={content.description || 'Hand-crafted edits, motion graphics, and visual storytelling created for creators, music artists, and brands.'}
     >
       <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
         {visibleProjects.map((project, index) => (

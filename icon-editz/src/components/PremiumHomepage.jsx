@@ -36,11 +36,11 @@ export default function PremiumHomepage() {
     { id: 'hero', content: content.hero, node: <Hero content={content} /> },
     { id: 'showreel', content: content.showreel, node: <ShowreelSection showreel={content.showreel} /> },
     { id: 'services', content: content.services, node: <FeaturedServicesSection servicesPage={servicesPage} featuredServices={featuredServices} /> },
-    { id: 'projects', content: content.projects, node: <FeaturedProjectsSection visibleProjects={visibleProjects} /> },
+    { id: 'projects', content: content.projects, node: <FeaturedProjectsSection visibleProjects={visibleProjects} content={content.projects} /> },
     { id: 'instagram', content: content.instagram, node: <InstagramFollowSection content={content.instagram} site={content.site} hero={content.hero} /> },
-    { id: 'tools', content: content.tools, node: <ToolsSection visibleTools={visibleTools} /> },
-    { id: 'testimonials', content: content.testimonials, node: <TestimonialsSection visibleTestimonials={visibleTestimonials} /> },
-    { id: 'faq', content: content.faq, node: <FaqSection visibleFaq={visibleFaq} /> },
+    { id: 'tools', content: content.tools, node: <ToolsSection visibleTools={visibleTools} content={content.tools} /> },
+    { id: 'testimonials', content: content.testimonials, node: <TestimonialsSection visibleTestimonials={visibleTestimonials} content={content.testimonials} /> },
+    { id: 'faq', content: content.faq, node: <FaqSection visibleFaq={visibleFaq} content={content.faq} /> },
     { id: 'cta', content: content.cta, node: <CmsCta content={content.cta} /> },
   ].filter((section) => section.content?.visible !== false)
     .sort((a, b) => (a.content?._meta?.sortOrder ?? 0) - (b.content?._meta?.sortOrder ?? 0))

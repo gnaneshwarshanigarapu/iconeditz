@@ -29,6 +29,7 @@ const websiteSubmenu = [
   { label: 'About Page', to: '/admin/content/about' },
   { label: 'Services Page', to: '/admin/content/services' },
   { label: 'Projects Page', to: '/admin/content/projects' },
+  { label: 'Project Manager', to: '/admin/content/project-manager' },
   { label: 'Store Page', to: '/admin/content/store' },
   { label: 'Hire Page', to: '/admin/content/hire-from-us' },
   { label: 'Footer CMS', to: '/admin/content/footer' },

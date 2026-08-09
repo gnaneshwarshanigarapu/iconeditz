@@ -125,7 +125,7 @@ export default function Footer() {
             {content.newsletterTitle || 'Preset Drops & Updates'}
           </h3>
           <p className="text-xs text-text-muted leading-relaxed">
-            Subscribe for free video editing presets, LUT giveaways, and tutorial releases.
+            {content.newsletterDescription || 'Subscribe for free video editing presets, LUT giveaways, and tutorial releases.'}
           </p>
           <form onSubmit={subscribe} className="flex gap-2 pt-1">
             <input
@@ -133,7 +133,7 @@ export default function Footer() {
               type="email"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
-              placeholder="Your email address"
+              placeholder={content.newsletterInputPlaceholder || 'Your email address'}
               className="min-w-0 flex-1 rounded-full border border-purple-500/30 bg-white/5 px-4 py-2.5 text-xs text-white outline-none focus:border-purple-400"
             />
             <button
@@ -148,7 +148,7 @@ export default function Footer() {
       </div>
 
       <div className="mx-auto flex max-w-7xl flex-col gap-4 border-t border-purple-500/15 px-6 py-6 text-[11px] text-text-muted sm:flex-row sm:items-center sm:justify-between lg:px-8">
-        <p>© {new Date().getFullYear()} Icon Editz. All rights reserved.</p>
+        <p>{(content.copyrightText || '© {year} Icon Editz. All rights reserved.').replace('{year}', new Date().getFullYear())}</p>
         <div className="flex gap-4">
           <Link to="/privacy" className="hover:text-white transition-colors">Privacy Policy</Link>
           <Link to="/terms" className="hover:text-white transition-colors">Terms of Service</Link>
