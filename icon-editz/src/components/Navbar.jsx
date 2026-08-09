@@ -25,8 +25,8 @@ export default function Navbar() {
 
   return (
     <>
-      <div className="fixed top-5 left-0 z-50 w-full px-4">
-        <div className="mx-auto max-w-5xl">
+      <div className="fixed top-5 left-0 z-50 w-full px-4 sm:px-6 lg:px-12">
+        <div className="mx-auto max-w-7xl">
           <motion.header
             initial={{ y: -20, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
