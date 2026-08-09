@@ -168,27 +168,42 @@ async function toolGetOrderStatus({ orderId, currentUser = null }) {
     }
   }
 
-  const exactOrderId = String(orderId).trim()
-  const isUuid = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(exactOrderId)
-
-  const filter = isUuid
-    ? `id.eq.${exactOrderId},order_id.eq.${exactOrderId},razorpay_order_id.eq.${exactOrderId}`
-    : `order_id.eq.${exactOrderId},razorpay_order_id.eq.${exactOrderId},id.eq.${exactOrderId}`
+  const rawOrderId = String(orderId).trim()
+  const cleanId = rawOrderId.replace(/^#/, '')
+  const isUuid = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(cleanId)
 
   const orderResult = await safeSupabaseQuery(async (db) => {
-    const { data: orderList, error } = await db
+    // 1. Primary Query: exact match on text columns (and id only if UUID)
+    const textFilter = `order_id.eq.${cleanId},razorpay_order_id.eq.${cleanId},razorpay_payment_id.eq.${cleanId}`
+    const filter = isUuid ? `id.eq.${cleanId},${textFilter}` : textFilter
+
+    const { data: primaryList, error: primaryErr } = await db
       .from('orders')
       .select('id, order_id, razorpay_order_id, razorpay_payment_id, payment_status, status, amount, product_name, customer_name, customer_email, user_id, created_at')
       .or(filter)
 
-    if (error) throw error
-    return orderList && orderList.length > 0 ? orderList[0] : null
+    if (!primaryErr && primaryList && primaryList.length > 0) {
+      return primaryList[0]
+    }
+
+    // 2. Secondary Query: ilike case-insensitive search
+    const ilikeFilter = `order_id.ilike.${cleanId},razorpay_order_id.ilike.${cleanId},razorpay_payment_id.ilike.${cleanId}`
+    const { data: fallbackList, error: fallbackErr } = await db
+      .from('orders')
+      .select('id, order_id, razorpay_order_id, razorpay_payment_id, payment_status, status, amount, product_name, customer_name, customer_email, user_id, created_at')
+      .or(ilikeFilter)
+
+    if (!fallbackErr && fallbackList && fallbackList.length > 0) {
+      return fallbackList[0]
+    }
+
+    return null
   }, null)
 
   // Safe server logging without PII or secrets
   console.log('[Icon Editz AI] Order lookup attempt:', {
     orderLookupAttempt: true,
-    orderIdPrefix: exactOrderId.slice(0, 6),
+    orderIdPrefix: rawOrderId.slice(0, 8),
     authenticated: Boolean(currentUser),
     found: Boolean(orderResult),
   })
@@ -196,7 +211,7 @@ async function toolGetOrderStatus({ orderId, currentUser = null }) {
   if (!orderResult) {
     return {
       found: false,
-      message: `I couldn't find an order matching \`${exactOrderId}\`. Please double-check the Order ID from your confirmation.`,
+      message: `I couldn't find an order matching \`${rawOrderId}\`. Please double-check the Order ID from your confirmation.`,
     }
   }
 
@@ -211,7 +226,7 @@ async function toolGetOrderStatus({ orderId, currentUser = null }) {
       console.warn('[Icon Editz AI] Unauthorized order access attempt prevented')
       return {
         found: false,
-        message: `I couldn't find an order matching \`${exactOrderId}\`. Please double-check the Order ID from your confirmation.`,
+        message: `I couldn't find an order matching \`${rawOrderId}\`. Please double-check the Order ID from your confirmation.`,
       }
     }
   }
@@ -221,7 +236,7 @@ async function toolGetOrderStatus({ orderId, currentUser = null }) {
 
   return {
     found: true,
-    orderId: orderResult.order_id || orderResult.id,
+    orderId: orderResult.order_id || orderResult.razorpay_order_id || orderResult.id,
     rawId: orderResult.id,
     razorpayOrderId: orderResult.razorpay_order_id,
     status: isPaid ? 'PAID' : (orderResult.payment_status || orderResult.status || 'PENDING').toUpperCase(),
