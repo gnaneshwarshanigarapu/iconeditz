@@ -40,7 +40,8 @@ const handlers = {
 }
 
 const parseJsonBody = async (req) => {
-  if (req.body || req.method === 'GET' || req.headers['content-type']?.includes('multipart/form-data')) return
+  if (req.body !== undefined && req.body !== null) return
+  if (req.method === 'GET' || req.headers['content-type']?.includes('multipart/form-data')) return
   const chunks = []
   for await (const chunk of req) chunks.push(chunk)
   const text = Buffer.concat(chunks).toString('utf8')

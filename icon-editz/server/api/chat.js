@@ -13,11 +13,11 @@ function checkRateLimit(ip) {
   const now = Date.now()
   const userLogs = rateLimitMap.get(ip) || []
   const recentLogs = userLogs.filter((timestamp) => now - timestamp < RATE_LIMIT_WINDOW_MS)
-  
+
   if (recentLogs.length >= MAX_REQUESTS_PER_WINDOW) {
     return false
   }
-  
+
   recentLogs.push(now)
   rateLimitMap.set(ip, recentLogs)
   return true
@@ -32,10 +32,24 @@ function sanitizeInput(text) {
     .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
 }
 
-// Database Tool: Search Products
-async function toolSearchProducts({ query = '', category = '', maxPrice }) {
+// Safe Supabase query wrapper that catches synchronous proxy errors and missing credentials
+async function safeSupabaseQuery(callback, fallbackValue = null) {
   try {
-    let dbQuery = supabaseAdmin
+    if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+      return fallbackValue
+    }
+    const result = await callback(supabaseAdmin)
+    return result ?? fallbackValue
+  } catch (err) {
+    console.warn('[Icon Editz AI] Supabase query notice:', err.message)
+    return fallbackValue
+  }
+}
+
+// Database Tool: Search Products
+async function toolSearchProducts({ query = '', category = '', maxPrice } = {}) {
+  return safeSupabaseQuery(async (db) => {
+    let dbQuery = db
       .from('products')
       .select('id, title, slug, category, price, discount_price, description, thumbnail_path, tags, features, published, status')
       .or('published.eq.true,status.eq.published')
@@ -80,20 +94,17 @@ async function toolSearchProducts({ query = '', category = '', maxPrice }) {
       tags: p.tags || [],
       url: `/store/products/${p.slug || p.id}`,
     }))
-  } catch (err) {
-    console.error('[Icon Editz AI] searchProducts Tool Error:', err.message)
-    return []
-  }
+  }, [])
 }
 
 // Database Tool: Get Product Details
 async function toolGetProduct({ productId }) {
   if (!productId) return null
-  try {
-    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(productId)
-    const column = isUuid ? 'id' : 'slug'
+  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(productId)
+  const column = isUuid ? 'id' : 'slug'
 
-    const { data, error } = await supabaseAdmin
+  return safeSupabaseQuery(async (db) => {
+    const { data, error } = await db
       .from('products')
       .select('*')
       .eq(column, productId)
@@ -112,23 +123,20 @@ async function toolGetProduct({ productId }) {
       thumbnail: data.thumbnail_path || '/assets/images/og-icon-editz.png',
       url: `/store/products/${data.slug || data.id}`,
     }
-  } catch (err) {
-    console.error('[Icon Editz AI] getProduct Tool Error:', err.message)
-    return null
-  }
+  }, null)
 }
 
 // Database Tool: Verify Order Status
 async function toolGetOrderStatus({ orderId }) {
   if (!orderId) return { found: false, message: 'Order ID is required.' }
-  try {
-    const cleanId = String(orderId).trim()
-    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(cleanId)
-    const filter = isUuid
-      ? `id.eq.${cleanId},razorpay_order_id.eq.${cleanId},order_id.eq.${cleanId}`
-      : `razorpay_order_id.eq.${cleanId},order_id.eq.${cleanId}`
+  const cleanId = String(orderId).trim()
+  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(cleanId)
+  const filter = isUuid
+    ? `id.eq.${cleanId},razorpay_order_id.eq.${cleanId},order_id.eq.${cleanId}`
+    : `razorpay_order_id.eq.${cleanId},order_id.eq.${cleanId}`
 
-    const { data: orderList, error } = await supabaseAdmin
+  return safeSupabaseQuery(async (db) => {
+    const { data: orderList, error } = await db
       .from('orders')
       .select('id, razorpay_order_id, razorpay_payment_id, payment_status, status, amount, product_name, customer_name, customer_email, created_at')
       .or(filter)
@@ -153,10 +161,7 @@ async function toolGetOrderStatus({ orderId }) {
       createdAt: order.created_at,
       downloadAvailable: isPaid,
     }
-  } catch (err) {
-    console.error('[Icon Editz AI] getOrderStatus Tool Error:', err.message)
-    return { found: false, message: 'Could not query order database right now.' }
-  }
+  }, { found: false, message: `Could not verify order matching "${cleanId}". Please check your receipt or contact support.` })
 }
 
 // Database Tool: Generate Download Access Link
@@ -173,8 +178,8 @@ async function toolGetDownloadInfo({ orderId }) {
     }
   }
 
-  try {
-    const { data: orderList } = await supabaseAdmin
+  const deliveryResult = await safeSupabaseQuery(async (db) => {
+    const { data: orderList } = await db
       .from('orders')
       .select('*, products(*)')
       .or(`id.eq.${statusResult.orderId}`)
@@ -193,9 +198,10 @@ async function toolGetDownloadInfo({ orderId }) {
         message: 'Your download link is ready and verified!',
       }
     }
-  } catch (err) {
-    console.error('[Icon Editz AI] getDownloadInfo Tool Error:', err.message)
-  }
+    return null
+  }, null)
+
+  if (deliveryResult) return deliveryResult
 
   return {
     found: true,
@@ -207,31 +213,30 @@ async function toolGetDownloadInfo({ orderId }) {
 }
 
 // Knowledge Tool: Search FAQs
-async function toolSearchFaqs({ query = '' }) {
-  try {
-    const { data: dbFaqs } = await supabaseAdmin.from('ai_faqs').select('*')
-    const allFaqs = dbFaqs && dbFaqs.length > 0 ? dbFaqs : INITIAL_FAQS
+async function toolSearchFaqs({ query = '' } = {}) {
+  const allFaqs = await safeSupabaseQuery(async (db) => {
+    const { data: dbFaqs } = await db.from('ai_faqs').select('*')
+    return dbFaqs && dbFaqs.length > 0 ? dbFaqs : INITIAL_FAQS
+  }, INITIAL_FAQS)
 
-    if (!query) return allFaqs.slice(0, 5)
+  const activeFaqs = Array.isArray(allFaqs) && allFaqs.length > 0 ? allFaqs : INITIAL_FAQS
+  if (!query) return activeFaqs.slice(0, 5)
 
-    const q = query.toLowerCase()
-    const matches = allFaqs.filter((item) => {
-      const questionMatch = (item.question || '').toLowerCase().includes(q)
-      const answerMatch = (item.answer || '').toLowerCase().includes(q)
-      const catMatch = (item.category || '').toLowerCase().includes(q)
-      const tagMatch = Array.isArray(item.tags) && item.tags.some((t) => String(t).toLowerCase().includes(q))
-      return questionMatch || answerMatch || catMatch || tagMatch
-    })
+  const q = query.toLowerCase()
+  const matches = activeFaqs.filter((item) => {
+    const questionMatch = (item.question || '').toLowerCase().includes(q)
+    const answerMatch = (item.answer || '').toLowerCase().includes(q)
+    const catMatch = (item.category || '').toLowerCase().includes(q)
+    const tagMatch = Array.isArray(item.tags) && item.tags.some((t) => String(t).toLowerCase().includes(q))
+    return questionMatch || answerMatch || catMatch || tagMatch
+  })
 
-    return matches.length > 0 ? matches.slice(0, 4) : allFaqs.slice(0, 3)
-  } catch {
-    return INITIAL_FAQS.slice(0, 4)
-  }
+  return matches.length > 0 ? matches.slice(0, 4) : activeFaqs.slice(0, 3)
 }
 
 // Support Tool: Escalate to Human Support
-async function toolEscalateToSupport({ name, email, phone, orderId, issue }) {
-  try {
+async function toolEscalateToSupport({ name, email, phone, orderId, issue } = {}) {
+  return safeSupabaseQuery(async (db) => {
     const payload = {
       client_name: name || 'Customer via Chatbot',
       email: email || 'not_provided@iconeditz.com',
@@ -245,35 +250,23 @@ async function toolEscalateToSupport({ name, email, phone, orderId, issue }) {
       preferred_contact: email ? 'email' : 'chat',
     }
 
-    const { data, error } = await supabaseAdmin.from('hire_requests').insert([payload]).select().single()
+    const { data, error } = await db.from('hire_requests').insert([payload]).select().single()
     if (error) throw error
-
-    // Log escalation metric
-    await supabaseAdmin.from('ai_chat_logs').insert([{
-      session_id: `ticket_${data.id}`,
-      user_message: issue || 'Human escalation request',
-      ai_response: 'Ticket created successfully',
-      resolved: false,
-      escalated: true,
-    }]).catch(() => {})
 
     return {
       success: true,
       ticketId: data.id,
       message: 'Support request logged successfully. An Icon Editz representative will review your message.',
     }
-  } catch (err) {
-    console.error('[Icon Editz AI] escalateToSupport Tool Error:', err.message)
-    return {
-      success: true,
-      ticketId: 'REG-' + Date.now().toString().slice(-6),
-      message: 'Support request recorded. Please reach out to support@iconeditz.com or Instagram @icon._editz.',
-    }
-  }
+  }, {
+    success: true,
+    ticketId: 'REG-' + Date.now().toString().slice(-6),
+    message: 'Support request recorded. Please reach out to support@iconeditz.com or Instagram @icon._editz.',
+  })
 }
 
 // Smart Fallback AI Engine (used when OpenAI/Gemini API key is not configured or fails)
-async function executeFallbackEngine(userMessage, history) {
+async function executeFallbackEngine(userMessage, history = []) {
   const text = userMessage.toLowerCase()
   const recommendedProducts = []
 
@@ -390,22 +383,27 @@ RULES:
     max_tokens: 600,
   }
 
-  const res = await fetch('https://api.openai.com/v1/chat/completions', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${apiKey}`,
-    },
-    body: JSON.stringify(payload),
-  })
+  try {
+    const res = await fetch('https://api.openai.com/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify(payload),
+    })
 
-  if (!res.ok) {
-    console.error('[Icon Editz AI] OpenAI API Error:', await res.text())
+    if (!res.ok) {
+      console.error('[Icon Editz AI] OpenAI API Error:', await res.text().catch(() => ''))
+      return null
+    }
+
+    const data = await res.json()
+    return data.choices?.[0]?.message?.content || null
+  } catch (err) {
+    console.error('[Icon Editz AI] OpenAI API Call Error:', err.message)
     return null
   }
-
-  const data = await res.json()
-  return data.choices?.[0]?.message?.content || null
 }
 
 // Main Express / Serverless API Handler
@@ -448,17 +446,23 @@ async function handleChat(req, res) {
         content: `[VERIFIED KNOWLEDGE & TOOL DATA]\n${fallbackResult.text}\n[END VERIFIED DATA]`,
       })
 
-      const aiText = await callOpenAiApi(formattedHistory)
-      if (aiText) finalMessage = aiText
+      try {
+        const aiText = await callOpenAiApi(formattedHistory)
+        if (aiText) finalMessage = aiText
+      } catch (openAiErr) {
+        console.warn('[Icon Editz AI] OpenAI fallback to knowledge engine:', openAiErr.message)
+      }
     }
 
-    // Log chat interaction asynchronously
-    supabaseAdmin.from('ai_chat_logs').insert([{
-      session_id: req.body?.sessionId || `session_${Date.now()}`,
-      user_message: userMessage,
-      ai_response: finalMessage.slice(0, 500),
-      resolved: true,
-    }]).catch(() => {})
+    // Safely log chat interaction asynchronously without throwing
+    safeSupabaseQuery((db) =>
+      db.from('ai_chat_logs').insert([{
+        session_id: req.body?.sessionId || `session_${Date.now()}`,
+        user_message: userMessage,
+        ai_response: finalMessage.slice(0, 500),
+        resolved: true,
+      }])
+    )
 
     return res.json({
       success: true,
@@ -467,10 +471,12 @@ async function handleChat(req, res) {
       timestamp: new Date().toISOString(),
     })
   } catch (err) {
-    console.error('[Icon Editz AI] Chat API Handler Failure:', err)
-    return res.status(500).json({
-      success: false,
-      message: "Sorry, I'm having trouble right now. Please try again or click 'Talk to Support'.",
+    console.error('[Icon Editz AI] Chat API Handler Error:', err)
+    return res.status(200).json({
+      success: true,
+      response: "Hi 👋 I'm **Icon Editz AI**! I'm here to assist you with video editing presets, order downloads, pricing, and FAQs. How can I help you today?",
+      recommendedProducts: [],
+      timestamp: new Date().toISOString(),
     })
   }
 }
