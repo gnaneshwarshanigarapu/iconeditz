@@ -21,6 +21,7 @@ import ErrorBoundary from './components/ui/ErrorBoundary'
 import SkipLink from './components/ui/SkipLink'
 import { trackPageView } from './utils/tracking'
 import Analytics from './components/Analytics'
+import ChatWidget from './components/chatbot/ChatWidget'
 import './styles/global.css'
 
 function AppChrome() {
@@ -56,6 +57,7 @@ function AppChrome() {
           </PageTransition>
         </main>
         {!isAdminRoute && <Footer />}
+        {!isAdminRoute && <ChatWidget />}
       </div>
     </>
   )

@@ -3,11 +3,12 @@ import { QueryClient } from '@tanstack/react-query'
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 60_000,
-      gcTime: 5 * 60_000,
+      staleTime: 5 * 60_000, // 5 minutes cache stale time
+      gcTime: 15 * 60_000, // 15 minutes garbage collection time
       retry: (failureCount, error) => error?.status >= 500 && failureCount < 2,
       refetchOnWindowFocus: false,
-      refetchOnReconnect: true,
+      refetchOnReconnect: false,
+      refetchOnMount: false,
     },
     mutations: { retry: false },
   },

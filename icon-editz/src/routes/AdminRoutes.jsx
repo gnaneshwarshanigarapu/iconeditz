@@ -23,6 +23,7 @@ const SingletonContentCms = lazy(() => import('../pages/admin/SingletonContentCm
 const Settings = lazy(() => import('../pages/admin/Settings'))
 const DatabaseHealthPage = lazy(() => import('../pages/admin/DatabaseHealthPage'))
 const HireRequestsPage = lazy(() => import('../pages/admin/HireRequestsPage'))
+const AiAdminPage = lazy(() => import('../pages/admin/AiAdminPage'))
 
 function AdminPage({ title, children }) {
   return (
@@ -69,6 +70,7 @@ export default function AdminRoutes() {
         <Route path="/categories" element={<AdminPage title="Categories"><CategoriesPage /></AdminPage>} />
 
         {/* Additional Admin Tools */}
+        <Route path="/ai" element={<AdminPage title="AI Assistant & FAQs"><AiAdminPage /></AdminPage>} />
         <Route path="/hire-requests" element={<AdminPage title="Hire Inquiries"><HireRequestsPage /></AdminPage>} />
         <Route path="/health" element={<AdminPage title="Database Health"><DatabaseHealthPage /></AdminPage>} />
       </Routes>

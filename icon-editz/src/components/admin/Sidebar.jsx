@@ -18,6 +18,7 @@ import {
   FiX,
   FiChevronLeft,
   FiChevronRight,
+  FiCpu,
 } from 'react-icons/fi'
 import { useAuth } from '../../hooks/useAuth'
 import Logo from '../common/Logo'
@@ -170,6 +171,12 @@ export default function Sidebar({ mobileOpen = false, onMobileClose, collapsed =
         <NavLink to="/admin/enquiries" className={navClass} title="Enquiries">
           <FiMessageSquare className="text-lg text-pink-400 shrink-0" />
           {!collapsed && <span>Enquiries</span>}
+        </NavLink>
+
+        {/* 10b. AI Assistant & FAQs */}
+        <NavLink to="/admin/ai" className={navClass} title="AI Assistant & FAQs">
+          <FiCpu className="text-lg text-amber-400 shrink-0" />
+          {!collapsed && <span>AI Assistant & FAQs</span>}
         </NavLink>
 
         {/* 11. Media Library */}

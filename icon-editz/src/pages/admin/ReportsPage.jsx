@@ -45,7 +45,8 @@ export default function ReportsPage() {
         ordersList: orders.slice(0, 15),
       }
     },
-    refetchInterval: 5000,
+    staleTime: 60_000,
+    refetchOnWindowFocus: false,
   })
 
   const exportCSV = () => {

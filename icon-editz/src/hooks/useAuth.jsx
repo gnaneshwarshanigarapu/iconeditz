@@ -19,7 +19,6 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     if (!isSupabaseConfigured() || !supabase) { setLoading(false); return undefined }
     let mounted = true
-    ensureDefaultAdmin().catch((error) => console.error('Default admin bootstrap failed:', error.message))
     getSession().then(async ({ data, error }) => { if (error) console.error(error); const nextUser = await toUser(data.session?.user); if (mounted) { setUser(nextUser); setLoading(false) } }).catch((error) => { console.error(error); if (mounted) setLoading(false) })
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, session) => { const nextUser = await toUser(session?.user); if (mounted) { setUser(nextUser); setLoading(false) } })
     return () => { mounted = false; subscription.unsubscribe() }

@@ -132,7 +132,8 @@ export default function AdminDashboard() {
             ],
       }
     },
-    refetchInterval: 5000,
+    staleTime: 60_000,
+    refetchOnWindowFocus: false,
   })
 
   // Razorpay Live Sync

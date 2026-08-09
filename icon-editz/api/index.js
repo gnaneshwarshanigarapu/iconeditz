@@ -13,6 +13,8 @@ import admin from '../server/api/admin.js'
 import hireRequests from '../server/api/hire-requests.js'
 import health from '../server/api/health.js'
 import razorpayWebhook from '../server/api/webhooks/razorpay.js'
+import chat from '../server/api/chat.js'
+import aiAdmin from '../server/api/ai-admin.js'
 
 export const config = { api: { bodyParser: false } }
 
@@ -33,6 +35,8 @@ const handlers = {
   health,
   webhook: razorpayWebhook,
   webhooks: razorpayWebhook,
+  chat,
+  'ai-admin': aiAdmin,
 }
 
 const parseJsonBody = async (req) => {
