@@ -1,5 +1,4 @@
-import React, { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import React, { useState, useMemo } from 'react'
 import {
   FiBarChart2,
   FiDollarSign,
@@ -9,50 +8,62 @@ import {
   FiBox,
   FiUsers,
   FiCheckCircle,
+  FiRefreshCw,
 } from 'react-icons/fi'
-import { supabase } from '../../utils/supabase'
+import { useOrders } from '../../hooks/useOrders'
 import { useToast } from '../../components/ui/ToastProvider'
 
 export default function ReportsPage() {
   const toast = useToast()
   const [timeframe, setTimeframe] = useState('month')
 
-  const { data: reportData, isLoading } = useQuery({
-    queryKey: ['adminReportsDataRealtime', timeframe],
-    queryFn: async () => {
-      const { data: orders = [] } = await supabase.from('orders').select('*')
-      const { data: products = [] } = await supabase.from('products').select('*')
-      const { data: customers = [] } = await supabase.from('customers').select('*')
+  // Fetch canonical orders from shared useOrders hook
+  const { data: allOrders = [], isLoading, refetch } = useOrders()
 
-      const paidOrders = orders.filter(
-        (o) =>
-          (o.payment_status || o.status || '').toUpperCase() === 'PAID' ||
-          (o.payment_status || o.status || '').toUpperCase() === 'SUCCESS' ||
-          (o.payment_status || o.status || '').toUpperCase() === 'CAPTURED'
-      )
-      const targetOrders = paidOrders.length > 0 ? paidOrders : orders
+  const paidStatuses = new Set(['paid', 'success', 'captured'])
+  const isPaidOrder = (o) => paidStatuses.has((o.payment_status || o.status || '').toLowerCase())
 
-      const totalRev = targetOrders.reduce((sum, o) => sum + Number(o.amount || o.total_amount || 0), 0)
-      const count = targetOrders.length
+  // Filter canonical orders by selected timeframe
+  const reportMetrics = useMemo(() => {
+    const now = Date.now()
+    const oneDay = 24 * 60 * 60 * 1000
 
-      return {
-        revenue: totalRev,
-        ordersCount: count,
-        avgOrderValue: count ? Math.round(totalRev / count) : 0,
-        downloadsCount: count * 2,
-        productsCount: products.length || 12,
-        customersCount: customers.length || 24,
-        ordersList: orders.slice(0, 15),
-      }
-    },
-    staleTime: 60_000,
-    refetchOnWindowFocus: false,
-  })
+    const timeframeOrders = allOrders.filter((o) => {
+      if (!o.created_at) return true
+      const createdTime = new Date(o.created_at).getTime()
+      const diffDays = (now - createdTime) / oneDay
+
+      if (timeframe === 'today') return new Date(o.created_at).toDateString() === new Date().toDateString()
+      if (timeframe === 'week') return diffDays <= 7
+      if (timeframe === 'month') return diffDays <= 30
+      if (timeframe === 'year') return diffDays <= 365
+      return true
+    })
+
+    const paidOrders = timeframeOrders.filter(isPaidOrder)
+    const totalRev = paidOrders.reduce((sum, o) => sum + Number(o.amount || o.total_amount || 0), 0)
+    const ordersCount = timeframeOrders.length
+    const paidCount = paidOrders.length
+
+    const uniqueCustomers = new Set(timeframeOrders.map((o) => (o.customer_email || o.user_email || o.email || '').toLowerCase()).filter(Boolean))
+
+    return {
+      timeframeOrders,
+      paidOrders,
+      revenue: totalRev,
+      ordersCount,
+      paidCount,
+      avgOrderValue: paidCount ? Math.round(totalRev / paidCount) : 0,
+      downloadsCount: paidCount * 2,
+      customersCount: uniqueCustomers.size,
+      ordersList: timeframeOrders.slice(0, 20),
+    }
+  }, [allOrders, timeframe])
 
   const exportCSV = () => {
     const csvContent =
       'data:text/csv;charset=utf-8,' +
-      `Metric,Value\nTotal Revenue,₹${reportData?.revenue || 0}\nTotal Orders,${reportData?.ordersCount || 0}\nAverage Order Value,₹${reportData?.avgOrderValue || 0}\nAsset Downloads,${reportData?.downloadsCount || 0}\nTotal Products,${reportData?.productsCount || 0}\nTotal Customers,${reportData?.customersCount || 0}\n`
+      `Metric,Value\nTimeframe,${timeframe.toUpperCase()}\nTotal Verified Revenue,₹${reportMetrics.revenue}\nTotal Orders,${reportMetrics.ordersCount}\nPaid Orders,${reportMetrics.paidCount}\nAverage Order Value,₹${reportMetrics.avgOrderValue}\nAsset Downloads,${reportMetrics.downloadsCount}\nUnique Customers,${reportMetrics.customersCount}\n`
     const encodedUri = encodeURI(csvContent)
     const link = document.createElement('a')
     link.setAttribute('href', encodedUri)
@@ -77,7 +88,7 @@ export default function ReportsPage() {
           </div>
           <div>
             <h2 className="text-base font-bold text-white">Analytics & Executive Reports</h2>
-            <p className="text-xs text-text-muted">Real-time breakdown across revenue, orders, downloads & customer metrics</p>
+            <p className="text-xs text-text-muted">Real-time breakdown calculated from canonical order database ({allOrders.length} total records)</p>
           </div>
         </div>
 
@@ -102,80 +113,87 @@ export default function ReportsPage() {
             ))}
           </div>
 
-          {/* Export Actions */}
-          <div className="flex items-center gap-2">
-            <button
-              onClick={exportCSV}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs font-bold text-white hover:bg-white/10 transition-all"
-            >
-              <FiDownload className="text-emerald-400" /> Export CSV
-            </button>
-            <button
-              onClick={exportPDF}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs font-bold text-white hover:bg-white/10 transition-all"
-            >
-              <FiFileText className="text-cyan-400" /> PDF / Print
-            </button>
-          </div>
+          <button
+            onClick={() => refetch()}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs font-semibold text-text-muted hover:text-white transition-all active:scale-95"
+          >
+            <FiRefreshCw /> Refresh Data
+          </button>
+
+          <button
+            onClick={exportCSV}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-teal-600 to-emerald-600 px-3.5 py-2 text-xs font-bold text-white shadow-lg hover:brightness-110 active:scale-95"
+          >
+            <FiDownload /> Export CSV
+          </button>
         </div>
       </div>
 
-      {/* 5 Main Metrics */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
-        <div className="rounded-2xl border border-white/10 bg-[#0e081f]/90 p-5 shadow-xl backdrop-blur-xl">
-          <div className="flex items-center justify-between text-[10px] font-bold uppercase text-text-muted">
-            <span>REVENUE</span>
-            <FiDollarSign className="text-emerald-400 text-base" />
+      {/* Primary KPI Metrics Grid */}
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+        <div className="rounded-2xl border border-white/10 bg-[#120c24]/90 p-4 shadow-xl backdrop-blur-xl">
+          <div className="flex items-center justify-between text-emerald-400">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-text-muted">Verified Sales</span>
+            <FiDollarSign className="text-base" />
           </div>
-          <p className="text-2xl font-black text-emerald-400 mt-2">
-            {isLoading ? '...' : `₹${(reportData?.revenue || 0).toLocaleString('en-IN')}`}
+          <p className="mt-2 text-xl font-black text-emerald-400">₹{reportMetrics.revenue.toLocaleString('en-IN')}</p>
+          <p className="mt-1 text-[10px] text-text-muted">{timeframe.toUpperCase()} Revenue</p>
+        </div>
+
+        <div className="rounded-2xl border border-white/10 bg-[#120c24]/90 p-4 shadow-xl backdrop-blur-xl">
+          <div className="flex items-center justify-between text-violet-400">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-text-muted">Total Orders</span>
+            <FiShoppingBag className="text-base" />
+          </div>
+          <p className="mt-2 text-xl font-black text-white">{reportMetrics.ordersCount}</p>
+          <p className="mt-1 text-[10px] text-emerald-400 font-semibold">{reportMetrics.paidCount} Paid</p>
+        </div>
+
+        <div className="rounded-2xl border border-white/10 bg-[#120c24]/90 p-4 shadow-xl backdrop-blur-xl">
+          <div className="flex items-center justify-between text-cyan-400">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-text-muted">Avg Order Value</span>
+            <FiBarChart2 className="text-base" />
+          </div>
+          <p className="mt-2 text-xl font-black text-cyan-400">₹{reportMetrics.avgOrderValue.toLocaleString('en-IN')}</p>
+          <p className="mt-1 text-[10px] text-text-muted">Per Customer</p>
+        </div>
+
+        <div className="rounded-2xl border border-white/10 bg-[#120c24]/90 p-4 shadow-xl backdrop-blur-xl">
+          <div className="flex items-center justify-between text-blue-400">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-text-muted">Asset Downloads</span>
+            <FiDownload className="text-base" />
+          </div>
+          <p className="mt-2 text-xl font-black text-white">{reportMetrics.downloadsCount}</p>
+          <p className="mt-1 text-[10px] text-text-muted">Delivered</p>
+        </div>
+
+        <div className="rounded-2xl border border-white/10 bg-[#120c24]/90 p-4 shadow-xl backdrop-blur-xl">
+          <div className="flex items-center justify-between text-amber-400">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-text-muted">Unique Customers</span>
+            <FiUsers className="text-base" />
+          </div>
+          <p className="mt-2 text-xl font-black text-amber-400">{reportMetrics.customersCount}</p>
+          <p className="mt-1 text-[10px] text-text-muted">Active Buyers</p>
+        </div>
+
+        <div className="rounded-2xl border border-white/10 bg-[#120c24]/90 p-4 shadow-xl backdrop-blur-xl">
+          <div className="flex items-center justify-between text-purple-400">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-text-muted">Success Rate</span>
+            <FiCheckCircle className="text-base" />
+          </div>
+          <p className="mt-2 text-xl font-black text-purple-400">
+            {reportMetrics.ordersCount ? Math.round((reportMetrics.paidCount / reportMetrics.ordersCount) * 100) : 100}%
           </p>
-          <p className="text-[11px] text-text-muted mt-1">Verified Razorpay Sales</p>
-        </div>
-
-        <div className="rounded-2xl border border-white/10 bg-[#0e081f]/90 p-5 shadow-xl backdrop-blur-xl">
-          <div className="flex items-center justify-between text-[10px] font-bold uppercase text-text-muted">
-            <span>ORDERS</span>
-            <FiShoppingBag className="text-amber-400 text-base" />
-          </div>
-          <p className="text-2xl font-black text-white mt-2">{isLoading ? '...' : reportData?.ordersCount || 0}</p>
-          <p className="text-[11px] text-emerald-400 mt-1">Completed orders</p>
-        </div>
-
-        <div className="rounded-2xl border border-white/10 bg-[#0e081f]/90 p-5 shadow-xl backdrop-blur-xl">
-          <div className="flex items-center justify-between text-[10px] font-bold uppercase text-text-muted">
-            <span>DOWNLOADS</span>
-            <FiDownload className="text-cyan-400 text-base" />
-          </div>
-          <p className="text-2xl font-black text-cyan-400 mt-2">{isLoading ? '...' : reportData?.downloadsCount || 0}</p>
-          <p className="text-[11px] text-text-muted mt-1">Delivered securely</p>
-        </div>
-
-        <div className="rounded-2xl border border-white/10 bg-[#0e081f]/90 p-5 shadow-xl backdrop-blur-xl">
-          <div className="flex items-center justify-between text-[10px] font-bold uppercase text-text-muted">
-            <span>PRODUCTS</span>
-            <FiBox className="text-blue-400 text-base" />
-          </div>
-          <p className="text-2xl font-black text-white mt-2">{isLoading ? '...' : reportData?.productsCount || 0}</p>
-          <p className="text-[11px] text-text-muted mt-1">Catalog items</p>
-        </div>
-
-        <div className="rounded-2xl border border-white/10 bg-[#0e081f]/90 p-5 shadow-xl backdrop-blur-xl">
-          <div className="flex items-center justify-between text-[10px] font-bold uppercase text-text-muted">
-            <span>CUSTOMERS</span>
-            <FiUsers className="text-indigo-400 text-base" />
-          </div>
-          <p className="text-2xl font-black text-indigo-300 mt-2">{isLoading ? '...' : reportData?.customersCount || 0}</p>
-          <p className="text-[11px] text-emerald-400 mt-1">Active buyers</p>
+          <p className="mt-1 text-[10px] text-text-muted">Paid Ratio</p>
         </div>
       </div>
 
-      {/* Live Order Audit Table */}
-      <div className="rounded-2xl border border-white/10 bg-[#0e081f]/90 p-6 shadow-xl backdrop-blur-xl space-y-4">
-        <div className="flex items-center justify-between">
+      {/* Verified Order Ledger Table */}
+      <div className="rounded-2xl border border-white/10 bg-[#120c24]/90 p-6 shadow-xl backdrop-blur-xl">
+        <div className="flex items-center justify-between mb-4">
           <div>
-            <h3 className="text-base font-bold text-white">Verified Order Ledger</h3>
-            <p className="text-xs text-text-muted">Live verified transaction log directly from PostgreSQL orders</p>
+            <h3 className="text-base font-bold text-white">Verified Order Ledger ({timeframe.toUpperCase()})</h3>
+            <p className="text-xs text-text-muted">Canonical order records matching Admin Orders page</p>
           </div>
           <span className="text-xs font-bold text-emerald-400 bg-emerald-500/10 px-3 py-1 rounded-full border border-emerald-500/20 flex items-center gap-1">
             <FiCheckCircle /> Synced Live
@@ -188,8 +206,8 @@ export default function ReportsPage() {
               <div key={i} className="h-12 w-full animate-pulse rounded-xl bg-white/5" />
             ))}
           </div>
-        ) : !reportData?.ordersList || reportData.ordersList.length === 0 ? (
-          <div className="py-8 text-center text-xs text-text-muted">No orders found in database.</div>
+        ) : !reportMetrics.ordersList || reportMetrics.ordersList.length === 0 ? (
+          <div className="py-8 text-center text-xs text-text-muted">No orders found in database for selected timeframe.</div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
@@ -203,26 +221,37 @@ export default function ReportsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/5">
-                {reportData.ordersList.map((o) => (
-                  <tr key={o.id} className="hover:bg-white/[0.02] transition-colors">
-                    <td className="py-3 px-4 font-mono font-bold text-white">#{String(o.id).slice(0, 8)}</td>
-                    <td className="py-3 px-4">
-                      <div>
-                        <p className="font-semibold text-white">{o.customer_name || 'Customer'}</p>
-                        <p className="text-[10px] text-text-muted">{o.customer_email || o.user_email || o.email || ''}</p>
-                      </div>
-                    </td>
-                    <td className="py-3 px-4 font-extrabold text-emerald-400">₹{o.amount || o.total_amount || 0}</td>
-                    <td className="py-3 px-4">
-                      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-0.5 font-bold text-[10px] text-emerald-400 uppercase">
-                        {(o.payment_status || o.status || 'PAID').toUpperCase()}
-                      </span>
-                    </td>
-                    <td className="py-3 px-4 text-text-muted text-[11px] font-mono">
-                      {o.created_at ? new Date(o.created_at).toLocaleDateString('en-IN') : 'Recent'}
-                    </td>
-                  </tr>
-                ))}
+                {reportMetrics.ordersList.map((o) => {
+                  const canonicalId = o.order_id || o.razorpay_order_id || o.id
+                  const isPaid = isPaidOrder(o)
+
+                  return (
+                    <tr key={o.id} className="hover:bg-white/[0.02] transition-colors">
+                      <td className="py-3 px-4 font-mono font-bold text-white">#{canonicalId}</td>
+                      <td className="py-3 px-4">
+                        <div>
+                          <p className="font-semibold text-white">{o.customer_name || 'Customer'}</p>
+                          <p className="text-[10px] text-text-muted">{o.customer_email || o.user_email || o.email || ''}</p>
+                        </div>
+                      </td>
+                      <td className="py-3 px-4 font-extrabold text-emerald-400">₹{(o.amount || o.total_amount || 0).toLocaleString('en-IN')}</td>
+                      <td className="py-3 px-4">
+                        <span
+                          className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-bold text-[10px] uppercase ${
+                            isPaid
+                              ? 'border-emerald-500/20 bg-emerald-500/10 text-emerald-400'
+                              : 'border-amber-500/20 bg-amber-500/10 text-amber-400'
+                          }`}
+                        >
+                          {(o.payment_status || o.status || 'PAID').toUpperCase()}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4 text-text-muted">
+                        {o.created_at ? new Date(o.created_at).toLocaleDateString('en-IN') : 'Recent'}
+                      </td>
+                    </tr>
+                  )
+                })}
               </tbody>
             </table>
           </div>

@@ -37,9 +37,9 @@ export default function ProductCard({ product }) {
           decoding="async"
         />
 
-        {/* Top Left Red SALE! Badge */}
+        {/* Top Left SALE! Badge */}
         {badge && (
-          <span className="absolute left-2 top-2 rounded-md bg-rose-600 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-white shadow-md sm:left-3 sm:top-3 sm:px-2.5 sm:py-1 sm:text-[11px]">
+          <span className="absolute left-2 top-2 rounded-md bg-purple-600 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-white shadow-md sm:left-3 sm:top-3 sm:px-2.5 sm:py-1 sm:text-[11px]">
             {badge}
           </span>
         )}

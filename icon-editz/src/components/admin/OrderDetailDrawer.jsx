@@ -49,7 +49,7 @@ export default function OrderDetailDrawer({ order, onClose }) {
         <div className="flex items-center justify-between border-b border-white/10 pb-4">
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-lg font-extrabold text-white">Order Details #{order.id.slice(0, 8)}</h2>
+              <h2 className="text-lg font-extrabold text-white">Order Details #{order.order_id || order.razorpay_order_id || order.id}</h2>
               <span
                 className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
                   isPaid

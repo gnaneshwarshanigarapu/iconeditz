@@ -2,6 +2,7 @@ import { supabaseAdmin } from '../lib/supabaseAdmin.js'
 import { createDelivery } from '../lib/delivery.js'
 import { withApi } from '../lib/handler.js'
 import { getIpAddress } from '../lib/ip.js'
+import { tryAuthenticate } from '../lib/auth.js'
 import { INITIAL_FAQS } from '../../src/data/knowledge/knowledgeBase.js'
 
 // Simple IP-based rate limiting (in-memory sliding window)
@@ -44,6 +45,37 @@ async function safeSupabaseQuery(callback, fallbackValue = null) {
     console.warn('[Icon Editz AI] Supabase query notice:', err.message)
     return fallbackValue
   }
+}
+
+// Deterministic Order ID extractor: preserves exact casing & character string without LLM mutation
+export function extractExactOrderId(rawMessage) {
+  if (typeof rawMessage !== 'string') return null
+  const trimmed = rawMessage.trim()
+
+  // 1. User typed ONLY an Order ID or code (e.g. "order_TNM123ABC", "pay_P1x9...", "c0a80142-...")
+  if (/^(?:order_[A-Za-z0-9_\-]+|pay_[A-Za-z0-9_\-]+|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$/.test(trimmed)) {
+    return trimmed
+  }
+
+  // 2. Extract prefixed Order ID with exact casing from a sentence (e.g. "My order is order_TNM123ABC")
+  const prefixedMatch = rawMessage.match(/\b(order_[A-Za-z0-9_\-]+|pay_[A-Za-z0-9_\-]+)\b/)
+  if (prefixedMatch) {
+    return prefixedMatch[1]
+  }
+
+  // 3. Extract standard UUID from a sentence
+  const uuidMatch = rawMessage.match(/\b([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})\b/)
+  if (uuidMatch) {
+    return uuidMatch[1]
+  }
+
+  // 4. Extract contextual Order ID e.g. "Check order #TNM123ABC" or "order: TNM123ABC"
+  const contextualMatch = rawMessage.match(/(?:order\s*#?\s*|id\s*:?\s*)([A-Za-z0-9_\-]{6,50})/i)
+  if (contextualMatch && contextualMatch[1]) {
+    return contextualMatch[1]
+  }
+
+  return null
 }
 
 // Database Tool: Search Products
@@ -126,47 +158,83 @@ async function toolGetProduct({ productId }) {
   }, null)
 }
 
-// Database Tool: Verify Order Status
-async function toolGetOrderStatus({ orderId }) {
-  if (!orderId) return { found: false, message: 'Order ID is required.' }
-  const cleanId = String(orderId).trim()
-  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(cleanId)
-  const filter = isUuid
-    ? `id.eq.${cleanId},razorpay_order_id.eq.${cleanId},order_id.eq.${cleanId}`
-    : `razorpay_order_id.eq.${cleanId},order_id.eq.${cleanId}`
+// Database Tool: Verify Order Status with exact ID matching & ownership authorization
+async function toolGetOrderStatus({ orderId, currentUser = null }) {
+  if (!orderId) {
+    return {
+      found: false,
+      invalidFormat: true,
+      message: "I couldn't recognize that Order ID. Please copy the complete Order ID from your purchase confirmation.",
+    }
+  }
 
-  return safeSupabaseQuery(async (db) => {
+  const exactOrderId = String(orderId).trim()
+  const isUuid = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(exactOrderId)
+
+  const filter = isUuid
+    ? `id.eq.${exactOrderId},order_id.eq.${exactOrderId},razorpay_order_id.eq.${exactOrderId}`
+    : `order_id.eq.${exactOrderId},razorpay_order_id.eq.${exactOrderId},id.eq.${exactOrderId}`
+
+  const orderResult = await safeSupabaseQuery(async (db) => {
     const { data: orderList, error } = await db
       .from('orders')
-      .select('id, razorpay_order_id, razorpay_payment_id, payment_status, status, amount, product_name, customer_name, customer_email, created_at')
+      .select('id, order_id, razorpay_order_id, razorpay_payment_id, payment_status, status, amount, product_name, customer_name, customer_email, user_id, created_at')
       .or(filter)
 
     if (error) throw error
+    return orderList && orderList.length > 0 ? orderList[0] : null
+  }, null)
 
-    const order = orderList && orderList.length > 0 ? orderList[0] : null
-    if (!order) {
-      return { found: false, message: `No order found with ID "${cleanId}". Please check your receipt or email.` }
-    }
+  // Safe server logging without PII or secrets
+  console.log('[Icon Editz AI] Order lookup attempt:', {
+    orderLookupAttempt: true,
+    orderIdPrefix: exactOrderId.slice(0, 6),
+    authenticated: Boolean(currentUser),
+    found: Boolean(orderResult),
+  })
 
-    const isPaid = (order.payment_status || order.status || '').toUpperCase() === 'PAID' ||
-                   (order.payment_status || order.status || '').toLowerCase() === 'success'
-
+  if (!orderResult) {
     return {
-      found: true,
-      orderId: order.id,
-      razorpayOrderId: order.razorpay_order_id,
-      status: isPaid ? 'PAID' : (order.payment_status || order.status || 'PENDING').toUpperCase(),
-      productName: order.product_name || 'Icon Editz Creative Pack',
-      amount: order.amount || 0,
-      createdAt: order.created_at,
-      downloadAvailable: isPaid,
+      found: false,
+      message: `I couldn't find an order matching \`${exactOrderId}\`. Please double-check the Order ID from your confirmation.`,
     }
-  }, { found: false, message: `Could not verify order matching "${cleanId}". Please check your receipt or contact support.` })
+  }
+
+  // Security Ownership Verification: Ensure user can only query their own order (unless admin)
+  if (currentUser && currentUser.role !== 'admin') {
+    const orderUserId = orderResult.user_id
+    const orderEmail = (orderResult.customer_email || '').toLowerCase()
+    const userEmail = (currentUser.email || '').toLowerCase()
+
+    const isOwner = (orderUserId && orderUserId === currentUser.sub) || (orderEmail && orderEmail === userEmail)
+    if (!isOwner) {
+      console.warn('[Icon Editz AI] Unauthorized order access attempt prevented')
+      return {
+        found: false,
+        message: `I couldn't find an order matching \`${exactOrderId}\`. Please double-check the Order ID from your confirmation.`,
+      }
+    }
+  }
+
+  const isPaid = (orderResult.payment_status || orderResult.status || '').toUpperCase() === 'PAID' ||
+                 (orderResult.payment_status || orderResult.status || '').toLowerCase() === 'success'
+
+  return {
+    found: true,
+    orderId: orderResult.order_id || orderResult.id,
+    rawId: orderResult.id,
+    razorpayOrderId: orderResult.razorpay_order_id,
+    status: isPaid ? 'PAID' : (orderResult.payment_status || orderResult.status || 'PENDING').toUpperCase(),
+    productName: orderResult.product_name || 'Icon Editz Creative Pack',
+    amount: orderResult.amount || 0,
+    createdAt: orderResult.created_at,
+    downloadAvailable: isPaid,
+  }
 }
 
-// Database Tool: Generate Download Access Link
-async function toolGetDownloadInfo({ orderId }) {
-  const statusResult = await toolGetOrderStatus({ orderId })
+// Database Tool: Generate Download Access Link with Ownership Verification
+async function toolGetDownloadInfo({ orderId, currentUser = null }) {
+  const statusResult = await toolGetOrderStatus({ orderId, currentUser })
   if (!statusResult.found) return statusResult
 
   if (!statusResult.downloadAvailable) {
@@ -174,7 +242,7 @@ async function toolGetDownloadInfo({ orderId }) {
       found: true,
       status: statusResult.status,
       downloadAvailable: false,
-      message: `Order ${orderId} is currently ${statusResult.status}. Download is only available once payment is confirmed as PAID.`,
+      message: `Order \`${orderId}\` is currently ${statusResult.status}. Downloads become available once payment status is PAID.`,
     }
   }
 
@@ -182,7 +250,7 @@ async function toolGetDownloadInfo({ orderId }) {
     const { data: orderList } = await db
       .from('orders')
       .select('*, products(*)')
-      .or(`id.eq.${statusResult.orderId}`)
+      .eq('id', statusResult.rawId || statusResult.orderId)
 
     const order = orderList?.[0]
     if (order) {
@@ -266,9 +334,40 @@ async function toolEscalateToSupport({ name, email, phone, orderId, issue } = {}
 }
 
 // Smart Fallback AI Engine (used when OpenAI/Gemini API key is not configured or fails)
-async function executeFallbackEngine(userMessage, history = []) {
+async function executeFallbackEngine(userMessage, history = [], currentUser = null) {
   const text = userMessage.toLowerCase()
   const recommendedProducts = []
+
+  // Check Order Lookup first
+  const exactOrderId = extractExactOrderId(userMessage)
+  const isOrderQuery = Boolean(exactOrderId) || text.includes('order status') || text.includes('track order') || text.includes('my order')
+
+  if (isOrderQuery) {
+    if (exactOrderId) {
+      const orderInfo = await toolGetOrderStatus({ orderId: exactOrderId, currentUser })
+      if (orderInfo.found) {
+        let msg = `📦 **Order Status Found!**\n\n• **Order ID**: \`${exactOrderId}\`\n• **Product**: ${orderInfo.productName}\n• **Status**: ${orderInfo.status}\n• **Amount**: ₹${orderInfo.amount}\n`
+        if (orderInfo.downloadAvailable) {
+          const downloadInfo = await toolGetDownloadInfo({ orderId: exactOrderId, currentUser })
+          if (downloadInfo.downloadUrl) {
+            msg += `\n✅ **Download Link**: [Click here to download files](${downloadInfo.downloadUrl})\n*(Link expires securely in 24 hours)*`
+          } else {
+            msg += `\n✅ **Download Page**: [Access Your Asset Downloads](${downloadInfo.downloadPageUrl || `/store/downloads?orderId=${exactOrderId}`})`
+          }
+        } else {
+          msg += `\n⚠️ Your payment is currently **${orderInfo.status}**. If money was deducted, please wait 2-3 minutes or click "Talk to Support" so we can assist.`
+        }
+        return { text: msg, recommendedProducts }
+      } else {
+        return { text: orderInfo.message || `I couldn't find an order matching \`${exactOrderId}\`. Please double-check the Order ID from your confirmation.`, recommendedProducts }
+      }
+    } else {
+      return {
+        text: `I couldn't recognize that Order ID. Please copy the complete Order ID from your purchase confirmation (e.g. \`order_TNM123ABC\` or your receipt ID).`,
+        recommendedProducts,
+      }
+    }
+  }
 
   // Check Product Search / Recommendations
   if (text.includes('product') || text.includes('preset') || text.includes('template') || text.includes('lut') || text.includes('pack') || text.includes('recommend') || text.includes('best') || text.includes('buy') || text.includes('price') || text.includes('cost') || text.includes('wedding') || text.includes('beginner') || text.includes('capcut') || text.includes('lightroom') || text.includes('under') || text.includes('₹') || text.includes('rs')) {
@@ -289,36 +388,10 @@ async function executeFallbackEngine(userMessage, history = []) {
     }
   }
 
-  // Check Order Lookup
-  const orderMatch = text.match(/(?:order\s*#?|id\s*:?\s*|order_)([a-f0-9\-]{8,36}|[a-z0-9_]{10,40})/i)
-  if (orderMatch || text.includes('order status') || text.includes('track order')) {
-    if (orderMatch && orderMatch[1]) {
-      const orderInfo = await toolGetOrderStatus({ orderId: orderMatch[1] })
-      if (orderInfo.found) {
-        let msg = `📦 **Order Status Found!**\n\n• **Order ID**: \`${orderInfo.orderId}\`\n• **Product**: ${orderInfo.productName}\n• **Status**: ${orderInfo.status}\n• **Amount**: ₹${orderInfo.amount}\n`
-        if (orderInfo.downloadAvailable) {
-          const downloadInfo = await toolGetDownloadInfo({ orderId: orderInfo.orderId })
-          if (downloadInfo.downloadUrl) {
-            msg += `\n✅ **Download Link**: [Click here to download files](${downloadInfo.downloadUrl})\n*(Link expires securely in 24 hours)*`
-          } else {
-            msg += `\n✅ **Download Page**: [Access Your Asset Downloads](${downloadInfo.downloadPageUrl || `/store/downloads?orderId=${orderInfo.orderId}`})`
-          }
-        } else {
-          msg += `\n⚠️ Your payment is currently **${orderInfo.status}**. If money was deducted, please wait 2-3 minutes or click "Talk to Support" so we can assist.`
-        }
-        return { text: msg, recommendedProducts }
-      } else {
-        return { text: `I checked our order records, but couldn't find an order matching \`${orderMatch[1]}\`. Please double-check your Order ID from your confirmation email.`, recommendedProducts }
-      }
-    } else {
-      return { text: `To check your order status, please provide your **Order ID** (e.g. \`order_xxx\` or the ID from your receipt).`, recommendedProducts }
-    }
-  }
-
   // Check Download Help
   if (text.includes('download') || text.includes('cant download') || text.includes('link expired') || text.includes('file')) {
     return {
-      text: `📥 **Download Assistance**\n\nTo retrieve your purchased digital files:\n1. If you have your **Order ID**, reply with it (e.g. \`order_xxxx\`) and I'll generate your direct secure download link.\n2. You can also re-access downloads anytime on your checkout completion screen.\n3. If your link expired or failed, share your Order ID and I will instantly refresh it for you!`,
+      text: `📥 **Download Assistance**\n\nTo retrieve your purchased digital files:\n1. If you have your **Order ID**, reply with it (e.g. \`order_TNM123ABC\`) and I'll generate your direct secure download link.\n2. You can also re-access downloads anytime on your checkout completion screen.\n3. If your link expired or failed, share your Order ID and I will instantly refresh it for you!`,
       recommendedProducts,
     }
   }
@@ -420,6 +493,7 @@ async function handleChat(req, res) {
     })
   }
 
+  const currentUser = await tryAuthenticate(req)
   const rawMessage = req.body?.message || ''
   const history = Array.isArray(req.body?.history) ? req.body.history : []
 
@@ -430,7 +504,7 @@ async function handleChat(req, res) {
 
   try {
     // 1. Run local Smart Tool & Knowledge Engine
-    const fallbackResult = await executeFallbackEngine(userMessage, history)
+    const fallbackResult = await executeFallbackEngine(userMessage, history, currentUser)
 
     // 2. If OpenAI key exists, optionally format with OpenAI, else return rich tool response
     let finalMessage = fallbackResult.text

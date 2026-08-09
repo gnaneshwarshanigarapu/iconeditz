@@ -4,18 +4,153 @@ import { FaFacebookF, FaInstagram, FaLinkedinIn, FaXTwitter, FaYoutube } from 'r
 import { request } from '../utils/api'
 import { useCmsSingleton } from '../services/cms'
 
-const socialIcons = { youtube: FaYoutube, instagram: FaInstagram, facebook: FaFacebookF, linkedin: FaLinkedinIn, twitter: FaXTwitter }
+const socialIcons = {
+  youtube: FaYoutube,
+  instagram: FaInstagram,
+  facebook: FaFacebookF,
+  linkedin: FaLinkedinIn,
+  twitter: FaXTwitter,
+}
 
 export default function Footer() {
-  const content = useCmsSingleton('footer', { brandName: 'ICON EDITZ', description: 'Creative editing, motion, and digital assets.', quickLinks: [], socialLinks: {} }); const [email, setEmail] = useState(''); const [notice, setNotice] = useState('')
-  const quickLinksList = (content.quickLinks && content.quickLinks.length > 0) ? content.quickLinks : [
-    { label: 'Home', url: '/' },
-    { label: 'About', url: '/about' },
-    { label: 'Services', url: '/services' },
-    { label: 'Projects', url: '/projects' },
-    { label: 'Store', url: '/products' },
-    { label: 'Hire', url: '/hire' },
-  ]
-  const subscribe = async (event) => { event.preventDefault(); setNotice(''); try { await request('/api/newsletter', { method: 'POST', body: { email }, token: null }); setEmail(''); setNotice('Subscribed successfully.') } catch (error) { setNotice(error.message) } }
-  return <footer style={{ backgroundColor: content.backgroundColor, '--footer-accent': content.accentColor || '#8b5cf6' }} className="border-t border-white/10 text-white"><div className="mx-auto grid max-w-7xl gap-10 px-6 py-16 sm:grid-cols-2 lg:grid-cols-4 lg:px-8"><div><div className="flex items-center gap-3">{content.logo && <img src={content.logo} alt={content.brandName || 'ICON EDITZ'} className="h-11 w-11 rounded-xl object-cover"/>}<h2 className="text-xl font-bold">{content.brandName || 'ICON EDITZ'}</h2></div><p className="mt-5 max-w-xs text-sm leading-7 text-white/60">{content.description}</p><div className="mt-6 flex gap-3">{Object.entries(content.socialLinks || {}).filter(([name, url]) => url && socialIcons[name]).map(([name, url]) => { const Icon = socialIcons[name]; return <a key={name} href={url} target="_blank" rel="noreferrer" className="grid h-9 w-9 place-items-center rounded-full border border-white/10 text-white/70 transition hover:border-[var(--footer-accent)] hover:text-white"><Icon /></a> })}</div></div><div><h3 className="font-semibold">Quick Links</h3><div className="mt-5 space-y-3">{quickLinksList.map((link) => <Link key={link.label} to={link.url} className="block text-sm text-white/60 transition hover:text-white">{link.label}</Link>)}</div></div><div><h3 className="font-semibold">Contact</h3><div className="mt-5 space-y-3 text-sm leading-6 text-white/60">{content.address && <p>{content.address}</p>}{content.email && <a href={`mailto:${content.email}`} className="block hover:text-white">{content.email}</a>}{content.phone && <a href={`tel:${content.phone}`} className="block hover:text-white">{content.phone}</a>}{content.businessHours && <p>{content.businessHours}</p>}{content.mapUrl && <a href={content.mapUrl} target="_blank" rel="noreferrer" className="block text-[var(--footer-accent)]">Google Maps</a>}</div></div><div><h3 className="font-semibold">{content.newsletterTitle || 'Newsletter'}</h3><p className="mt-5 text-sm leading-6 text-white/60">{content.newsletterDescription}</p><form onSubmit={subscribe} className="mt-5 flex gap-2"><input required type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="Email address" className="min-w-0 flex-1 rounded-full border border-white/10 bg-black/20 px-4 py-2.5 text-sm text-white outline-none"/><button className="rounded-full bg-[var(--footer-accent)] px-4 py-2.5 text-sm font-semibold">{content.newsletterButtonText || 'Subscribe'}</button></form>{notice && <p className="mt-3 text-xs text-white/70">{notice}</p>}</div></div><div className="mx-auto flex max-w-7xl flex-col gap-4 border-t border-white/10 px-6 py-6 text-xs text-white/50 lg:flex-row lg:items-center lg:justify-between lg:px-8"><p>{content.copyrightText}</p><div className="flex flex-wrap gap-x-4 gap-y-2">{(content.legalLinks || []).map((link) => <Link key={link.label} to={link.url} className="hover:text-white">{link.label}</Link>)}</div></div></footer>
+  const content = useCmsSingleton('footer', {
+    brandName: 'ICON EDITZ',
+    description: 'Premium video editing, motion graphics, and creative digital asset presets for creators and brands.',
+    quickLinks: [],
+    socialLinks: {
+      instagram: 'https://instagram.com/icon._editz',
+      youtube: 'https://youtube.com/@iconeditz143',
+    },
+  })
+
+  const [email, setEmail] = useState('')
+  const [notice, setNotice] = useState('')
+
+  const quickLinksList =
+    content.quickLinks && content.quickLinks.length > 0
+      ? content.quickLinks
+      : [
+          { label: 'Home', url: '/' },
+          { label: 'About', url: '/about' },
+          { label: 'Services', url: '/services' },
+          { label: 'Projects', url: '/projects' },
+          { label: 'Store', url: '/store' },
+          { label: 'Hire From Us', url: '/hire' },
+        ]
+
+  const subscribe = async (event) => {
+    event.preventDefault()
+    setNotice('')
+    try {
+      await request('/api/newsletter', { method: 'POST', body: { email }, token: null })
+      setEmail('')
+      setNotice('Subscribed successfully.')
+    } catch (error) {
+      setNotice(error.message || 'Subscription failed.')
+    }
+  }
+
+  return (
+    <footer className="border-t border-purple-500/20 bg-[#080410] text-white">
+      <div className="mx-auto grid max-w-7xl gap-10 px-6 py-16 sm:grid-cols-2 lg:grid-cols-4 lg:px-8">
+        {/* Brand info */}
+        <div className="space-y-4">
+          <div className="flex items-center gap-3">
+            <div className="h-9 w-9 rounded-full bg-gradient-to-br from-violet-500 to-purple-700 p-0.5 shadow-md shadow-purple-900/50 flex items-center justify-center">
+              <img
+                src={content.logo || "/assets/logos/icon-editz.jpg"}
+                alt={content.brandName || 'ICON EDITZ'}
+                className="h-full w-full rounded-full object-cover"
+              />
+            </div>
+            <span className="text-base font-extrabold tracking-wider text-white uppercase">
+              {content.brandName || 'ICON EDITZ'}
+            </span>
+          </div>
+
+          <p className="text-xs leading-relaxed text-text-muted max-w-xs font-normal">
+            {content.description}
+          </p>
+
+          <div className="flex gap-2.5 pt-2">
+            {Object.entries(content.socialLinks || {})
+              .filter(([, url]) => Boolean(url))
+              .map(([name, url]) => {
+                const Icon = socialIcons[name] || FaInstagram
+                return (
+                  <a
+                    key={name}
+                    href={url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="grid h-9 w-9 place-items-center rounded-full border border-purple-500/20 bg-purple-950/40 text-text-muted transition hover:border-purple-400 hover:text-white"
+                  >
+                    <Icon className="text-sm" />
+                  </a>
+                )
+              })}
+          </div>
+        </div>
+
+        {/* Quick Links */}
+        <div className="space-y-3">
+          <h3 className="text-sm font-extrabold text-white uppercase tracking-wider">Navigation</h3>
+          <div className="space-y-2">
+            {quickLinksList.map((link) => (
+              <Link key={link.label} to={link.url} className="block text-xs text-text-muted hover:text-purple-300 transition-colors">
+                {link.label}
+              </Link>
+            ))}
+          </div>
+        </div>
+
+        {/* Contact info */}
+        <div className="space-y-3">
+          <h3 className="text-sm font-extrabold text-white uppercase tracking-wider">Studio Contact</h3>
+          <div className="space-y-2 text-xs text-text-muted">
+            <p className="text-white font-medium">Icon Editz Studio</p>
+            <p>Telangana, India</p>
+            <a href="mailto:shanigarapugnaneshwar@gmail.com" className="block text-purple-300 hover:underline">
+              shanigarapugnaneshwar@gmail.com
+            </a>
+          </div>
+        </div>
+
+        {/* Newsletter */}
+        <div className="space-y-3">
+          <h3 className="text-sm font-extrabold text-white uppercase tracking-wider">
+            {content.newsletterTitle || 'Preset Drops & Updates'}
+          </h3>
+          <p className="text-xs text-text-muted leading-relaxed">
+            Subscribe for free video editing presets, LUT giveaways, and tutorial releases.
+          </p>
+          <form onSubmit={subscribe} className="flex gap-2 pt-1">
+            <input
+              required
+              type="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              placeholder="Your email address"
+              className="min-w-0 flex-1 rounded-full border border-purple-500/30 bg-white/5 px-4 py-2.5 text-xs text-white outline-none focus:border-purple-400"
+            />
+            <button
+              type="submit"
+              className="rounded-full bg-gradient-to-r from-violet-600 to-purple-600 px-5 py-2.5 text-xs font-bold text-white shadow-md shadow-purple-900/40 hover:opacity-90 transition-opacity"
+            >
+              {content.newsletterButtonText || 'Join'}
+            </button>
+          </form>
+          {notice && <p className="text-[11px] text-purple-300">{notice}</p>}
+        </div>
+      </div>
+
+      <div className="mx-auto flex max-w-7xl flex-col gap-4 border-t border-purple-500/15 px-6 py-6 text-[11px] text-text-muted sm:flex-row sm:items-center sm:justify-between lg:px-8">
+        <p>© {new Date().getFullYear()} Icon Editz. All rights reserved.</p>
+        <div className="flex gap-4">
+          <Link to="/privacy" className="hover:text-white transition-colors">Privacy Policy</Link>
+          <Link to="/terms" className="hover:text-white transition-colors">Terms of Service</Link>
+        </div>
+      </div>
+    </footer>
+  )
 }

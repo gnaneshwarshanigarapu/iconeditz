@@ -368,7 +368,7 @@ export default function AdminDashboard() {
 
                     return (
                       <tr key={order.id} className="hover:bg-white/[0.02] transition-colors">
-                        <td className="py-3 px-4 font-mono font-bold text-white">#{String(order.id).slice(0, 8)}</td>
+                        <td className="py-3 px-4 font-mono font-bold text-white">#{order.order_id || order.razorpay_order_id || order.id}</td>
                         <td className="py-3 px-4">
                           <div>
                             <p className="font-semibold text-white">{order.customer_name || 'Customer'}</p>

@@ -1,5 +1,4 @@
 import React, { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
 import {
   FiShoppingBag,
   FiCheckCircle,
@@ -12,43 +11,52 @@ import {
 } from 'react-icons/fi'
 import DataFilterBar from '../../components/admin/DataFilterBar'
 import OrderDetailDrawer from '../../components/admin/OrderDetailDrawer'
-import { api } from '../../services/api'
-import { supabase } from '../../utils/supabase'
+import { useOrders } from '../../hooks/useOrders'
+import { exportOrdersExcel } from '../../utils/excelExport'
 
 export default function OrdersPage() {
   const [search, setSearch] = useState('')
   const [selectedStatus, setSelectedStatus] = useState('')
   const [selectedOrder, setSelectedOrder] = useState(null)
 
-  // Fetch orders strictly with SQL joins from backend API / Supabase
-  const { data: orders = [], isLoading, refetch } = useQuery({
-    queryKey: ['adminOrdersList'],
-    queryFn: async () => {
-      try {
-        const res = await api.get('/api/orders')
-        if (res.orders || res.data) return res.orders || res.data
-      } catch {}
+  // Fetch canonical orders from useOrders hook
+  const { data: orders = [], isLoading, refetch } = useOrders()
 
-      // Fallback query from Supabase with SQL joins
-      const { data, error } = await supabase
-        .from('orders')
-        .select('*, order_items(*, products(*)), products(*)')
-        .order('created_at', { ascending: false })
+  const paidStatuses = new Set(['paid', 'success', 'captured'])
+  const isPaid = (o) => paidStatuses.has((o.payment_status || o.status || '').toLowerCase())
 
-      if (error) throw error
-      return data || []
-    },
+  const filteredOrders = orders.filter((order) => {
+    const canonicalId = (order.order_id || order.razorpay_order_id || order.id || '').toLowerCase()
+    const email = (order.customer_email || order.user_email || order.email || '').toLowerCase()
+    const name = (order.customer_name || '').toLowerCase()
+    const phone = (order.customer_phone || '').toLowerCase()
+    const paymentId = (order.razorpay_payment_id || '').toLowerCase()
+    const statusStr = (order.payment_status || order.status || 'paid').toLowerCase()
+
+    const q = search.toLowerCase()
+    const matchesSearch = canonicalId.includes(q) || email.includes(q) || name.includes(q) || phone.includes(q) || paymentId.includes(q)
+    const matchesStatus = !selectedStatus || statusStr === selectedStatus.toLowerCase()
+    return matchesSearch && matchesStatus
   })
+
+  const paidOrders = filteredOrders.filter(isPaid)
+  const totalRevenue = paidOrders.reduce((sum, o) => sum + Number(o.amount || o.total_amount || 0), 0)
+  const avgOrderValue = paidOrders.length ? Math.round(totalRevenue / paidOrders.length) : 0
+
+  const todayOrders = filteredOrders.filter((o) => o.created_at && new Date(o.created_at).toDateString() === new Date().toDateString())
+  const todayPaidOrders = todayOrders.filter(isPaid)
+  const todayRevenue = todayPaidOrders.reduce((sum, o) => sum + Number(o.amount || o.total_amount || 0), 0)
 
   // Export handlers
   const exportCSV = () => {
-    const headers = ['Order ID,Customer Name,Customer Email,Product Items,Quantity,Total Amount,Payment Status,Razorpay Order ID,Razorpay Payment ID,Date\n']
+    const headers = ['Order ID,Customer Name,Customer Email,Customer Phone,Product Items,Quantity,Total Amount,Payment Status,Razorpay Order ID,Razorpay Payment ID,Date\n']
     const rows = filteredOrders.map((o) => {
+      const canonicalId = o.order_id || o.razorpay_order_id || o.id
       const items = o.order_items || [{ product_name: o.product_name, quantity: 1, total_price: o.amount }]
       const itemNames = items.map((i) => i.product_name || i.products?.title || 'Asset').join(' + ')
       const totalQty = items.reduce((sum, i) => sum + Number(i.quantity || 1), 0)
 
-      return `"${o.id}","${o.customer_name || ''}","${o.customer_email || o.user_email || o.email || ''}","${itemNames}","${totalQty}","${o.amount || o.total_amount || 0}","${o.payment_status || o.status || 'PAID'}","${o.razorpay_order_id || ''}","${o.razorpay_payment_id || ''}","${o.created_at}"`
+      return `"${canonicalId}","${o.customer_name || ''}","${o.customer_email || o.user_email || o.email || ''}","${o.customer_phone || ''}","${itemNames}","${totalQty}","${o.amount || o.total_amount || 0}","${(o.payment_status || o.status || 'PAID').toUpperCase()}","${o.razorpay_order_id || ''}","${o.razorpay_payment_id || ''}","${o.created_at || ''}"`
     })
     const blob = new Blob([headers.concat(rows).join('\n')], { type: 'text/csv' })
     const url = URL.createObjectURL(blob)
@@ -58,30 +66,11 @@ export default function OrdersPage() {
     a.click()
   }
 
-  const exportExcel = () => exportCSV()
+  const handleExportExcel = () => {
+    exportOrdersExcel(filteredOrders)
+  }
+
   const exportPDF = () => window.print()
-
-  const filteredOrders = orders.filter((order) => {
-    const email = (order.customer_email || order.user_email || order.email || '').toLowerCase()
-    const name = (order.customer_name || '').toLowerCase()
-    const idStr = (order.id || '').toLowerCase()
-    const statusStr = (order.payment_status || order.status || 'paid').toLowerCase()
-
-    const matchesSearch = idStr.includes(search.toLowerCase()) || email.includes(search.toLowerCase()) || name.includes(search.toLowerCase())
-    const matchesStatus = !selectedStatus || statusStr === selectedStatus.toLowerCase()
-    return matchesSearch && matchesStatus
-  })
-
-  const paidStatuses = new Set(['paid', 'success', 'captured'])
-  const isPaid = (o) => paidStatuses.has((o.payment_status || o.status || '').toLowerCase())
-
-  const paidOrders = filteredOrders.filter(isPaid)
-  const totalRevenue = paidOrders.reduce((sum, o) => sum + Number(o.amount || o.total_amount || 0), 0)
-  const avgOrderValue = paidOrders.length ? Math.round(totalRevenue / paidOrders.length) : 0
-
-  const todayOrders = filteredOrders.filter((o) => new Date(o.created_at).toDateString() === new Date().toDateString())
-  const todayPaidOrders = todayOrders.filter(isPaid)
-  const todayRevenue = todayPaidOrders.reduce((sum, o) => sum + Number(o.amount || o.total_amount || 0), 0)
 
   return (
     <div className="flex flex-col gap-6 max-w-7xl mx-auto space-y-2">
@@ -120,12 +109,12 @@ export default function OrdersPage() {
       <DataFilterBar
         search={search}
         onSearchChange={setSearch}
-        searchPlaceholder="Search by Order ID, customer name or email..."
+        searchPlaceholder="Search by Order ID, customer name, email or phone..."
         statusOptions={['paid', 'pending', 'refunded']}
         selectedStatus={selectedStatus}
         onStatusChange={setSelectedStatus}
         onExportCSV={exportCSV}
-        onExportExcel={exportExcel}
+        onExportExcel={handleExportExcel}
         onExportPDF={exportPDF}
       />
 
@@ -134,11 +123,11 @@ export default function OrdersPage() {
         <div className="flex items-center justify-between mb-4">
           <div>
             <h3 className="text-base font-bold text-white">Verified Customer Orders</h3>
-            <p className="text-xs text-text-muted">Reading strictly with SQL joins from order_items & products ({filteredOrders.length} records)</p>
+            <p className="text-xs text-text-muted">Reading from canonical order ledger ({filteredOrders.length} records)</p>
           </div>
           <button
             onClick={() => refetch()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-text-muted hover:text-white"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-text-muted hover:text-white transition-all active:scale-95"
           >
             <FiRefreshCw /> Refresh Orders
           </button>
@@ -151,7 +140,7 @@ export default function OrdersPage() {
             ))}
           </div>
         ) : filteredOrders.length === 0 ? (
-          <div className="py-12 text-center text-xs text-text-muted">No orders found in database.</div>
+          <div className="py-12 text-center text-xs text-text-muted">No matching orders found in database.</div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
@@ -169,16 +158,19 @@ export default function OrdersPage() {
               </thead>
               <tbody className="divide-y divide-white/5">
                 {filteredOrders.map((order) => {
+                  const canonicalId = order.order_id || order.razorpay_order_id || order.id
                   const email = order.customer_email || order.user_email || order.email || ''
                   const name = order.customer_name || 'Customer'
-                  const isPaid = (order.payment_status || order.status || 'PAID').toUpperCase() === 'PAID'
-                  const items = order.order_items || [{ product_name: order.product_name, quantity: 1, total_price: order.amount }]
+                  const isPaidOrder = isPaid(order)
+                  const items = order.order_items && order.order_items.length > 0
+                    ? order.order_items
+                    : [{ product_name: order.product_name, quantity: 1, total_price: order.amount }]
                   const mainItemName = items[0]?.products?.title || items[0]?.product_name || order.product_name || 'Creative Asset'
                   const extraCount = items.length - 1
 
                   return (
                     <tr key={order.id} className="hover:bg-white/[0.02] transition-colors">
-                      <td className="py-3.5 px-4 font-mono font-bold text-white">#{order.id.slice(0, 8)}</td>
+                      <td className="py-3.5 px-4 font-mono font-bold text-white">#{canonicalId}</td>
                       <td className="py-3.5 px-4">
                         <div>
                           <p className="font-semibold text-white">{name}</p>
@@ -192,20 +184,20 @@ export default function OrdersPage() {
                           <p className="text-[10px] text-text-muted">Qty: {items[0]?.quantity || 1}</p>
                         </div>
                       </td>
-                      <td className="py-3.5 px-4 font-bold text-emerald-400">₹{order.amount || order.total_amount || 0}</td>
+                      <td className="py-3.5 px-4 font-bold text-emerald-400">₹{(order.amount || order.total_amount || 0).toLocaleString('en-IN')}</td>
                       <td className="py-3.5 px-4 font-mono text-[11px] text-text-muted">
                         {order.razorpay_payment_id || order.razorpay_order_id || 'N/A'}
                       </td>
                       <td className="py-3.5 px-4">
                         <span
                           className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-semibold text-[10px] ${
-                            isPaid
+                            isPaidOrder
                               ? 'bg-emerald-500/10 border border-emerald-500/20 text-emerald-400'
                               : 'bg-amber-500/10 border border-amber-500/20 text-amber-400'
                           }`}
                         >
-                          {isPaid ? <FiCheckCircle className="text-[10px]" /> : <FiClock className="text-[10px]" />}
-                          {isPaid ? 'PAID' : 'PENDING'}
+                          {isPaidOrder ? <FiCheckCircle className="text-[10px]" /> : <FiClock className="text-[10px]" />}
+                          {isPaidOrder ? 'PAID' : (order.payment_status || order.status || 'PENDING').toUpperCase()}
                         </span>
                       </td>
                       <td className="py-3.5 px-4 text-text-muted">
@@ -214,7 +206,7 @@ export default function OrdersPage() {
                       <td className="py-3.5 px-4 text-right">
                         <button
                           onClick={() => setSelectedOrder(order)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-xs font-semibold text-white hover:bg-white/10"
+                          className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-xs font-semibold text-white hover:bg-white/10 transition-colors"
                         >
                           <FiEye /> Details
                         </button>

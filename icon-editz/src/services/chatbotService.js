@@ -1,6 +1,4 @@
-/**
- * Icon Editz AI - Frontend Service
- */
+import { getToken } from '../utils/api'
 
 const STORAGE_KEY = 'icon_editz_chat_history_v1'
 const SESSION_ID_KEY = 'icon_editz_chat_session_id'
@@ -42,17 +40,23 @@ export function clearChatHistory() {
 
 export async function sendChatMessage(userMessage, currentHistory = []) {
   const sessionId = getSessionId()
+  const token = await getToken().catch(() => null)
 
   const historyPayload = currentHistory.map((m) => ({
     sender: m.sender,
     text: m.text,
   }))
 
+  const headers = {
+    'Content-Type': 'application/json',
+  }
+  if (token) {
+    headers.Authorization = `Bearer ${token}`
+  }
+
   const res = await fetch('/api/chat', {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
+    headers,
     body: JSON.stringify({
       message: userMessage,
       history: historyPayload,

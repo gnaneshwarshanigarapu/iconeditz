@@ -12,132 +12,121 @@ const hasContent = (value) => {
 export default function About() {
   const { content } = useCmsPage('About Page')
   const hero = content.Hero || {}
-  const stats = hasContent(content.Stats?.items) ? content.Stats.items : [
-    { label: 'Lyric Videos', value: '3D' },
-    { label: 'Projects Done', value: '10+' },
-    { label: 'Pro Tools', value: '4+' },
-    { label: 'Creativity', value: '100%' },
-  ]
+  const stats = hasContent(content.Stats?.items)
+    ? content.Stats.items
+    : [
+        { label: 'Asset Packs', value: '50+' },
+        { label: 'Projects Completed', value: '120+' },
+        { label: 'Pro Software Tools', value: '5+' },
+        { label: 'Creative Excellence', value: '100%' },
+      ]
 
-  const personalInfo = [
-    { label: 'Name', value: 'Nani' },
-    { label: 'Birthday', value: '22 Nov 2002' },
-    { label: 'Location', value: 'Jagital, Telangana' },
-    { label: 'Phone', value: '+91 9346084649' },
-  ]
+  const skills = hasContent(content.Skills?.items)
+    ? content.Skills.items
+    : [
+        { skill: 'Video Editing & Pacing', level: 98 },
+        { skill: 'After Effects Motion Graphics', level: 95 },
+        { skill: 'Color Grading & LUT Styling', level: 90 },
+        { skill: '3D Lyric Videos & VFX', level: 88 },
+      ]
 
   return (
-    <section id="about" className="relative py-20 md:py-32">
-      <div className="container-custom">
+    <section id="about" className="relative py-24 bg-[#08050f] overflow-hidden">
+      {/* Background ambient lighting */}
+      <div className="absolute top-1/2 left-0 -z-10 h-96 w-96 rounded-full bg-purple-900/15 blur-[120px] pointer-events-none" />
+
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <motion.div
           variants={staggerContainer}
           initial="hidden"
           whileInView="visible"
-          viewport={{ once: true, amount: 0.3 }}
+          viewport={{ once: true, amount: 0.2 }}
+          className="space-y-16"
         >
-          {/* Section Title */}
-          <motion.div variants={fadeInUp} className="mb-16">
-            <h2 className="text-4xl md:text-5xl font-bold">
-              <span className="text-gradient">{hero.heading || 'About Me'}</span>
+          {/* Section Header */}
+          <motion.div variants={fadeInUp} className="text-center lg:text-left space-y-3">
+            <span className="text-xs font-extrabold uppercase tracking-widest text-purple-400">
+              STUDIO STORY & PHILOSOPHY
+            </span>
+            <h2 className="text-3xl sm:text-5xl font-black text-white tracking-tight">
+              {hero.heading || 'ABOUT ICON EDITZ'}
             </h2>
-            <div className="w-20 h-1 bg-gradient-purple mt-4 rounded-full" />
+            <div className="w-16 h-1 bg-gradient-to-r from-purple-500 to-indigo-500 rounded-full mx-auto lg:mx-0" />
           </motion.div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-12 md:gap-16">
-            {/* Left Content */}
-            <motion.div variants={fadeInLeft} className="space-y-6">
-              <p className="text-lg text-text-muted leading-relaxed">
-                {hero.description || 'I\'m a passionate and creative video editor with hands-on experience across reels, YouTube content, wedding videos, birthday celebrations, and 3D lyric videos.'}
-              </p>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+            {/* Left Column: Brand Story */}
+            <motion.div variants={fadeInLeft} className="lg:col-span-6 space-y-6">
+              <div className="rounded-3xl border border-purple-500/20 bg-[#0e081f]/90 p-8 shadow-2xl space-y-6 backdrop-blur-xl">
+                <h3 className="text-xl font-extrabold text-white">
+                  Crafting Visual Stories That Stand Out
+                </h3>
+                <p className="text-base text-text-muted leading-relaxed font-medium">
+                  {hero.description ||
+                    'Icon Editz is a premium creative studio and digital asset hub specializing in high-impact video editing, motion graphics, color grading, and creator templates.'}
+                </p>
+                <p className="text-sm text-text-muted leading-relaxed font-normal">
+                  Our mission is simple: empower filmmakers, creators, and brands with cutting-edge visual aesthetics, drag-and-drop editing packs, and cinematic storytelling techniques that command attention.
+                </p>
 
-              <p className="text-lg text-text-muted leading-relaxed">
-                My journey began during college days, where I discovered a love for storytelling and visual design. Transforming raw footage into compelling narratives is what drives me.
-              </p>
-
-              <p className="text-lg text-text-muted leading-relaxed">
-                Whether it&apos;s a heartfelt wedding video, a dynamic reel, or a visually stunning 3D lyric video, every project gets full commitment.
-              </p>
-
-              {/* Personal Info Cards */}
-              <div className="grid grid-cols-2 gap-4 mt-8">
-                {personalInfo.map((info, index) => (
-                  <motion.div
-                    key={index}
-                    variants={fadeInUp}
-                    whileHover={{ scale: 1.05 }}
-                    className="glass-effect p-4 rounded-lg hover:border-primary/50 transition-all"
-                  >
-                    <p className="text-text-muted text-sm">{info.label}</p>
-                    <p className="text-text font-semibold">{info.value}</p>
-                  </motion.div>
-                ))}
+                {/* Key Pillars */}
+                <div className="grid grid-cols-2 gap-4 pt-2">
+                  <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
+                    <p className="text-xs font-extrabold text-purple-300 uppercase tracking-wider">Cinematic Pacing</p>
+                    <p className="text-[11px] text-text-muted mt-1">Rhythm & transition perfection</p>
+                  </div>
+                  <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
+                    <p className="text-xs font-extrabold text-purple-300 uppercase tracking-wider">Pro Presets</p>
+                    <p className="text-[11px] text-text-muted mt-1">Drag & drop workflows</p>
+                  </div>
+                </div>
               </div>
             </motion.div>
 
-            {/* Right Content - Stats */}
-            <motion.div variants={fadeInRight} className="space-y-6">
-              <div className="grid grid-cols-2 gap-6">
+            {/* Right Column: Stats & Skill Progress */}
+            <motion.div variants={fadeInRight} className="lg:col-span-6 space-y-8">
+              {/* Stats Grid */}
+              <div className="grid grid-cols-2 gap-4">
                 {stats.map((stat, index) => (
                   <motion.div
                     key={index}
-                    variants={fadeInUp}
-                    whileHover={{ scale: 1.05 }}
-                    className="glass-effect p-6 rounded-xl text-center hover:border-primary/50 transition-all glow-purple"
+                    whileHover={{ scale: 1.02 }}
+                    className="rounded-2xl border border-purple-500/20 bg-[#0e081f]/90 p-5 text-center shadow-xl backdrop-blur-xl"
                   >
-                    <motion.h3
-                      initial={{ opacity: 0, y: 10 }}
-                      whileInView={{ opacity: 1, y: 0 }}
-                      viewport={{ once: true }}
-                      transition={{ delay: index * 0.1 }}
-                      className="text-3xl md:text-4xl font-bold text-gradient mb-2"
-                    >
+                    <p className="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-indigo-300">
                       {stat.value}
-                    </motion.h3>
-                    <p className="text-text-muted text-sm">{stat.label}</p>
+                    </p>
+                    <p className="text-xs font-semibold text-text-muted mt-1">{stat.label}</p>
                   </motion.div>
                 ))}
               </div>
 
-              {/* Skills */}
-              <div className="mt-8 space-y-4">
-                <h3 className="text-xl font-bold mb-6">Core Skills</h3>
-                {(content.Skills?.items || []).length ? content.Skills.items.map((item, index) => (
-                  <div key={item.id || index}>
-                    <div className="flex justify-between mb-2">
-                      <span className="text-text">{item.skill || item.name || item.title}</span>
-                      <span className="text-primary font-bold">{item.level || item.percentage || item.value || 0}%</span>
-                    </div>
-                    <div className="w-full bg-surface rounded-full h-2 overflow-hidden">
-                      <motion.div
-                        initial={{ width: 0 }}
-                        whileInView={{ width: `${item.level || item.percentage || item.value || 0}%` }}
-                        transition={{ duration: 0.8, delay: index * 0.1 }}
-                        viewport={{ once: true }}
-                        className="h-full bg-gradient-purple rounded-full"
-                      />
-                    </div>
-                  </div>
-                )) : [
-                  { skill: 'Video Editing', level: 95 },
-                  { skill: 'Motion Graphics', level: 90 },
-                  { skill: 'Color Grading', level: 85 },
-                ].map((item, index) => (
-                  <div key={index}>
-                    <div className="flex justify-between mb-2">
-                      <span className="text-text">{item.skill}</span>
-                      <span className="text-primary font-bold">{item.level}%</span>
-                    </div>
-                    <div className="w-full bg-surface rounded-full h-2 overflow-hidden">
-                      <motion.div
-                        initial={{ width: 0 }}
-                        whileInView={{ width: `${item.level}%` }}
-                        transition={{ duration: 0.8, delay: index * 0.1 }}
-                        viewport={{ once: true }}
-                        className="h-full bg-gradient-purple rounded-full"
-                      />
-                    </div>
-                  </div>
-                ))}
+              {/* Core Skills Progress */}
+              <div className="rounded-3xl border border-purple-500/20 bg-[#0e081f]/90 p-8 shadow-2xl space-y-6 backdrop-blur-xl">
+                <h3 className="text-lg font-extrabold text-white mb-4">Core Creative Capabilities</h3>
+                <div className="space-y-4">
+                  {skills.map((item, index) => {
+                    const skillName = item.skill || item.name || item.title
+                    const pct = item.level || item.percentage || item.value || 90
+                    return (
+                      <div key={index} className="space-y-1.5">
+                        <div className="flex justify-between text-xs font-bold">
+                          <span className="text-white">{skillName}</span>
+                          <span className="text-purple-400">{pct}%</span>
+                        </div>
+                        <div className="w-full bg-white/5 rounded-full h-2 overflow-hidden border border-white/5">
+                          <motion.div
+                            initial={{ width: 0 }}
+                            whileInView={{ width: `${pct}%` }}
+                            transition={{ duration: 0.8, delay: index * 0.1 }}
+                            viewport={{ once: true }}
+                            className="h-full bg-gradient-to-r from-violet-600 via-purple-500 to-indigo-500 rounded-full"
+                          />
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
               </div>
             </motion.div>
           </div>
