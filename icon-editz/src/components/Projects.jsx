@@ -72,8 +72,11 @@ export default function Projects() {
           {/* Section Title */}
           <motion.div variants={fadeInUp} className="mb-16">
             <h2 className="text-4xl md:text-5xl font-bold">
-              <span className="text-gradient">Featured Projects</span>
+              <span className="text-gradient">{content.Hero?.heading || content.Hero?.title || 'Featured Projects'}</span>
             </h2>
+            {content.Hero?.description && (
+              <p className="mt-4 text-base text-text-muted max-w-2xl">{content.Hero.description}</p>
+            )}
             <div className="w-20 h-1 bg-gradient-purple mt-4 rounded-full" />
           </motion.div>
 
