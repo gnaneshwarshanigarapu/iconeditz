@@ -2,12 +2,13 @@ import React, { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { FiMenu, FiX } from 'react-icons/fi'
 import { Link, NavLink } from 'react-router-dom'
+import { useCmsPage } from '../services/cms'
 
 const navItems = [
   { label: 'Home', to: '/', end: true },
   { label: 'About', to: '/about' },
   { label: 'Services', to: '/services' },
-  { label: 'Assets', to: '/store' },
+  { label: 'Store', to: '/store' },
   { label: 'Our Works', to: '/projects' },
   { label: 'Hire From Us', to: '/hire' },
 ]
@@ -21,6 +22,9 @@ const linkClass = ({ isActive }) =>
 
 export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false)
+  const { content } = useCmsPage('home')
+  const cms = content.navbar || {}
+  const editableNavItems = Array.isArray(cms.items) && cms.items.length ? cms.items : navItems
   const closeMenu = () => setIsOpen(false)
 
   return (
@@ -43,7 +47,7 @@ export default function Navbar() {
 
             {/* Desktop Navigation */}
             <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-1.5">
-              {navItems.map((item, idx) => (
+              {editableNavItems.filter((item) => item.visible !== false).map((item, idx) => (
                 <NavLink key={idx} to={item.to} end={item.end} className={linkClass}>
                   {item.label}
                 </NavLink>
@@ -93,7 +97,7 @@ export default function Navbar() {
               className="border-b border-purple-500/20 bg-[#0c0717] px-6 pb-8 pt-24 shadow-2xl"
             >
               <nav aria-label="Mobile navigation" className="mx-auto flex max-w-sm flex-col items-center gap-3">
-                {navItems.map((item, idx) => (
+                {editableNavItems.filter((item) => item.visible !== false).map((item, idx) => (
                   <NavLink key={idx} to={item.to} end={item.end} onClick={closeMenu} className={linkClass}>
                     {item.label}
                   </NavLink>

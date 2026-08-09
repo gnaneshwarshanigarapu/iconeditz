@@ -62,7 +62,7 @@ export default function OrdersPage() {
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = `orders-export-${Date.now()}.csv`
+    a.download = 'orders-export.csv'
     a.click()
   }
 
@@ -97,7 +97,7 @@ export default function OrdersPage() {
           <p className="text-[11px] font-semibold text-text-muted mt-1">Per Customer</p>
         </div>
         <div className="rounded-2xl border border-white/10 bg-[#0e081f]/90 p-4 shadow-xl backdrop-blur-xl">
-          <p className="text-[10px] font-bold uppercase text-text-muted">Today's Sales</p>
+          <p className="text-[10px] font-bold uppercase text-text-muted">{"Today's Sales"}</p>
           <p className="text-xl font-black text-white mt-1">{todayPaidOrders.length} paid</p>
           <p className="text-[11px] font-semibold text-emerald-400 mt-1">
             ₹{todayRevenue.toLocaleString('en-IN')}

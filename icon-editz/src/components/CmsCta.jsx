@@ -3,8 +3,8 @@ import { ArrowRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useCmsSingleton } from '../services/cms'
 
-export default function CmsCta() {
-  const content = useCmsSingleton('cta', {
+export default function CmsCta({ content: pageContent }) {
+  const singletonContent = useCmsSingleton('cta', {
     title: 'READY TO CREATE SOMETHING GREAT?',
     description: 'Collaborate with Icon Editz on your next video, motion graphics project, or brand campaign.',
     primaryButtonText: 'Hire Me',
@@ -13,6 +13,7 @@ export default function CmsCta() {
     secondaryButtonLink: '/store',
     visible: true,
   })
+  const content = { ...singletonContent, ...(pageContent || {}) }
 
   const heading = content.heading || content.title
   const subheading = content.subheading || content.description

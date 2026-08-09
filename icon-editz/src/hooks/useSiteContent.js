@@ -16,28 +16,23 @@ const DEFAULT_SHOWREEL = {
 }
 
 export const useSiteContent = () => {
-  const { content: sections, loading } = useCmsPage('Homepage')
-  const { content: servicesPage, loading: servicesLoading } = useCmsPage('Services Page')
+  const { content: sections, loading } = useCmsPage('home')
+  const { content: servicesPage, loading: servicesLoading } = useCmsPage('services')
 
   const content = useMemo(() => {
-    const cmsServicesSection = servicesPage.Services || {}
-    const cmsPricingSection = servicesPage.Pricing || {}
-    const cmsFaqSection = servicesPage.FAQ || {}
-    const cmsTestimonialsSection = servicesPage.Testimonials || {}
-    const cmsHeroSection = servicesPage.Hero || {}
-    const cmsCtaSection = servicesPage.CTA || {}
-    const featuredServicesSection = sections.Services || sections['Featured Services'] || servicesPage.Services || servicesPage['Featured Services'] || {}
+    const cmsServicesSection = servicesPage.services || {}
+    const cmsPricingSection = servicesPage.pricing || {}
+    const cmsFaqSection = servicesPage.faq || {}
+    const cmsTestimonialsSection = servicesPage.testimonials || {}
+    const cmsHeroSection = servicesPage.hero || {}
+    const cmsCtaSection = servicesPage.cta || {}
+    const featuredServicesSection = sections.services || servicesPage.services || {}
 
     return {
-      hero: { ...DEFAULT_HERO, ...(sections.Hero || {}) },
-      showreel: { ...DEFAULT_SHOWREEL, ...(sections.Showreel || {}) },
-      services: sections.Services || sections['Featured Services'] || {},
-      projects: sections.Projects || sections['Featured Projects'] || {},
-      tools: sections.Tools || {},
-      testimonials: sections.Testimonials || {},
-      faq: sections.FAQ || {},
-      cta: sections.CTA || {},
-      site: sections.Site || {},
+      hero: { ...DEFAULT_HERO, ...(sections.hero || {}) },
+      showreel: { ...DEFAULT_SHOWREEL, ...(sections.showreel || {}) },
+      services: sections.services || {}, projects: sections.projects || {}, tools: sections.tools || {},
+      testimonials: sections.testimonials || {}, faq: sections.faq || {}, cta: sections.cta || {}, instagram: sections.instagram || {}, site: sections.site || {},
       servicesPage: {
         ...servicesPage,
         hero: cmsHeroSection,

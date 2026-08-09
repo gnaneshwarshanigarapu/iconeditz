@@ -2,8 +2,11 @@ import React from 'react'
 import { motion } from 'framer-motion'
 import { FiPlay } from 'react-icons/fi'
 import { fadeInUp, staggerContainer } from '../utils/animations'
+import { useSiteContent } from '../hooks/useSiteContent'
 
 export default function Showreel() {
+  const { content } = useSiteContent()
+  const showreel = content.showreel || {}
   return (
     <section id="showreel" className="relative py-20 md:py-28">
       <div className="container-custom">

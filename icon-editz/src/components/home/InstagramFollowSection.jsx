@@ -1,16 +1,8 @@
 import React, { memo } from 'react'
 import { motion } from 'framer-motion'
 import { FiInstagram, FiSend } from 'react-icons/fi'
-import { useSiteContent } from '../../hooks/useSiteContent'
-import { useCmsPage } from '../../services/cms'
 
-const InstagramFollowSection = memo(function InstagramFollowSection() {
-  const { content } = useSiteContent()
-  const hero = content.hero || {}
-  const site = content.site || {}
-
-  const { content: homeCms } = useCmsPage('Homepage')
-  const cmsData = homeCms['Instagram Community'] || {}
+const InstagramFollowSection = memo(function InstagramFollowSection({ content: cmsData = {}, site = {}, hero = {} }) {
 
   const eyebrow = cmsData.eyebrow || 'JOIN THE COMMUNITY'
   const title = cmsData.title || cmsData.heading || 'Follow Icon Editz on Instagram'
@@ -24,6 +16,7 @@ const InstagramFollowSection = memo(function InstagramFollowSection() {
   const instagramUrl = cmsData.primaryUrl || cmsData.instagramUrl || site.instagram || 'https://instagram.com/icon._editz'
   const telegramUrl = cmsData.secondaryUrl || cmsData.telegramUrl || hero.telegramUrl || 'https://t.me/icon_editz1'
 
+  if (cmsData.visible === false) return null
   return (
     <section id="instagram-follow" className="relative py-24 overflow-hidden bg-[#050308]">
       {/* Background Soft Purple Aura */}

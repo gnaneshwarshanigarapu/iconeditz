@@ -16,7 +16,7 @@ function renderFormattedMessage(text) {
 
         // Check if line is bullet list item
         const isBullet = line.trim().startsWith('•') || line.trim().startsWith('-')
-        const content = isBullet ? line.trim().replace(/^[•\-]\s*/, '') : line
+        const content = isBullet ? line.trim().replace(/^[•-]\s*/, '') : line
 
         // Render Markdown-like links [title](url) and bold **text**
         const tokens = []

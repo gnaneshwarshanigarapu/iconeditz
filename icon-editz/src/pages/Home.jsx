@@ -8,9 +8,9 @@ import { useSiteContent } from '../hooks/useSiteContent'
 import { organization, website } from '../utils/schema'
 
 export default function Home() {
-  const { content, loading } = useCmsPage('Homepage')
+  const { content, loading } = useCmsPage('home')
   const { isHydrated } = useSiteContent()
-  const seo = content.SEO || {}
+  const seo = content.seo || {}
   const isLoading = loading || !isHydrated
 
   useEffect(() => {

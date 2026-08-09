@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { supabaseAdmin } from '../lib/supabaseAdmin.js';
 import { authorizeAdmin } from '../lib/auth.js';
 import { withApi } from '../lib/handler.js'
+import { canonicalSection, databasePageName, databaseSectionName } from '../../shared/cmsIdentifiers.js'
 
 const HIRE_PAGE = 'Hire From Us'
 const normalizeCmsContent = (value) => {
@@ -16,9 +17,23 @@ const normalizeCmsContent = (value) => {
 }
 const hireSection = (section, content, published) => ({ page: HIRE_PAGE, section_key: section, content, status: published ? 'published' : 'draft' })
 
-export default withApi(['GET', 'PUT', 'POST'], async (req, res) => {
+const cmsRowSelect = 'id,page,section,content_key,content_type,content,is_visible,updated_at,status,sort_order'
+const pageContentPayload = z.object({
+    action: z.literal('upsert-page-content'), page: z.string().min(1), section: z.string().min(1), content: z.record(z.any()),
+    status: z.enum(['draft', 'published']).default('published'), isVisible: z.boolean().default(true), sortOrder: z.coerce.number().int().min(0).default(0),
+    contentType: z.enum(['text', 'textarea', 'rich_text', 'image', 'video', 'url', 'number', 'boolean', 'json']).default('json'),
+})
+
+const findPageSection = async (page, section) => {
+    const dbPage = databasePageName(page)
+    const { data, error } = await supabaseAdmin.from('page_content').select(cmsRowSelect).eq('page', dbPage).is('deleted_at', null)
+    if (error) throw error
+    return { dbPage, row: (data || []).find((item) => canonicalSection(item.content_key || item.section) === canonicalSection(section)) }
+}
+
+export default withApi(['GET', 'PUT', 'PATCH', 'DELETE', 'POST'], async (req, res) => {
     const section = req.query.section || req.query.page || req.body?.section;
-    if (req.method === 'POST') {
+    if (req.method === 'POST' && !req.body?.action) {
         // SECURITY: Add rate limiting here to prevent abuse (see section 8)
         const schema = z.object({
             name: z.string().min(1, { message: 'Name is required' }),
@@ -48,19 +63,25 @@ export default withApi(['GET', 'PUT', 'POST'], async (req, res) => {
 
     if (req.method === 'GET') {
         if (req.query.page) {
-            const { data, error } = await supabaseAdmin
+            const dbPage = databasePageName(req.query.page)
+            const includeDrafts = req.query.admin === 'true'
+            if (includeDrafts) await authorizeAdmin(req)
+            let query = supabaseAdmin
                 .from('page_content')
-                .select('id,page,section,content,updated_at,status,sort_order')
-                .eq('page', req.query.page)
-                .eq('status', 'published')
+                .select(cmsRowSelect)
+                .eq('page', dbPage)
                 .is('deleted_at', null)
-                .order('sort_order');
+                .order('sort_order')
+            // Hidden sections are still returned with `is_visible=false` so the
+            // client can suppress its fallback section instead of resurrecting it.
+            if (!includeDrafts) query = query.eq('status', 'published')
+            const { data, error } = await query
             if (error) throw error;
             const response = { success: true, data: (data ?? []).map((row) => ({ ...row, content: normalizeCmsContent(row.content) })) };
             return res.json(response);
         }
         if (section === 'homepage') {
-            const { data, error } = await supabaseAdmin.from('page_content').select('id,section,content,updated_at,status,sort_order').eq('page', 'Homepage').eq('status', 'published').is('deleted_at', null).order('sort_order');
+            const { data, error } = await supabaseAdmin.from('page_content').select('id,section,content_key,content_type,content,is_visible,updated_at,status,sort_order').eq('page', 'Homepage').eq('status', 'published').is('deleted_at', null).order('sort_order');
             if (error) throw error;
             const response = { success: true, data: (data ?? []).map((row) => ({ ...row, content: normalizeCmsContent(row.content) })) };
             return res.json(response);
@@ -122,8 +143,49 @@ export default withApi(['GET', 'PUT', 'POST'], async (req, res) => {
         return res.json(response);
     }
 
-    // All methods below are admin-only
+    // All mutations below are authenticated server-side and never trust a
+    // browser supplied role. The service-role client is only used after this.
     await authorizeAdmin(req);
+
+    if (['PUT', 'POST'].includes(req.method) && req.body?.action === 'upsert-page-content') {
+        const body = pageContentPayload.parse(req.body)
+        const { dbPage, row } = await findPageSection(body.page, body.section)
+        const record = {
+            page: dbPage,
+            section: row?.section || databaseSectionName(body.section),
+            content_key: canonicalSection(body.section),
+            content_type: body.contentType,
+            content: { ...body.content, visible: body.isVisible },
+            status: body.status,
+            is_visible: body.isVisible,
+            sort_order: body.sortOrder,
+            updated_at: new Date().toISOString(),
+        }
+        const { data, error } = await supabaseAdmin.from('page_content').upsert(record, { onConflict: 'page,section' }).select(cmsRowSelect).single()
+        if (error) throw error
+        return res.json({ success: true, data: { ...data, content: normalizeCmsContent(data.content) } })
+    }
+
+    if (req.method === 'PATCH' && ['set-section-visibility', 'set-section-order'].includes(req.body?.action)) {
+        const page = z.string().min(1).parse(req.body.page)
+        const target = z.string().min(1).parse(req.body.section)
+        const { dbPage, row } = await findPageSection(page, target)
+        if (!row) return res.status(404).json({ success: false, message: 'CMS section not found' })
+        const update = req.body.action === 'set-section-visibility'
+            ? { is_visible: z.boolean().parse(req.body.isVisible), updated_at: new Date().toISOString() }
+            : { sort_order: z.coerce.number().int().min(0).parse(req.body.sortOrder), updated_at: new Date().toISOString() }
+        const { data, error } = await supabaseAdmin.from('page_content').update(update).eq('page', dbPage).eq('section', row.section).select(cmsRowSelect).single()
+        if (error) throw error
+        return res.json({ success: true, data: { ...data, content: normalizeCmsContent(data.content) } })
+    }
+
+    if (req.method === 'DELETE' && req.body?.action === 'delete-page-content') {
+        const { dbPage, row } = await findPageSection(req.body.page, req.body.section)
+        if (!row) return res.status(204).end()
+        const { error } = await supabaseAdmin.from('page_content').delete().eq('page', dbPage).eq('section', row.section)
+        if (error) throw error
+        return res.status(204).end()
+    }
 
     if (req.method === 'PUT' || req.method === 'POST') {
         const { collection, item } = req.body;

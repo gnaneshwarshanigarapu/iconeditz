@@ -21,6 +21,9 @@ export default function Footer() {
       instagram: 'https://instagram.com/icon._editz',
       youtube: 'https://youtube.com/@iconeditz143',
     },
+    contactName: 'Icon Editz Studio',
+    contactAddress: 'Telangana, India',
+    contactEmail: 'shanigarapugnaneshwar@gmail.com',
   })
 
   const [email, setEmail] = useState('')
@@ -108,10 +111,10 @@ export default function Footer() {
         <div className="space-y-3">
           <h3 className="text-sm font-extrabold text-white uppercase tracking-wider">Studio Contact</h3>
           <div className="space-y-2 text-xs text-text-muted">
-            <p className="text-white font-medium">Icon Editz Studio</p>
-            <p>Telangana, India</p>
-            <a href="mailto:shanigarapugnaneshwar@gmail.com" className="block text-purple-300 hover:underline">
-              shanigarapugnaneshwar@gmail.com
+            <p className="text-white font-medium">{content.contactName}</p>
+            <p>{content.contactAddress}</p>
+            <a href={`mailto:${content.contactEmail}`} className="block text-purple-300 hover:underline">
+              {content.contactEmail}
             </a>
           </div>
         </div>

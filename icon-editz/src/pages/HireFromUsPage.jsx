@@ -10,8 +10,10 @@ const initialForm = { client_name: '', email: '', phone: '', company: '', projec
 const fieldClass = 'mt-2 w-full rounded-xl border border-white/10 bg-black/20 px-4 py-3 text-sm text-white outline-none transition focus:border-violet-400/60 focus:ring-2 focus:ring-violet-500/20'
 
 export default function HireFromUsPage() {
-  const { content } = useCmsPage('Hire From Us Page')
-  const hero = content.Hero || {}
+  const { content } = useCmsPage('hire')
+  const hero = content.hero || {}
+  const formCms = content.form || {}
+  const contact = content.contact || {}
   const [form, setForm] = useState(initialForm)
   const [files, setFiles] = useState([])
   const [submitting, setSubmitting] = useState(false)
@@ -41,7 +43,7 @@ export default function HireFromUsPage() {
       <div className="relative mx-auto grid max-w-7xl gap-10 px-6 lg:grid-cols-[.82fr_1fr] lg:px-8">
         <motion.section initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} className="self-center space-y-8">
           <div>
-            <span className="inline-flex rounded-full border border-violet-400/30 bg-violet-500/10 px-4 py-2 text-xs font-semibold tracking-[.18em] text-violet-100">BOOK ICON EDITZ</span>
+            <span className="inline-flex rounded-full border border-violet-400/30 bg-violet-500/10 px-4 py-2 text-xs font-semibold tracking-[.18em] text-violet-100">{hero.eyebrow || 'BOOK ICON EDITZ'}</span>
             <h1 className="mt-6 text-4xl font-semibold leading-[.98] tracking-tight sm:text-5xl lg:text-6xl">{hero.heading || "Transform your creative vision into reality."}</h1>
             <p className="mt-6 max-w-xl text-base leading-8 text-white/65 sm:text-lg">{hero.description || 'Master professional video editing skills or hire us for custom creative storytelling, 3D lyric visualizers, and brand motion graphics.'}</p>
           </div>
@@ -72,14 +74,14 @@ export default function HireFromUsPage() {
             </div>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2">{['Fast Response', 'Professional Editing', 'Brand Strategy', 'Worldwide Remote Service'].map((item) => <div key={item} className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.06] p-4 shadow-xl backdrop-blur-xl"><span className="grid h-8 w-8 place-items-center rounded-full bg-violet-500/20 text-violet-200"><Check className="h-4 w-4" /></span><span className="text-sm font-semibold">{item}</span></div>)}</div>
+          <div className="grid gap-3 sm:grid-cols-2">{(contact.cards || ['Fast Response', 'Professional Editing', 'Brand Strategy', 'Worldwide Remote Service']).map((item) => <div key={item} className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.06] p-4 shadow-xl backdrop-blur-xl"><span className="grid h-8 w-8 place-items-center rounded-full bg-violet-500/20 text-violet-200"><Check className="h-4 w-4" /></span><span className="text-sm font-semibold">{item}</span></div>)}</div>
         </motion.section>
 
         <motion.form initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} onSubmit={submit} className="rounded-[2rem] border border-violet-500/20 bg-white/[0.07] p-6 shadow-2xl backdrop-blur-xl sm:p-8">
           <div className="grid gap-5 sm:grid-cols-2">
-            <Field label="Client Name" required value={form.client_name} onChange={(v) => set('client_name', v)} />
-            <Field label="Email Address" type="email" required value={form.email} onChange={(v) => set('email', v)} />
-            <Field label="Phone Number" type="tel" required value={form.phone} onChange={(v) => set('phone', v)} />
+            <Field label={formCms.clientNameLabel || 'Client Name'} required value={form.client_name} onChange={(v) => set('client_name', v)} />
+            <Field label={formCms.emailLabel || 'Email Address'} type="email" required value={form.email} onChange={(v) => set('email', v)} />
+            <Field label={formCms.phoneLabel || 'Phone Number'} type="tel" required value={form.phone} onChange={(v) => set('phone', v)} />
             <Field label="Company (optional)" value={form.company} onChange={(v) => set('company', v)} />
             <Field label="Project Type" required value={form.project_type} onChange={(v) => set('project_type', v)} />
             <Field label="Budget" required value={form.budget} onChange={(v) => set('budget', v)} placeholder="e.g. ₹25,000–₹50,000" />
@@ -92,7 +94,7 @@ export default function HireFromUsPage() {
             <fieldset className="sm:col-span-2"><legend className="text-sm font-medium text-white/80">Preferred Contact</legend><div className="mt-2 flex flex-wrap gap-3">{['Email', 'WhatsApp', 'Call'].map((option) => <label key={option} className="cursor-pointer"><input className="sr-only" type="radio" checked={form.preferred_contact === option} onChange={() => set('preferred_contact', option)} /><span className={`inline-flex rounded-full border px-4 py-2 text-sm ${form.preferred_contact === option ? 'border-violet-400/60 bg-violet-500/20 text-white' : 'border-white/10 bg-black/20 text-white/60'}`}>{option}</span></label>)}</div></fieldset>
           </div>
           {notice && <p className={`mt-5 rounded-xl border p-3 text-sm ${notice.startsWith('Thank') ? 'border-emerald-400/30 bg-emerald-400/10 text-emerald-100' : 'border-red-400/30 bg-red-400/10 text-red-100'}`}>{notice}</p>}
-          <button disabled={submitting} className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-violet-600 to-fuchsia-500 px-6 py-4 font-semibold shadow-[0_0_28px_rgba(139,92,246,.45)] transition hover:scale-[1.01] disabled:opacity-60">{submitting && <Loader2 className="h-4 w-4 animate-spin" />}Send Project Enquiry</button>
+          <button disabled={submitting} className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-violet-600 to-fuchsia-500 px-6 py-4 font-semibold shadow-[0_0_28px_rgba(139,92,246,.45)] transition hover:scale-[1.01] disabled:opacity-60">{submitting && <Loader2 className="h-4 w-4 animate-spin" />}{formCms.submitLabel || 'Send Project Enquiry'}</button>
         </motion.form>
       </div>
     </div>

@@ -10,7 +10,9 @@ const toUser = async (user) => {
   const { data } = await supabase.from('admins').select('id').eq('user_id', user.id).eq('status', 'active').is('deleted_at', null).maybeSingle()
   return { ...user, role: data ? 'admin' : 'customer' }
 }
-const isAdminUser = (user) => user?.app_metadata?.role === 'admin' || user?.user_metadata?.role === 'admin'
+// `toUser` resolves metadata and active `admins` records; use its resolved role
+// everywhere in the browser so route protection matches server authorization.
+const isAdminUser = (user) => user?.role === 'admin' || user?.app_metadata?.role === 'admin' || user?.user_metadata?.role === 'admin'
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
@@ -41,8 +43,9 @@ export function AuthProvider({ children }) {
         throw new Error(error.message || 'Unable to sign in.')
       }
       if (!data.user?.email_confirmed_at) { await signOut(); throw new Error('Please confirm your email.') }
-      if (!isAdminUser(data.user)) { await signOut(); throw new Error('This account is not authorized for admin access.') }
-      setUser(await toUser(data.user))
+      const resolvedUser = await toUser(data.user)
+      if (!isAdminUser(resolvedUser)) { await signOut(); throw new Error('This account is not authorized for admin access.') }
+      setUser(resolvedUser)
       return data.user
     },
     logout: async () => { const { error } = await signOut(); if (error) throw error; setUser(null) },

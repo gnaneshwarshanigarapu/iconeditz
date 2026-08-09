@@ -16,6 +16,7 @@ import { useToast } from '../../components/ui/ToastProvider'
 export default function ReportsPage() {
   const toast = useToast()
   const [timeframe, setTimeframe] = useState('month')
+  const [reportGeneratedAt] = useState(() => new Date())
 
   // Fetch canonical orders from shared useOrders hook
   const { data: allOrders = [], isLoading, refetch } = useOrders()
@@ -25,7 +26,7 @@ export default function ReportsPage() {
 
   // Filter canonical orders by selected timeframe
   const reportMetrics = useMemo(() => {
-    const now = Date.now()
+    const now = reportGeneratedAt.getTime()
     const oneDay = 24 * 60 * 60 * 1000
 
     const timeframeOrders = allOrders.filter((o) => {
@@ -33,7 +34,7 @@ export default function ReportsPage() {
       const createdTime = new Date(o.created_at).getTime()
       const diffDays = (now - createdTime) / oneDay
 
-      if (timeframe === 'today') return new Date(o.created_at).toDateString() === new Date().toDateString()
+      if (timeframe === 'today') return new Date(o.created_at).toDateString() === reportGeneratedAt.toDateString()
       if (timeframe === 'week') return diffDays <= 7
       if (timeframe === 'month') return diffDays <= 30
       if (timeframe === 'year') return diffDays <= 365
@@ -58,7 +59,7 @@ export default function ReportsPage() {
       customersCount: uniqueCustomers.size,
       ordersList: timeframeOrders.slice(0, 20),
     }
-  }, [allOrders, timeframe])
+  }, [allOrders, timeframe, reportGeneratedAt])
 
   const exportCSV = () => {
     const csvContent =
@@ -67,7 +68,7 @@ export default function ReportsPage() {
     const encodedUri = encodeURI(csvContent)
     const link = document.createElement('a')
     link.setAttribute('href', encodedUri)
-    link.setAttribute('download', `reports_${timeframe}_${Date.now()}.csv`)
+    link.setAttribute('download', `reports_${timeframe}.csv`)
     document.body.appendChild(link)
     link.click()
     document.body.removeChild(link)

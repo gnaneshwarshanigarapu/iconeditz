@@ -77,7 +77,7 @@ export default function ProductList() {
       .sort((a, b) => {
         if (sortOrder === 'price_asc') return Number(a.price) - Number(b.price)
         if (sortOrder === 'price_desc') return Number(b.price) - Number(a.price)
-        return new Date(b.created_at || Date.now()) - new Date(a.created_at || Date.now())
+        return new Date(b.created_at || 0) - new Date(a.created_at || 0)
       })
   }, [items, query, categoryFilter, sortOrder])
 

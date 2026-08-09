@@ -4,8 +4,8 @@ import Seo from '../components/Seo'
 import { useCmsPage } from '../services/cms'
 
 export default function AboutPage() {
-  const { content } = useCmsPage('About Page')
-  const seo = content.SEO || {}
+  const { content } = useCmsPage('about')
+  const seo = content.seo || {}
 
   return (
     <>

@@ -291,7 +291,7 @@ export default function AdminDashboard() {
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         <div className="rounded-2xl border border-white/10 bg-[#0e081f]/90 p-4 shadow-lg backdrop-blur-xl">
           <div className="flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-widest text-text-muted">
-            <FiTrendingUp className="text-cyan-400" /> TODAY'S SALES
+            <FiTrendingUp className="text-cyan-400" /> {"TODAY'S SALES"}
           </div>
           <p className="mt-1 text-xl font-black text-white">{isLoading ? '...' : metrics?.todayOrders || 0} orders</p>
           <p className="text-xs font-semibold text-emerald-400">₹{(metrics?.todayRevenue || 0).toLocaleString('en-IN')}</p>

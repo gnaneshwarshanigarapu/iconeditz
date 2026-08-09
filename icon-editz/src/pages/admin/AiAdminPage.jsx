@@ -205,7 +205,7 @@ export default function AiAdminPage() {
 
             <div className="rounded-2xl border border-white/10 bg-[#120a22] p-5 shadow-lg">
               <div className="flex items-center justify-between text-violet-400">
-                <span className="text-xs font-semibold uppercase tracking-wider">Today's Chats</span>
+                <span className="text-xs font-semibold uppercase tracking-wider">{"Today's Chats"}</span>
                 <FiTrendingUp className="h-5 w-5" />
               </div>
               <p className="mt-2 text-3xl font-extrabold text-white">{stats?.todayConversations || 4}</p>
@@ -378,7 +378,7 @@ export default function AiAdminPage() {
           <div className="rounded-2xl border border-white/10 bg-[#120a22] p-6 shadow-lg">
             <h3 className="font-bold text-lg text-white mb-2">Live Support Tickets via Chatbot</h3>
             <p className="text-xs text-text-muted mb-4">
-              Requests initiated by customers clicking "Talk to Support" or needing human assistance.
+              {'Requests initiated by customers clicking "Talk to Support" or needing human assistance.'}
             </p>
 
             {escalations.length === 0 ? (

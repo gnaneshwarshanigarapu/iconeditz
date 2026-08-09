@@ -304,7 +304,7 @@ export default function EnquiriesPage() {
 
               <div className="p-3 rounded-xl bg-white/[0.03] border border-white/5 space-y-1 text-xs text-text-muted">
                 <p><strong className="text-white">To:</strong> {selectedEnquiry.email}</p>
-                <p><strong className="text-white">Original Message:</strong> "{selectedEnquiry.message}"</p>
+                <p><strong className="text-white">Original Message:</strong> {'"'}{selectedEnquiry.message}{'"'}</p>
               </div>
 
               <div>

@@ -709,7 +709,7 @@ export default function CouponsPage() {
               </div>
             ) : filteredCoupons.length === 0 ? (
               <div className="py-12 text-center text-xs text-text-muted">
-                No discount coupons found. Click "Create Offer" above to create your first coupon!
+                {'No discount coupons found. Click "Create Offer" above to create your first coupon!'}
               </div>
             ) : (
               <div className="overflow-x-auto">

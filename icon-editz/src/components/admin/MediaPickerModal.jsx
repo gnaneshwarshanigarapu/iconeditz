@@ -1,7 +1,6 @@
 import React, { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { FiUpload, FiX, FiCheck, FiSearch, FiFileText, FiImage, FiVideo, FiCopy } from 'react-icons/fi'
-import { getSupabaseAdmin } from '../../../server/lib/supabaseAdmin'
 
 export default function MediaPickerModal({ isOpen, onClose, onSelect, allowedTypes = ['image', 'video', 'all'] }) {
   const [activeTab, setActiveTab] = useState('all')

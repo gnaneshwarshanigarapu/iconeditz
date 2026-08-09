@@ -3,9 +3,9 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
-import { GripVertical, Save, Trash2, Plus, Code } from 'lucide-react'
-import { supabase } from '../../utils/supabase'
+import { GripVertical, Save, Trash2, Plus, Code, RotateCcw, ExternalLink } from 'lucide-react'
 import DatabaseSetupNotice from './DatabaseSetupNotice'
+import { deleteSection, getPageContent, savePageContent } from '../../services/cms'
 
 const SECTION_ALIASES = {
   'Story': ['Story', 'About', 'who-i-am'],
@@ -153,6 +153,7 @@ const sectionSchema = z.object({
   videoUrl: z.string().max(5000).optional(),
   thumbnail: z.string().max(5000).optional(),
   status: z.enum(['draft', 'published']),
+  visible: z.boolean(),
   sortOrder: z.coerce.number().int().min(0),
 })
 
@@ -174,6 +175,7 @@ const emptySection = {
   videoUrl: '',
   thumbnail: '',
   status: 'published',
+  visible: true,
   sortOrder: 0,
 }
 
@@ -223,6 +225,7 @@ const buildFormDefaults = (row, sectionName, availableSections, pageName) => {
     videoUrl: merged.videoUrl || merged.showreelUrl || '',
     thumbnail: merged.thumbnail || merged.imageUrl || merged.image || merged.poster || '',
     status: resolvedStatus,
+    visible: row?.is_visible ?? merged.visible ?? true,
     sortOrder: resolvedSortOrder,
   }
 }
@@ -232,18 +235,15 @@ export default function VisualPageCms({ page, sections }) {
   const [rawJsonText, setRawJsonText] = useState('')
   const [jsonError, setJsonError] = useState(null)
   const [showJsonEditor, setShowJsonEditor] = useState(false)
+  const [notice, setNotice] = useState(null)
+  const [draftContent, setDraftContent] = useState({})
+  const [itemsDirty, setItemsDirty] = useState(false)
+  const [jsonDirty, setJsonDirty] = useState(false)
   const queryClient = useQueryClient()
 
   const { data: rows = [], isLoading, error } = useQuery({
     queryKey: ['page-content', page],
-    queryFn: async () => {
-      const { data, error: requestError } = await supabase
-        .from('page_content')
-        .select('id,section,content,updated_at,status,sort_order')
-        .eq('page', page)
-      if (requestError) throw requestError
-      return data || []
-    },
+    queryFn: () => getPageContent(page, { admin: true }),
   })
 
   const selectedSection = useMemo(() => findMatchingSectionRow(rows, active), [rows, active])
@@ -255,12 +255,27 @@ export default function VisualPageCms({ page, sections }) {
   useEffect(() => {
     form.reset(defaults)
     setRawJsonText(JSON.stringify({ ...defaults, ...currentContent }, null, 2))
+    setDraftContent(currentContent)
+    setItemsDirty(false)
+    setJsonDirty(false)
     setJsonError(null)
   }, [defaults, currentContent, form])
 
+  useEffect(() => {
+    const isDirty = () => form.formState.isDirty || itemsDirty || jsonDirty
+    const warn = (event) => { if (isDirty()) { event.preventDefault(); event.returnValue = '' } }
+    const warnLink = (event) => {
+      const link = event.target.closest?.('a[href]')
+      if (link && isDirty() && !window.confirm('You have unsaved changes. Leave without saving?')) event.preventDefault()
+    }
+    window.addEventListener('beforeunload', warn)
+    document.addEventListener('click', warnLink, true)
+    return () => { window.removeEventListener('beforeunload', warn); document.removeEventListener('click', warnLink, true) }
+  }, [form.formState.isDirty, itemsDirty, jsonDirty])
+
   const mutation = useMutation({
     mutationFn: async (values) => {
-      let finalContent = { ...defaults, ...currentContent, ...values }
+      let finalContent = { ...defaults, ...draftContent, ...values }
 
       if (showJsonEditor && rawJsonText) {
         try {
@@ -275,40 +290,31 @@ export default function VisualPageCms({ page, sections }) {
           if (Array.isArray(parsed.items)) {
             finalContent.items = parsed.items
           }
-        } catch {}
+        } catch {
+          // The field-level JSON validator already surfaces this to the admin.
+        }
       }
 
       const targetSectionKey = selectedSection?.section || active
       const targetStatus = values.status || 'published'
       const targetSort = values.sortOrder ?? 0
 
-      const { error: requestError } = await supabase
-        .from('page_content')
-        .upsert(
-          {
-            page,
-            section: targetSectionKey,
-            content: finalContent,
-            status: targetStatus,
-            sort_order: targetSort,
-            updated_at: new Date().toISOString(),
-          },
-          { onConflict: 'page,section' }
-        )
-      if (requestError) throw requestError
+      return savePageContent({ page, section: targetSectionKey, content: finalContent, status: targetStatus, isVisible: values.visible, sortOrder: targetSort })
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['page-content', page] })
       queryClient.invalidateQueries({ queryKey: ['page-content'] })
       queryClient.invalidateQueries({ queryKey: ['cms'] })
+      setItemsDirty(false)
+      setJsonDirty(false)
+      setNotice({ type: 'success', message: 'Saved. The public page will use this content on its next CMS refresh.' })
     },
+    onError: (saveError) => setNotice({ type: 'error', message: saveError.message || 'Unable to save this section.' }),
   })
 
   const remove = useMutation({
     mutationFn: async () => {
-      const targetSectionKey = selectedSection?.section || active
-      const { error: requestError } = await supabase.from('page_content').delete().eq('page', page).eq('section', targetSectionKey)
-      if (requestError) throw requestError
+      return deleteSection(page, selectedSection?.section || active)
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['page-content', page] })
@@ -319,31 +325,37 @@ export default function VisualPageCms({ page, sections }) {
   })
 
   const handleItemUpdate = (itemIndex, field, value) => {
-    if (!Array.isArray(currentContent.items)) return
-    const newItems = [...currentContent.items]
+    if (!Array.isArray(draftContent.items)) return
+    const newItems = [...draftContent.items]
     if (typeof newItems[itemIndex] === 'object' && newItems[itemIndex] !== null) {
       newItems[itemIndex] = { ...newItems[itemIndex], [field]: value }
     } else {
       newItems[itemIndex] = value
     }
-    const updated = { ...currentContent, items: newItems }
+    const updated = { ...draftContent, items: newItems }
+    setDraftContent(updated)
+    setItemsDirty(true)
     setRawJsonText(JSON.stringify(updated, null, 2))
   }
 
   const handleAddItem = () => {
-    const newItems = Array.isArray(currentContent.items) ? [...currentContent.items] : []
+    const newItems = Array.isArray(draftContent.items) ? [...draftContent.items] : []
     const sampleItem = newItems.length > 0 && typeof newItems[0] === 'object'
       ? Object.fromEntries(Object.keys(newItems[0]).map(k => [k, k === 'id' ? `item-${Date.now()}` : '']))
       : { id: `item-${Date.now()}`, title: 'New Item', description: '' }
     newItems.push(sampleItem)
-    const updated = { ...currentContent, items: newItems }
+    const updated = { ...draftContent, items: newItems }
+    setDraftContent(updated)
+    setItemsDirty(true)
     setRawJsonText(JSON.stringify(updated, null, 2))
   }
 
   const handleRemoveItem = (index) => {
-    if (!Array.isArray(currentContent.items)) return
-    const newItems = currentContent.items.filter((_, i) => i !== index)
-    const updated = { ...currentContent, items: newItems }
+    if (!Array.isArray(draftContent.items)) return
+    const newItems = draftContent.items.filter((_, i) => i !== index)
+    const updated = { ...draftContent, items: newItems }
+    setDraftContent(updated)
+    setItemsDirty(true)
     setRawJsonText(JSON.stringify(updated, null, 2))
   }
 
@@ -363,7 +375,7 @@ export default function VisualPageCms({ page, sections }) {
           return (
             <button
               key={section}
-              onClick={() => setActive(section)}
+              onClick={() => { if ((form.formState.isDirty || itemsDirty || jsonDirty) && !window.confirm('You have unsaved changes. Leave this section without saving?')) return; setActive(section) }}
               className={`flex w-full items-center gap-2 rounded-xl px-3 py-3 text-left text-xs font-semibold transition ${
                 active === section
                   ? 'bg-gradient-to-r from-violet-600 to-purple-600 text-white shadow-md'
@@ -408,6 +420,12 @@ export default function VisualPageCms({ page, sections }) {
               <Code className="h-4 w-4" />
               {showJsonEditor ? 'Form View' : 'Advanced JSON'}
             </button>
+            <button type="button" onClick={() => { form.reset(defaults); setDraftContent(currentContent); setItemsDirty(false); setJsonDirty(false); setRawJsonText(JSON.stringify({ ...defaults, ...currentContent }, null, 2)); setNotice(null) }} className="admin-button-secondary" disabled={!form.formState.isDirty && !itemsDirty && !jsonDirty}>
+              <RotateCcw className="h-4 w-4" /> Reset
+            </button>
+            <a href={page === 'Homepage' ? '/' : page === 'About Page' ? '/about' : page === 'Services Page' ? '/services' : page === 'Store Page' ? '/store' : '/hire'} target="_blank" rel="noreferrer" className="admin-button-secondary">
+              <ExternalLink className="h-4 w-4" /> Preview
+            </a>
             <button type="button" onClick={() => remove.mutate()} className="admin-button-secondary text-red-200">
               <Trash2 className="h-4 w-4" />
               Delete
@@ -420,6 +438,8 @@ export default function VisualPageCms({ page, sections }) {
         </div>
 
         <form id="section-form" onSubmit={form.handleSubmit((values) => mutation.mutate(values))} className="space-y-6">
+          {(form.formState.isDirty || itemsDirty || jsonDirty) && <p className="rounded-lg border border-amber-400/20 bg-amber-400/10 px-3 py-2 text-xs text-amber-200">Unsaved changes</p>}
+          {notice && <p className={`rounded-lg border px-3 py-2 text-xs ${notice.type === 'success' ? 'border-purple-400/30 bg-purple-500/10 text-purple-200' : 'border-red-400/30 bg-red-500/10 text-red-200'}`}>{notice.message}</p>}
           {/* Core Content Fields */}
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block space-y-1.5">
@@ -480,6 +500,10 @@ export default function VisualPageCms({ page, sections }) {
                 <option value="draft">Draft (Hidden from public)</option>
               </select>
             </label>
+            <label className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[.02] px-4 py-3 text-xs font-semibold text-white/80">
+              <input type="checkbox" {...form.register('visible')} className="h-4 w-4 accent-violet-500" />
+              Show this section on the public page
+            </label>
 
             <label className="block space-y-1.5">
               <span className="text-xs font-semibold text-white/80">Sort Order</span>
@@ -488,11 +512,11 @@ export default function VisualPageCms({ page, sections }) {
           </div>
 
           {/* Structured Items List Editor (Cards, Services, Packages, FAQ, Testimonials, Badges, Software, etc.) */}
-          {Array.isArray(currentContent.items) && (
+          {Array.isArray(draftContent.items) && (
             <div className="mt-8 rounded-2xl border border-white/10 bg-black/20 p-5 space-y-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <h3 className="text-base font-bold text-white">Section Items ({currentContent.items.length})</h3>
+                  <h3 className="text-base font-bold text-white">Section Items ({draftContent.items.length})</h3>
                   <p className="text-xs text-text-muted">Edit individual cards, list items, features, or options below.</p>
                 </div>
                 <button type="button" onClick={handleAddItem} className="admin-button-secondary text-xs">
@@ -501,7 +525,7 @@ export default function VisualPageCms({ page, sections }) {
               </div>
 
               <div className="space-y-4">
-                {currentContent.items.map((item, idx) => (
+                {draftContent.items.map((item, idx) => (
                   <div key={idx} className="rounded-xl border border-white/10 bg-white/[.02] p-4 relative space-y-3">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold text-purple-300 uppercase">Item #{idx + 1}: {item.title || item.name || item.question || item.skill || ''}</span>
@@ -562,6 +586,7 @@ export default function VisualPageCms({ page, sections }) {
                 value={rawJsonText}
                 onChange={(e) => {
                   setRawJsonText(e.target.value)
+                  setJsonDirty(true)
                   try {
                     JSON.parse(e.target.value)
                     setJsonError(null)

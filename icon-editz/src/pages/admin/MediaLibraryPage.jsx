@@ -10,6 +10,7 @@ import {
   FiImage,
   FiVideo,
   FiFileText,
+  FiFolder,
   FiExternalLink,
   FiCheckSquare,
   FiSquare,

@@ -1,17 +1,19 @@
 import React, { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { FiArrowRight, FiPlay, FiX } from 'react-icons/fi'
+import { FiPlay, FiX } from 'react-icons/fi'
 import { Link } from 'react-router-dom'
 import { useSiteContent } from '../hooks/useSiteContent'
 
-export default function Hero() {
-  const { content } = useSiteContent()
+export default function Hero({ content: suppliedContent }) {
+  const { content: loadedContent } = useSiteContent()
+  const content = suppliedContent || loadedContent
   const hero = content?.hero || {}
   const showreel = content?.showreel || {}
   const [showreelModalOpen, setShowreelModalOpen] = useState(false)
 
   const badges = hero.badges || ['After Effects', 'Premiere Pro', 'Cinema 4D', 'DaVinci Resolve']
 
+  if (hero.visible === false) return null
   return (
     <section id="hero" className="relative min-h-[90vh] pt-32 sm:pt-40 pb-20 overflow-hidden bg-[#050308]">
       {/* Dynamic Ambient Glow Backdrops */}
@@ -59,7 +61,7 @@ export default function Hero() {
             {/* Buttons Row */}
             <div className="flex flex-wrap items-center gap-4 pt-2">
               <Link
-                to="/projects"
+                to={hero.primaryUrl || hero.primaryHref || hero.primaryCtaLink || '/projects'}
                 className="inline-flex items-center gap-2.5 rounded-full bg-gradient-to-r from-violet-600 to-fuchsia-500 px-7 py-3.5 text-sm font-bold text-white shadow-lg shadow-purple-900/50 hover:scale-105 active:scale-95 transition-all"
               >
                 <span>{hero.primaryCtaText || hero.primaryLabel || 'Explore Projects'}</span>
@@ -69,7 +71,7 @@ export default function Hero() {
               </Link>
 
               <Link
-                to="/hire"
+                to={hero.secondaryUrl || hero.secondaryHref || hero.secondaryCtaLink || '/hire'}
                 className="inline-flex items-center gap-2 rounded-full border border-purple-500/30 bg-purple-500/10 px-7 py-3.5 text-sm font-semibold text-white hover:bg-purple-500/20 hover:border-purple-400/50 transition-all"
               >
                 <span>{hero.secondaryCtaText || hero.secondaryLabel || 'Hire Me'}</span>
@@ -109,7 +111,7 @@ export default function Hero() {
                   src="/assets/logos/icon-editz.jpg"
                   alt="ICON EDITZ ALL ROUNDER"
                   decoding="async"
-                  fetchpriority="high"
+                  fetchPriority="high"
                   className="h-52 sm:h-60 w-auto object-contain rounded-xl"
                 />
 

@@ -10,11 +10,11 @@ const hasContent = (value) => {
 }
 
 export default function About() {
-  const { content } = useCmsPage('About Page')
-  const hero = content.Hero || {}
-  const story = content.Story || content.About || {}
-  const stats = hasContent(content.Stats?.items)
-    ? content.Stats.items
+  const { content } = useCmsPage('about')
+  const hero = content.hero || {}
+  const story = content.story || content.about || {}
+  const stats = hasContent(content.stats?.items)
+    ? content.stats.items
     : [
         { label: 'Asset Packs', value: '50+' },
         { label: 'Projects Completed', value: '120+' },
@@ -22,8 +22,8 @@ export default function About() {
         { label: 'Creative Excellence', value: '100%' },
       ]
 
-  const skills = hasContent(content.Skills?.items)
-    ? content.Skills.items
+  const skills = hasContent(content.skills?.items)
+    ? content.skills.items
     : [
         { skill: 'Video Editing & Pacing', level: 98 },
         { skill: 'After Effects Motion Graphics', level: 95 },

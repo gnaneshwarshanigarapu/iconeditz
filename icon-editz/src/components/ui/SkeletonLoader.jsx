@@ -18,7 +18,7 @@ export function TableRowSkeleton({ columns = 5 }) {
     <tr className="animate-pulse border-b border-white/5">
       {Array.from({ length: columns }).map((_, i) => (
         <td key={i} className="py-4 px-4">
-          <div className="h-4 rounded bg-white/10" style={{ width: `${Math.floor(Math.random() * 40) + 50}%` }} />
+          <div className="h-4 rounded bg-white/10" style={{ width: `${50 + ((i * 13) % 40)}%` }} />
         </td>
       ))}
     </tr>
@@ -37,7 +37,7 @@ export function ChartSkeleton() {
           <div
             key={i}
             className="w-full rounded-t bg-white/10"
-            style={{ height: `${Math.floor(Math.random() * 60) + 30}%` }}
+            style={{ height: `${30 + ((i * 17) % 60)}%` }}
           />
         ))}
       </div>

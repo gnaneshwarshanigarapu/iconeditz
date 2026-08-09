@@ -32,46 +32,29 @@ export default function PremiumHomepage() {
   const visibleTestimonials = (content.testimonials.items || []).filter((item) => item.visible)
   const visibleFaq = (content.faq.items || []).filter((item) => item.visible)
 
+  const homeSections = [
+    { id: 'hero', content: content.hero, node: <Hero content={content} /> },
+    { id: 'showreel', content: content.showreel, node: <ShowreelSection showreel={content.showreel} /> },
+    { id: 'services', content: content.services, node: <FeaturedServicesSection servicesPage={servicesPage} featuredServices={featuredServices} /> },
+    { id: 'projects', content: content.projects, node: <FeaturedProjectsSection visibleProjects={visibleProjects} /> },
+    { id: 'instagram', content: content.instagram, node: <InstagramFollowSection content={content.instagram} site={content.site} hero={content.hero} /> },
+    { id: 'tools', content: content.tools, node: <ToolsSection visibleTools={visibleTools} /> },
+    { id: 'testimonials', content: content.testimonials, node: <TestimonialsSection visibleTestimonials={visibleTestimonials} /> },
+    { id: 'faq', content: content.faq, node: <FaqSection visibleFaq={visibleFaq} /> },
+    { id: 'cta', content: content.cta, node: <CmsCta content={content.cta} /> },
+  ].filter((section) => section.content?.visible !== false)
+    .sort((a, b) => (a.content?._meta?.sortOrder ?? 0) - (b.content?._meta?.sortOrder ?? 0))
+
   return (
     <div className="relative bg-transparent">
       {/* Dynamic Background Mesh */}
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_left,_rgba(157,92,255,0.28),transparent_30%),radial-gradient(circle_at_bottom_right,_rgba(179,136,255,0.2),transparent_35%)]" />
 
-      {/* CANONICAL EDITABLE HERO SECTION */}
-      <Hero />
-
-      {/* LAZY LOADED BELOW-THE-FOLD SECTIONS WITH SUSPENSE */}
-      <Suspense fallback={<SectionSkeleton />}>
-        <ShowreelSection showreel={content.showreel} />
-      </Suspense>
-
-      <Suspense fallback={<SectionSkeleton />}>
-        <FeaturedServicesSection servicesPage={servicesPage} featuredServices={featuredServices} />
-      </Suspense>
-
-      <Suspense fallback={<SectionSkeleton />}>
-        <FeaturedProjectsSection visibleProjects={visibleProjects} />
-      </Suspense>
-
-      <Suspense fallback={<SectionSkeleton />}>
-        <InstagramFollowSection />
-      </Suspense>
-
-      <Suspense fallback={<SectionSkeleton />}>
-        <ToolsSection visibleTools={visibleTools} />
-      </Suspense>
-
-      <Suspense fallback={<SectionSkeleton />}>
-        <TestimonialsSection visibleTestimonials={visibleTestimonials} />
-      </Suspense>
-
-      <Suspense fallback={<SectionSkeleton />}>
-        <FaqSection visibleFaq={visibleFaq} />
-      </Suspense>
-
-      <Suspense fallback={<SectionSkeleton />}>
-        <CmsCta />
-      </Suspense>
+      {homeSections.map((section) => (
+        <Suspense key={section.id} fallback={<SectionSkeleton />}>
+          {section.node}
+        </Suspense>
+      ))}
     </div>
   )
 }

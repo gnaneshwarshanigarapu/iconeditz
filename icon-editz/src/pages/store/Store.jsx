@@ -12,8 +12,8 @@ const initialFilters = { query: '', category: 'All Assets', price: 'All', sort: 
 
 export default function Store() {
   const { data: products = [], isLoading: loading, error } = useProductsQuery()
-  const { content } = useCmsPage('Store Page')
-  const hero = content.Hero || {}
+  const { content } = useCmsPage('store')
+  const hero = content.hero || {}
   const [filters, setFilters] = useState(initialFilters)
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [draft, setDraft] = useState(initialFilters)
