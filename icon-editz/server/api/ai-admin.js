@@ -29,6 +29,35 @@ async function handleAiAdmin(req, res) {
         return res.json({ success: true, data: data || [] })
       }
 
+      if (action === 'caption_stats') {
+        const [
+          { count: totalGenerations },
+          { count: completedGenerations },
+          { count: failedGenerations },
+          { data: paidOrders },
+        ] = await Promise.all([
+          supabaseAdmin.from('caption_generations').select('*', { count: 'exact', head: true }),
+          supabaseAdmin.from('caption_generations').select('*', { count: 'exact', head: true }).eq('status', 'completed'),
+          supabaseAdmin.from('caption_generations').select('*', { count: 'exact', head: true }).eq('status', 'failed'),
+          supabaseAdmin.from('caption_orders').select('amount, credits, status').eq('status', 'paid'),
+        ])
+
+        const totalRevenue = (paidOrders || []).reduce((sum, o) => sum + Number(o.amount || 0), 0)
+        const totalCreditsSold = (paidOrders || []).reduce((sum, o) => sum + Number(o.credits || 0), 0)
+
+        return res.json({
+          success: true,
+          captionStats: {
+            totalGenerations: totalGenerations || 0,
+            completedGenerations: completedGenerations || 0,
+            failedGenerations: failedGenerations || 0,
+            paidOrdersCount: paidOrders?.length || 0,
+            totalRevenue,
+            totalCreditsSold,
+          },
+        })
+      }
+
       // Default: Dashboard Statistics & Escalation Tickets
       const [
         { count: totalLogs },

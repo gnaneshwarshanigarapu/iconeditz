@@ -9,6 +9,7 @@ const navItems = [
   { label: 'About', to: '/about' },
   { label: 'Services', to: '/services' },
   { label: 'Store', to: '/store' },
+  { label: 'AI Captions', to: '/tools/tanglish-caption' },
   { label: 'Our Works', to: '/projects' },
   { label: 'Hire From Us', to: '/hire' },
 ]
