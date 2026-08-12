@@ -18,7 +18,8 @@ async function listCustomers(req, res) {
     const email = (o.customer_email || o.user_email || o.email || '').trim().toLowerCase()
     if (!email) return
 
-    const isPaid = (o.payment_status || o.status || '').toUpperCase() === 'PAID' || (o.payment_status || o.status || '').toUpperCase() === 'SUCCESS' || (o.payment_status || o.status || '').toUpperCase() === 'CAPTURED'
+    const statusUpper = (o.payment_status || o.status || '').toUpperCase()
+    const isPaid = ['PAID', 'SUCCESS', 'CAPTURED', 'COMPLETED'].includes(statusUpper)
 
     if (!customerMap.has(email)) {
       customerMap.set(email, {

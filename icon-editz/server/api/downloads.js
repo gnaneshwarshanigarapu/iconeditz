@@ -38,7 +38,7 @@ async function getDownload(req, res) {
   }
 
   // Authorization check: if authenticated user, ensure they own the order or are admin
-  if (user && user.role !== 'admin' && order.user_id && order.user_id !== user.sub) {
+  if (user && !user.isAdmin && order.user_id && order.user_id !== user.sub) {
     console.error(`[File Delivery] Download denied for user ${user.email} on order ${orderId}`)
     throw Object.assign(new Error('You are not authorized to access this download.'), { status: 403 })
   }

@@ -21,7 +21,7 @@ export default function ReportsPage() {
   // Fetch canonical orders from shared useOrders hook
   const { data: allOrders = [], isLoading, refetch } = useOrders()
 
-  const paidStatuses = new Set(['paid', 'success', 'captured'])
+  const paidStatuses = new Set(['paid', 'success', 'captured', 'completed'])
   const isPaidOrder = (o) => paidStatuses.has((o.payment_status || o.status || '').toLowerCase())
 
   // Filter canonical orders by selected timeframe

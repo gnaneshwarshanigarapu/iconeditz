@@ -427,10 +427,10 @@ export default function TanglishCaptionDashboard() {
               <FiChevronRight className="text-[10px]" />
               <span>AI TOOLS</span>
               <FiChevronRight className="text-[10px]" />
-              <span className="text-primary font-bold">ICON CAPTION EDITOR</span>
+              <span className="text-primary font-bold">KALAKAR CAPTION EDITOR</span>
             </div>
             <h1 className="mt-2 text-2xl sm:text-3xl font-black text-white tracking-tight flex items-center gap-2.5">
-              <FiZap className="text-primary animate-pulse" /> Icon Caption Editor
+              <FiZap className="text-primary animate-pulse" /> Kalakar Caption Editor
             </h1>
             <p className="mt-1 text-xs text-text-muted">
               Create powerful Telugu + English Tanglish captions for your videos.

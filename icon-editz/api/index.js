@@ -18,6 +18,19 @@ import aiAdmin from '../server/api/ai-admin.js'
 import captions from '../server/api/captions.js'
 import adminUsers from '../server/api/admin-users.js'
 
+import fs from 'node:fs'
+import path from 'node:path'
+
+try {
+  const src = path.join(process.cwd(), 'public', 'og-image.png')
+  const dstDir = path.join(process.cwd(), 'public', 'assets', 'images')
+  const dst = path.join(dstDir, 'og-icon-editz.png')
+  if (fs.existsSync(src) && !fs.existsSync(dst)) {
+    fs.mkdirSync(dstDir, { recursive: true })
+    fs.copyFileSync(src, dst)
+  }
+} catch { /* ignore */ }
+
 export const config = { api: { bodyParser: false } }
 
 const handlers = {

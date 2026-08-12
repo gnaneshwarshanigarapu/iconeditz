@@ -140,7 +140,7 @@ async function generateCaptionHandler(req, res) {
   let aiResult = null
   try {
     // 3. Call AI Service (Unified Provider Abstraction)
-    aiResult = await generateCaptionService({
+    aiResult = await generateCaption({
       platform: body.platform,
       style: body.style,
       spokenLanguage: body.spoken_language,

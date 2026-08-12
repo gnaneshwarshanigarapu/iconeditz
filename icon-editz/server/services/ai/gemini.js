@@ -103,7 +103,9 @@ Return ONLY valid JSON matching this schema:
   "hashtags": ["#tag1", "#tag2", "#tag3", "#tag4", "#tag5"]
 }`
 
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`
+  const modelsToTry = ['gemini-2.0-flash', 'gemini-1.5-flash', 'gemini-1.5-pro']
+  let response = null
+  let lastErrorText = ''
 
   const payload = {
     contents: [
@@ -120,17 +122,36 @@ Return ONLY valid JSON matching this schema:
     }
   }
 
-  const response = await fetch(endpoint, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload)
-  })
+  for (const modelName of modelsToTry) {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`
+    try {
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      })
 
-  if (!response.ok) {
-    const errText = await response.text().catch(() => '')
-    console.error('[Gemini API Error]', response.status, errText)
+      if (res.ok) {
+        response = res
+        break
+      }
+
+      lastErrorText = await res.text().catch(() => '')
+      console.warn(`[Gemini API Warning] Model ${modelName} returned status ${res.status}:`, lastErrorText)
+
+      if (res.status === 429) {
+        throw Object.assign(new Error('AI generation service rate limit reached. Please try again shortly.'), { status: 429, step: 'rate_limit' })
+      }
+    } catch (err) {
+      if (err.status === 429) throw err
+      console.warn(`[Gemini API Warning] Model ${modelName} fetch failed:`, err.message)
+    }
+  }
+
+  if (!response || !response.ok) {
+    console.error('[Gemini API Fatal Error]', lastErrorText)
     throw Object.assign(
-      new Error(`Gemini AI service error (${response.status})`),
+      new Error('AI caption generation service is temporarily unavailable. Please try again shortly.'),
       { status: 502, step: 'ai_generation' }
     )
   }

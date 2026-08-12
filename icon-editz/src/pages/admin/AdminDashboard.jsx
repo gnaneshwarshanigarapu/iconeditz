@@ -93,7 +93,7 @@ export default function AdminDashboard() {
       const { count: customerCount } = await supabase.from('customers').select('id', { count: 'exact', head: true })
       const { data: attempts = [] } = await supabase.from('payment_attempts').select('*')
 
-      const paidStatuses = new Set(['paid', 'success', 'captured'])
+      const paidStatuses = new Set(['paid', 'success', 'captured', 'completed'])
       const paidOrders = orders.filter((o) => paidStatuses.has((o.payment_status || o.status || '').toLowerCase()))
       const pendingOrders = orders.filter((o) => (o.payment_status || o.status || '').toLowerCase() === 'pending')
       const failedOrders = orders.filter((o) => (o.payment_status || o.status || '').toLowerCase() === 'failed')

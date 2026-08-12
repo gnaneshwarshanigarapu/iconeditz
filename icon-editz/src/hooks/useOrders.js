@@ -8,14 +8,13 @@ export const useOrders = () =>
     queryFn: async () => {
       try {
         const res = await api.get('/api/orders')
-        if (res?.orders || res?.data) {
-          return res.orders || res.data
-        }
+        if (Array.isArray(res?.orders)) return res.orders
+        if (Array.isArray(res?.data)) return res.data
       } catch (err) {
         console.warn('[useOrders] Backend API fallback to Supabase client:', err.message)
       }
 
-      // Fallback query from Supabase with SQL joins
+      // Fallback query directly from Supabase client
       const { data, error } = await supabase
         .from('orders')
         .select('*, order_items(*, products(*)), products(*)')
@@ -24,6 +23,6 @@ export const useOrders = () =>
       if (error) throw error
       return data || []
     },
-    staleTime: 5 * 60 * 1000,
+    staleTime: 60 * 1000,
     refetchOnWindowFocus: false,
   })

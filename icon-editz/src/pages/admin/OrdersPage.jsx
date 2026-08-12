@@ -20,9 +20,9 @@ export default function OrdersPage() {
   const [selectedOrder, setSelectedOrder] = useState(null)
 
   // Fetch canonical orders from useOrders hook
-  const { data: orders = [], isLoading, refetch } = useOrders()
+  const { data: orders = [], isLoading, isError, error, refetch } = useOrders()
 
-  const paidStatuses = new Set(['paid', 'success', 'captured'])
+  const paidStatuses = new Set(['paid', 'success', 'captured', 'completed'])
   const isPaid = (o) => paidStatuses.has((o.payment_status || o.status || '').toLowerCase())
 
   const filteredOrders = orders.filter((order) => {
@@ -138,6 +138,17 @@ export default function OrdersPage() {
             {Array.from({ length: 5 }).map((_, i) => (
               <div key={i} className="h-14 w-full animate-pulse rounded-xl bg-white/5" />
             ))}
+          </div>
+        ) : isError ? (
+          <div className="py-12 text-center text-xs text-rose-400">
+            <p className="font-bold text-sm">Unable to load orders from database.</p>
+            <p className="text-text-muted mt-1">{error?.message || 'Failed to communicate with canonical order ledger.'}</p>
+            <button
+              onClick={() => refetch()}
+              className="mt-4 inline-flex items-center gap-1.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-2 text-xs font-bold text-rose-300 hover:bg-rose-500/20 transition-all active:scale-95"
+            >
+              <FiRefreshCw /> Retry Loading Orders
+            </button>
           </div>
         ) : filteredOrders.length === 0 ? (
           <div className="py-12 text-center text-xs text-text-muted">No matching orders found in database.</div>

@@ -71,7 +71,7 @@ async function listOrders(req, res) {
     .select('*, order_items(*, products(*)), products(*)')
     .order('created_at', { ascending: false })
 
-  if (user.role !== 'admin') {
+  if (!user.isAdmin) {
     query = query.eq('user_id', user.sub)
   }
 
