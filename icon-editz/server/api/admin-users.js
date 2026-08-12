@@ -6,12 +6,16 @@ import { withApi } from '../lib/handler.js'
  * Audit log helper
  */
 async function logAdminAction(actorId, action, targetUserId, metadata = {}) {
-  await supabaseAdmin.from('admin_audit_logs').insert({
-    actor_user_id: actorId,
-    action,
-    target_user_id: targetUserId,
-    metadata,
-  }).catch((e) => console.error('[Audit Log Error]', e.message))
+  try {
+    await supabaseAdmin.from('admin_audit_logs').insert({
+      actor_user_id: actorId,
+      action,
+      target_user_id: targetUserId,
+      metadata,
+    })
+  } catch (e) {
+    console.error('[Audit Log Error]', e.message)
+  }
 }
 
 /**
@@ -22,13 +26,42 @@ async function handleGet(req, res) {
   const action = req.query.action
   if (action === 'profile') {
     const user = await authenticate(req)
+    
+    // Look up role in public.admins
+    const { data: adminRecord } = await supabaseAdmin
+      .from('admins')
+      .select('role, status')
+      .eq('user_id', user.sub)
+      .is('deleted_at', null)
+      .maybeSingle()
+
+    let role = adminRecord?.role || user.role
+
+    // If no record exists yet, check if there are any active super_admins in DB
+    if (!adminRecord && user.isAdmin) {
+      const { count: superCount } = await supabaseAdmin
+        .from('admins')
+        .select('*', { count: 'exact', head: true })
+        .eq('role', 'super_admin')
+        .eq('status', 'active')
+
+      role = (superCount || 0) === 0 ? 'super_admin' : 'admin'
+      await supabaseAdmin.from('admins').upsert({
+        user_id: user.sub,
+        role,
+        status: 'active',
+      })
+    }
+
+    const isSuperAdmin = role === 'super_admin'
+
     return res.json({
       success: true,
       data: {
         email: user.email,
-        role: user.role,
-        status: user.status,
-        isSuperAdmin: user.isSuperAdmin,
+        role: isSuperAdmin ? 'super_admin' : 'admin',
+        status: adminRecord?.status || 'active',
+        isSuperAdmin,
       },
     })
   }

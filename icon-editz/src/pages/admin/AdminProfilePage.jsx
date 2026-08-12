@@ -1,24 +1,51 @@
 import React, { useEffect, useState } from 'react'
 import {
-  FiUser,
-  FiLock,
   FiShield,
   FiCheckCircle,
-  FiAlertTriangle,
-  FiKey,
+  FiLock,
   FiLogOut,
   FiMail,
+  FiEye,
+  FiEyeOff,
 } from 'react-icons/fi'
 import { useAuth } from '../../hooks/useAuth'
-import { getSession } from '../../utils/supabase'
+import { supabase, getSession } from '../../utils/supabase'
+
+function PasswordInput({ label, value, onChange, placeholder = '••••••••', required = true, minLength = 8 }) {
+  const [showPassword, setShowPassword] = useState(false)
+
+  return (
+    <div>
+      {label && <label className="block text-text-muted mb-1 font-semibold">{label}</label>}
+      <div className="relative">
+        <input
+          type={showPassword ? 'text' : 'password'}
+          required={required}
+          minLength={minLength}
+          placeholder={placeholder}
+          value={value}
+          onChange={onChange}
+          className="w-full rounded-xl border border-white/10 bg-white/5 px-3.5 py-2.5 pr-10 text-white outline-none focus:border-primary/50"
+        />
+        <button
+          type="button"
+          onClick={() => setShowPassword(!showPassword)}
+          className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-white transition p-1"
+          title={showPassword ? 'Hide password' : 'Show password'}
+        >
+          {showPassword ? <FiEyeOff size={16} /> : <FiEye size={16} />}
+        </button>
+      </div>
+    </div>
+  )
+}
 
 export default function AdminProfilePage() {
-  const { user, logout, isAdmin } = useAuth()
+  const { user, logout } = useAuth()
   const [profile, setProfile] = useState(null)
   const [loading, setLoading] = useState(true)
 
   // Change Password Form State
-  const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [passwordNotice, setPasswordNotice] = useState('')
@@ -50,43 +77,54 @@ export default function AdminProfilePage() {
     setPasswordNotice('')
     setPasswordError('')
 
-    if (newPassword !== confirmPassword) {
-      setPasswordError('New password and confirm password do not match.')
+    if (!newPassword) {
+      setPasswordError('Please enter a new password.')
       return
     }
 
-    if (newPassword.length < 6) {
-      setPasswordError('Password must be at least 6 characters long.')
+    if (newPassword.length < 8) {
+      setPasswordError('Password must be at least 8 characters long.')
+      return
+    }
+
+    if (newPassword !== confirmPassword) {
+      setPasswordError('Passwords do not match.')
       return
     }
 
     setIsSubmittingPassword(true)
     try {
+      // Browser-side Supabase Auth client for authenticated self-service password update
+      const { error } = await supabase.auth.updateUser({
+        password: newPassword,
+      })
+
+      if (error) {
+        throw error
+      }
+
+      // Record audit log via backend API
       const token = (await getSession())?.data?.session?.access_token
-      const res = await fetch('/api/admin-users?action=change-password', {
+      await fetch('/api/admin-users?action=change-password', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({ new_password: newPassword }),
-      })
+      }).catch(() => {})
 
-      const json = await res.json()
-      if (!res.ok || !json.success) {
-        throw new Error(json.message || 'Failed to update password.')
-      }
-
-      setPasswordNotice('✅ Your password has been changed successfully.')
-      setCurrentPassword('')
+      setPasswordNotice('Password updated successfully.')
       setNewPassword('')
       setConfirmPassword('')
     } catch (err) {
-      setPasswordError(`🔴 ${err.message}`)
+      setPasswordError(err.message || 'Unable to update your password. Please try again.')
     } finally {
       setIsSubmittingPassword(false)
     }
   }
+
+  const isSuperAdmin = profile?.isSuperAdmin || profile?.role === 'super_admin'
 
   return (
     <div className="flex flex-col gap-6 max-w-4xl mx-auto">
@@ -98,10 +136,16 @@ export default function AdminProfilePage() {
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <span className="rounded-full bg-primary/20 px-3 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary border border-primary/30">
-                {profile?.role === 'super_admin' ? 'SUPER ADMIN' : 'ADMINISTRATOR'}
+              <span
+                className={`rounded-full px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-wider ${
+                  isSuperAdmin
+                    ? 'bg-gradient-purple text-white shadow-glow-purple'
+                    : 'bg-primary/20 text-primary border border-primary/30'
+                }`}
+              >
+                {isSuperAdmin ? 'SUPER ADMIN' : 'ADMIN'}
               </span>
-              <span className="text-xs text-text-muted">Active Session</span>
+              <span className="text-xs text-text-muted">Authenticated Session</span>
             </div>
             <h2 className="mt-1 text-xl font-bold text-white sm:text-2xl">{user?.email || 'admin@iconeditz.com'}</h2>
           </div>
@@ -131,10 +175,18 @@ export default function AdminProfilePage() {
             </div>
 
             <div className="p-3.5 rounded-xl border border-white/10 bg-white/5 space-y-1">
-              <p className="text-[10px] text-text-muted font-bold uppercase">Administrator Role</p>
-              <p className="text-white text-xs font-bold flex items-center gap-1.5">
-                <FiShield className="text-primary" /> {profile?.role === 'super_admin' ? 'Super Administrator' : 'Administrator'}
-              </p>
+              <p className="text-[10px] text-text-muted font-bold uppercase">ADMIN ROLE</p>
+              <div className="flex items-center gap-2 mt-1">
+                <span
+                  className={`px-3 py-1 rounded-lg text-xs font-extrabold uppercase tracking-wider ${
+                    isSuperAdmin
+                      ? 'bg-gradient-purple text-white shadow-glow-purple'
+                      : 'bg-primary/20 text-primary border border-primary/30'
+                  }`}
+                >
+                  {isSuperAdmin ? 'SUPER ADMIN' : 'ADMIN'}
+                </span>
+              </div>
             </div>
 
             <div className="p-3.5 rounded-xl border border-white/10 bg-white/5 space-y-1">
@@ -145,7 +197,7 @@ export default function AdminProfilePage() {
             </div>
 
             <div className="p-3.5 rounded-xl border border-white/10 bg-white/5 space-y-1">
-              <p className="text-[10px] text-text-muted font-bold uppercase">Tanglish Caption Privileges</p>
+              <p className="text-[10px] text-text-muted font-bold uppercase">Tanglish Caption Access</p>
               <p className="text-primary font-bold">Unlimited Free Generation (₹0)</p>
             </div>
           </div>
@@ -154,7 +206,7 @@ export default function AdminProfilePage() {
         {/* Change Password Card */}
         <div className="rounded-2xl border border-white/10 bg-[#120c24]/80 p-6 shadow-xl space-y-4 text-xs">
           <h3 className="text-sm font-bold text-white flex items-center gap-2 border-b border-white/10 pb-3">
-            <FiKey className="text-primary" /> Change Admin Password
+            <FiLock className="text-primary" /> Change Admin Password
           </h3>
 
           {passwordError && (
@@ -170,31 +222,21 @@ export default function AdminProfilePage() {
           )}
 
           <form onSubmit={handleChangePassword} className="space-y-4">
-            <div>
-              <label className="block text-text-muted mb-1 font-semibold">New Password</label>
-              <input
-                type="password"
-                required
-                minLength={6}
-                placeholder="••••••••"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                className="w-full rounded-xl border border-white/10 bg-white/5 px-3.5 py-2.5 text-white outline-none focus:border-primary/50"
-              />
-            </div>
+            <PasswordInput
+              label="New Password"
+              placeholder="••••••••"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              minLength={8}
+            />
 
-            <div>
-              <label className="block text-text-muted mb-1 font-semibold">Confirm New Password</label>
-              <input
-                type="password"
-                required
-                minLength={6}
-                placeholder="••••••••"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                className="w-full rounded-xl border border-white/10 bg-white/5 px-3.5 py-2.5 text-white outline-none focus:border-primary/50"
-              />
-            </div>
+            <PasswordInput
+              label="Confirm New Password"
+              placeholder="••••••••"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              minLength={8}
+            />
 
             <div className="pt-2">
               <button
