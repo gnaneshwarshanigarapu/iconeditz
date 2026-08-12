@@ -5,7 +5,8 @@ import { Link, useNavigate } from 'react-router-dom'
 import { 
   FiUploadCloud, FiCheck, FiCopy, FiRefreshCw, FiEdit3, 
   FiFilm, FiSliders, FiZap, FiTrash2, FiAlertCircle, FiClock,
-  FiCheckCircle, FiInfo, FiChevronRight, FiSave, FiDownload
+  FiCheckCircle, FiInfo, FiChevronRight, FiSave, FiDownload,
+  FiPlay, FiPause, FiArrowRight
 } from 'react-icons/fi'
 import { useAuth } from '../../hooks/useAuth'
 import CaptionPricingModal from '../../components/tools/CaptionPricingModal'
@@ -16,6 +17,16 @@ import CaptionPresetsGrid, { CAPTION_PRESETS } from '../../components/tools/capt
 import CaptionVideoPreview from '../../components/tools/caption/CaptionVideoPreview'
 import CaptionStylePanel from '../../components/tools/caption/CaptionStylePanel'
 import CaptionTimeline from '../../components/tools/caption/CaptionTimeline'
+
+// State Machine Constants
+const EDITOR_STATES = {
+  UPLOAD: 'upload',
+  READY_TO_GENERATE: 'ready_to_generate',
+  GENERATING: 'generating',
+  GENERATED: 'generated',
+  EDITING: 'editing',
+  ERROR: 'error',
+}
 
 const PLATFORMS = [
   { id: 'Instagram Reels', name: 'Instagram Reels', icon: '📸' },
@@ -37,18 +48,26 @@ const CAPTION_STYLES = [
 ]
 
 const STAGES = [
+  'Uploading video...',
   'Analyzing video...',
   'Understanding scenes...',
-  'Writing Tanglish caption...',
-  'Polishing hook...',
-  'Finalizing caption...',
+  'Reading available speech...',
+  'Understanding the content...',
+  'Creating Tanglish hook...',
+  'Writing caption...',
+  'Creating CTA...',
+  'Selecting hashtags...',
+  'Finalizing your caption...',
 ]
 
 export default function TanglishCaptionDashboard() {
   const { user, isAdmin } = useAuth()
   const navigate = useNavigate()
 
-  // State
+  // Primary State Machine State
+  const [editorState, setEditorState] = useState(EDITOR_STATES.UPLOAD)
+
+  // Usage & Credits
   const [usage, setUsage] = useState({ available_credits: 3, free_credits: 3, paid_credits: 0, total_used: 0 })
   const isUserAdmin = Boolean(isAdmin || usage?.is_admin || usage?.unlimited)
   const [loadingUsage, setLoadingUsage] = useState(true)
@@ -57,7 +76,7 @@ export default function TanglishCaptionDashboard() {
   // Media state
   const [selectedFile, setSelectedFile] = useState(null)
   const [videoPreviewUrl, setVideoPreviewUrl] = useState(null)
-  const [videoMetadata, setVideoMetadata] = useState({ duration: 28, size: 0, name: '' })
+  const [videoMetadata, setVideoMetadata] = useState({ duration: 0, size: 0, name: '' })
   const [validationError, setValidationError] = useState('')
 
   // Settings & Style state
@@ -69,23 +88,27 @@ export default function TanglishCaptionDashboard() {
   const [activePresetId, setActivePresetId] = useState('icon_bold')
   const [styleConfig, setStyleConfig] = useState(CAPTION_PRESETS[0].config)
 
-  // Generation & Segments state
-  const [isGenerating, setIsGenerating] = useState(false)
+  // Generation & Results state
   const [currentStage, setCurrentStage] = useState(0)
   const [generationResult, setGenerationResult] = useState(null)
-  const [captionText, setCaptionText] = useState('Ee video chusaka normal content anni boring anipisthayi 🔥')
-  
-  const [segments, setSegments] = useState([
-    { id: 'seg_1', startTime: '00:00.00', endTime: '00:03.00', text: 'Ee video chusaka' },
-    { id: 'seg_2', startTime: '00:03.00', endTime: '00:06.50', text: 'normal content anni' },
-    { id: 'seg_3', startTime: '00:06.50', endTime: '00:09.50', text: 'boring anipisthayi 🔥' },
-  ])
-  const [activeSegmentId, setActiveSegmentId] = useState('seg_1')
-  
-  // Video player controls
+  const [captionText, setCaptionText] = useState('')
+  const [editedCaptions, setEditedCaptions] = useState({
+    main_caption: '',
+    short_caption: '',
+    hook: '',
+    cta: '',
+    hashtags: [],
+  })
+
+  // Segments state
+  const [segments, setSegments] = useState([])
+  const [activeSegmentId, setActiveSegmentId] = useState(null)
+
+  // Video Player Controls
   const [currentTime, setCurrentTime] = useState(0)
   const [isPlaying, setIsPlaying] = useState(false)
 
+  // Feedback & Dialogs
   const [toastMessage, setToastMessage] = useState('')
   const [genError, setGenError] = useState('')
   const [isRegenConfirmOpen, setIsRegenConfirmOpen] = useState(false)
@@ -164,6 +187,7 @@ export default function TanglishCaptionDashboard() {
         size: (file.size / (1024 * 1024)).toFixed(1),
         duration: durationSeconds,
       })
+      setEditorState(EDITOR_STATES.READY_TO_GENERATE)
     }
   }
 
@@ -172,6 +196,7 @@ export default function TanglishCaptionDashboard() {
     setVideoPreviewUrl(null)
     setVideoMetadata({ duration: 0, size: 0, name: '' })
     setValidationError('')
+    setEditorState(EDITOR_STATES.UPLOAD)
     if (fileInputRef.current) fileInputRef.current.value = ''
   }
 
@@ -190,13 +215,12 @@ export default function TanglishCaptionDashboard() {
       return
     }
 
-    setIsGenerating(true)
-    setGenError('')
+    setEditorState(EDITOR_STATES.GENERATING)
     setCurrentStage(0)
 
     const interval = setInterval(() => {
       setCurrentStage((prev) => (prev < STAGES.length - 1 ? prev + 1 : prev))
-    }, 1500)
+    }, 1200)
 
     try {
       const token = (await (await import('../../utils/supabase')).getSession())?.data?.session?.access_token
@@ -230,26 +254,36 @@ export default function TanglishCaptionDashboard() {
 
       const result = json.data
       setGenerationResult(result)
-      setCaptionText(result.main_caption || result.hook || 'Ee video chusaka normal content anni boring anipisthayi 🔥')
+      const mainTxt = result.main_caption || result.hook || 'Ee video chusaka normal content anni boring anipisthayi 🔥'
+      setCaptionText(mainTxt)
+      setEditedCaptions({
+        main_caption: result.main_caption || '',
+        short_caption: result.short_caption || '',
+        hook: result.hook || '',
+        cta: result.cta || '',
+        hashtags: Array.isArray(result.hashtags) ? result.hashtags : [],
+      })
 
-      // Convert main caption into segments
+      // Convert generated main caption into timed segments
       const parts = (result.main_caption || '').split(/(?<=[.!?])\s+/)
       const newSegs = parts.length > 0 ? parts.map((txt, i) => ({
         id: `seg_${i + 1}`,
         startTime: `00:0${i * 3}.00`,
         endTime: `00:0${(i + 1) * 3}.00`,
         text: txt,
-      })) : segments
+      })) : [
+        { id: 'seg_1', startTime: '00:00.00', endTime: '00:03.00', text: mainTxt }
+      ]
 
       setSegments(newSegs)
       setActiveSegmentId(newSegs[0]?.id || 'seg_1')
       fetchUsage()
+      setEditorState(EDITOR_STATES.GENERATED)
       showToast('✨ Icon Tanglish Caption generated successfully!')
     } catch (err) {
       clearInterval(interval)
       setGenError(err.message || 'Something went wrong while generating your caption. Your credit has not been charged.')
-    } finally {
-      setIsGenerating(false)
+      setEditorState(EDITOR_STATES.ERROR)
     }
   }
 
@@ -261,6 +295,12 @@ export default function TanglishCaptionDashboard() {
   const handleCopyText = () => {
     navigator.clipboard.writeText(captionText)
     showToast('✓ Copied caption text to clipboard!')
+  }
+
+  const handleCopyAll = () => {
+    const fullText = `HOOK:\n${editedCaptions.hook}\n\nCAPTION:\n${editedCaptions.main_caption}\n\nSHORT:\n${editedCaptions.short_caption}\n\nCTA:\n${editedCaptions.cta}\n\nHASHTAGS:\n${editedCaptions.hashtags.join(' ')}`
+    navigator.clipboard.writeText(fullText)
+    showToast('✓ Copied complete caption suite to clipboard!')
   }
 
   // Segment operations
@@ -327,7 +367,7 @@ export default function TanglishCaptionDashboard() {
 
       <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
         
-        {/* TOP HEADER & CREDIT METER */}
+        {/* HEADER & CREDIT BAR */}
         <div className="flex flex-col gap-4 rounded-3xl border border-white/10 bg-gradient-to-r from-[#120c24] via-[#170e30] to-[#0f0a1f] p-6 shadow-2xl backdrop-blur-xl sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="flex items-center gap-2 text-[11px] font-semibold text-text-muted">
@@ -341,12 +381,11 @@ export default function TanglishCaptionDashboard() {
               <FiZap className="text-primary animate-pulse" /> Icon Caption Editor
             </h1>
             <p className="mt-1 text-xs text-text-muted">
-              Create, style and animate captions for your videos.
+              Create powerful Telugu + English Tanglish captions for your videos.
             </p>
           </div>
 
-          {/* Right Header Actions & Credits */}
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-4">
             {isUserAdmin ? (
               <div className="flex items-center gap-3 p-3.5 rounded-2xl border border-white/10 bg-[#120c24]/90 shadow-xl">
                 <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-purple text-white shadow-glow-purple">
@@ -382,157 +421,389 @@ export default function TanglishCaptionDashboard() {
             >
               <FiClock size={16} /> History
             </Link>
-
-            <button
-              type="button"
-              onClick={handleCopyText}
-              className="px-4 py-2.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-xs font-bold text-white transition flex items-center gap-1.5"
-            >
-              <FiCopy /> Copy Text
-            </button>
-
-            <button
-              type="button"
-              onClick={() => showToast('Exporting caption file...')}
-              className="px-4 py-2.5 rounded-xl bg-gradient-purple text-xs font-bold text-white shadow-glow-purple hover:scale-[1.02] transition flex items-center gap-1.5"
-            >
-              <FiDownload /> Export
-            </button>
           </div>
         </div>
 
-        {/* THREE-PANEL EDITOR WORKSPACE */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          
-          {/* PANEL 1: LEFT PANEL — CAPTION PRESETS & VIDEO UPLOAD (3 Columns) */}
-          <div className="lg:col-span-3 space-y-6">
-            
-            {/* CAPTION PRESETS GRID */}
-            <div className="p-5 rounded-3xl border border-white/10 bg-[#120c24]/90 shadow-2xl backdrop-blur-xl space-y-4">
-              <CaptionPresetsGrid
-                activePresetId={activePresetId}
-                onSelectPreset={handleSelectPreset}
-              />
-            </div>
+        {/* ==================================================================== */}
+        {/* STEP 1: INITIAL CLEAN UPLOAD STATE */}
+        {/* ==================================================================== */}
+        {editorState === EDITOR_STATES.UPLOAD && (
+          <div className="max-w-2xl mx-auto my-12">
+            <div className="rounded-3xl border border-white/10 bg-[#120c24]/90 p-10 shadow-2xl backdrop-blur-xl text-center space-y-6">
+              <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-gradient-purple text-white shadow-glow-purple">
+                <FiUploadCloud size={36} />
+              </div>
 
-            {/* UPLOAD & SETTINGS PANEL */}
-            <div className="p-5 rounded-3xl border border-white/10 bg-[#120c24]/90 shadow-2xl backdrop-blur-xl space-y-4">
-              <h3 className="text-xs font-bold text-white uppercase tracking-wider">VIDEO & SETTINGS</h3>
+              <div>
+                <h2 className="text-xl font-extrabold text-white">Upload your video</h2>
+                <p className="mt-1 text-xs text-text-muted">
+                  Drag & drop your short-form video to start generating Tanglish captions.
+                </p>
+              </div>
 
               {validationError && (
-                <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs font-semibold flex items-center gap-2">
-                  <FiAlertCircle className="shrink-0" /> {validationError}
+                <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs font-semibold flex items-center gap-2 text-left">
+                  <FiAlertCircle className="shrink-0 text-base" /> {validationError}
                 </div>
               )}
 
-              {!selectedFile ? (
-                <div
-                  onClick={() => fileInputRef.current?.click()}
-                  className="border-2 border-dashed border-white/15 hover:border-primary/50 rounded-2xl p-6 text-center cursor-pointer transition bg-white/[0.02] hover:bg-white/[0.04]"
-                >
-                  <input
-                    type="file"
-                    ref={fileInputRef}
-                    onChange={(e) => e.target.files?.[0] && handleFileSelect(e.target.files[0])}
-                    accept="video/mp4,video/quicktime,video/webm"
-                    className="hidden"
-                  />
-                  <FiUploadCloud className="mx-auto text-2xl text-primary mb-2" />
-                  <p className="text-xs font-bold text-white">Upload Video</p>
-                  <p className="text-[10px] text-text-muted mt-1">MP4, MOV, WebM (Max 50MB / 60s)</p>
+              <div
+                onClick={() => fileInputRef.current?.click()}
+                className="group border-2 border-dashed border-white/15 hover:border-primary/50 rounded-2xl p-10 cursor-pointer transition-all duration-300 bg-white/[0.02] hover:bg-white/[0.04]"
+              >
+                <input
+                  type="file"
+                  ref={fileInputRef}
+                  onChange={(e) => e.target.files?.[0] && handleFileSelect(e.target.files[0])}
+                  accept="video/mp4,video/quicktime,video/webm"
+                  className="hidden"
+                />
+                <p className="text-sm font-bold text-white group-hover:text-primary transition-colors">
+                  Drag & drop your video here
+                </p>
+                <p className="text-xs text-text-muted mt-1">or click to browse from device</p>
+                
+                <div className="mt-6 flex items-center justify-center gap-3 text-[10px] font-semibold text-text-muted uppercase tracking-wider">
+                  <span>MP4 • MOV • WebM</span>
+                  <span>•</span>
+                  <span>Max 50 MB</span>
+                  <span>•</span>
+                  <span>Max 60 Seconds</span>
                 </div>
-              ) : (
-                <div className="p-3 rounded-xl bg-white/5 border border-white/10 text-xs flex items-center justify-between">
-                  <span className="font-bold text-white truncate max-w-[140px]">{videoMetadata.name}</span>
-                  <button onClick={handleRemoveVideo} className="text-rose-400 hover:text-rose-300 text-xs">Remove</button>
-                </div>
-              )}
+              </div>
+            </div>
+          </div>
+        )}
 
-              {/* Platform & Style Dropdowns */}
-              <div className="space-y-3 text-xs">
-                <div>
-                  <label className="block text-text-muted mb-1 font-semibold">Platform</label>
-                  <select
-                    value={platform}
-                    onChange={(e) => setPlatform(e.target.value)}
-                    className="w-full rounded-xl border border-white/10 bg-[#170e30] px-3 py-2 text-white outline-none"
-                  >
-                    {PLATFORMS.map((p) => (
-                      <option key={p.id} value={p.id}>{p.name}</option>
-                    ))}
-                  </select>
-                </div>
+        {/* ==================================================================== */}
+        {/* STEP 2: VIDEO UPLOADED & READY TO GENERATE */}
+        {/* ==================================================================== */}
+        {editorState === EDITOR_STATES.READY_TO_GENERATE && (
+          <div className="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-6 my-8 items-start">
+            {/* Video Preview Box */}
+            <div className="rounded-3xl border border-white/10 bg-[#120c24]/90 p-6 shadow-2xl backdrop-blur-xl space-y-4">
+              <h3 className="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-2">
+                <FiFilm className="text-primary" /> VIDEO PREVIEW
+              </h3>
 
-                <div>
-                  <label className="block text-text-muted mb-1 font-semibold">Style</label>
-                  <select
-                    value={style}
-                    onChange={(e) => setStyle(e.target.value)}
-                    className="w-full rounded-xl border border-white/10 bg-[#170e30] px-3 py-2 text-white outline-none"
+              <div className="relative rounded-2xl overflow-hidden border border-white/10 bg-black aspect-video flex items-center justify-center">
+                <video src={videoPreviewUrl} controls className="w-full h-full object-contain" />
+              </div>
+
+              <div className="p-3.5 rounded-2xl border border-white/10 bg-white/5 text-xs flex items-center justify-between">
+                <div className="truncate pr-2">
+                  <p className="font-bold text-white truncate">{videoMetadata.name}</p>
+                  <p className="text-[11px] text-text-muted mt-0.5">{videoMetadata.size} MB • 00:{String(videoMetadata.duration).padStart(2, '0')}</p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="px-3 py-1.5 rounded-xl border border-white/10 bg-white/5 text-[11px] font-bold text-white hover:bg-white/10 transition"
                   >
-                    {CAPTION_STYLES.map((s) => (
-                      <option key={s.id} value={s.id}>{s.name}</option>
-                    ))}
-                  </select>
+                    Replace
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleRemoveVideo}
+                    className="p-1.5 rounded-xl border border-rose-500/30 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20 transition"
+                  >
+                    <FiTrash2 size={14} />
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Settings & Generate Button */}
+            <div className="rounded-3xl border border-white/10 bg-[#120c24]/90 p-6 shadow-2xl backdrop-blur-xl space-y-5">
+              <h3 className="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-2">
+                <FiSliders className="text-primary" /> CAPTION SETTINGS
+              </h3>
+
+              <div>
+                <label className="block text-xs font-semibold text-text-muted mb-2">Platform</label>
+                <div className="grid grid-cols-3 gap-2">
+                  {PLATFORMS.map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => setPlatform(p.id)}
+                      className={`p-2.5 rounded-xl border text-xs font-bold flex flex-col items-center gap-1 transition ${
+                        platform === p.id
+                          ? 'border-primary bg-primary/20 text-white shadow-lg'
+                          : 'border-white/10 bg-white/5 text-text-muted hover:text-white'
+                      }`}
+                    >
+                      <span>{p.icon}</span>
+                      <span className="truncate w-full text-center">{p.name}</span>
+                    </button>
+                  ))}
                 </div>
               </div>
 
-              {/* Generate Button */}
-              <button
-                type="button"
-                disabled={isGenerating}
-                onClick={handleGenerate}
-                className="w-full py-3.5 rounded-2xl bg-gradient-purple text-xs font-bold text-white shadow-glow-purple hover:scale-[1.01] disabled:opacity-50 flex items-center justify-center gap-2"
-              >
-                {isGenerating ? <><FiRefreshCw className="animate-spin" /> {STAGES[currentStage]}</> : <><FiZap /> {isUserAdmin ? '✨ Generate Caption (Unlimited)' : '✨ Generate Caption'}</>}
-              </button>
+              <div>
+                <label className="block text-xs font-semibold text-text-muted mb-2">Style</label>
+                <select
+                  value={style}
+                  onChange={(e) => setStyle(e.target.value)}
+                  className="w-full rounded-xl border border-white/10 bg-[#170e30] px-3.5 py-2.5 text-xs font-semibold text-white outline-none"
+                >
+                  {CAPTION_STYLES.map((s) => (
+                    <option key={s.id} value={s.id}>{s.name} — {s.desc}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-text-muted mb-1">Video Context (Optional)</label>
+                <textarea
+                  value={videoDescription}
+                  onChange={(e) => setVideoDescription(e.target.value)}
+                  rows={2}
+                  placeholder="e.g. Mass dialogue reel about friendship, editing process..."
+                  className="w-full rounded-xl border border-white/10 bg-white/5 px-3.5 py-2.5 text-xs text-white outline-none focus:border-primary/50"
+                />
+              </div>
+
+              <div className="pt-2">
+                <button
+                  type="button"
+                  onClick={handleGenerate}
+                  className="w-full py-4 rounded-2xl bg-gradient-purple text-sm font-black text-white shadow-glow-purple hover:scale-[1.01] transition flex items-center justify-center gap-2"
+                >
+                  <FiZap /> {isUserAdmin ? '✨ Generate Caption (Unlimited)' : '✨ Generate Caption'}
+                </button>
+                {!isUserAdmin && (
+                  <p className="text-[11px] text-text-muted text-center mt-2 font-medium">
+                    1 AI credit will be used after successful generation.
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ==================================================================== */}
+        {/* STEP 3: DEDICATED AI GENERATION / LOADING STATE */}
+        {/* ==================================================================== */}
+        {editorState === EDITOR_STATES.GENERATING && (
+          <div className="max-w-xl mx-auto my-16">
+            <div className="rounded-3xl border border-white/10 bg-[#120c24]/90 p-12 text-center shadow-2xl backdrop-blur-xl space-y-6">
+              <div className="relative flex h-20 w-20 items-center justify-center mx-auto">
+                <div className="absolute inset-0 rounded-full bg-primary/20 animate-ping" />
+                <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-purple text-white shadow-glow-purple">
+                  <FiRefreshCw className="animate-spin text-2xl" />
+                </div>
+              </div>
+
+              <div>
+                <h3 className="text-xl font-black text-white">Creating your caption</h3>
+                <p className="mt-2 text-xs font-semibold text-primary animate-pulse">{STAGES[currentStage]}</p>
+              </div>
+
+              <div className="w-full h-2 bg-white/10 rounded-full overflow-hidden">
+                <div 
+                  className="h-full bg-gradient-purple rounded-full transition-all duration-500"
+                  style={{ width: `${Math.min(100, ((currentStage + 1) / STAGES.length) * 100)}%` }}
+                />
+              </div>
+
+              <p className="text-[11px] text-text-muted">This may take a few seconds while IconEditz AI analyzes your video.</p>
+            </div>
+          </div>
+        )}
+
+        {/* ==================================================================== */}
+        {/* STEP 4 & 5: SUCCESS CAPTION READY SUMMARY */}
+        {/* ==================================================================== */}
+        {editorState === EDITOR_STATES.GENERATED && generationResult && (
+          <div className="max-w-3xl mx-auto my-8">
+            <div className="rounded-3xl border border-white/10 bg-[#120c24]/90 p-8 shadow-2xl backdrop-blur-xl space-y-6">
+              <div className="flex items-center justify-between border-b border-white/10 pb-4">
+                <div className="flex items-center gap-2">
+                  <span className="px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 text-xs font-extrabold flex items-center gap-1.5">
+                    <FiCheckCircle /> CAPTION READY
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleCopyAll}
+                    className="px-3.5 py-2 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-xs font-bold text-white transition flex items-center gap-1.5"
+                  >
+                    <FiCopy /> Copy All
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsRegenConfirmOpen(true)}
+                    className="px-3.5 py-2 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-xs font-bold text-white transition flex items-center gap-1.5"
+                  >
+                    <FiRefreshCw /> Regenerate
+                  </button>
+                </div>
+              </div>
+
+              {/* Summary Cards */}
+              <div className="space-y-4 text-xs">
+                <div className="p-4 rounded-2xl border border-white/10 bg-black/40 space-y-1">
+                  <span className="text-[10px] font-extrabold uppercase text-primary tracking-wider">MAIN CAPTION</span>
+                  <p className="text-white text-sm leading-relaxed">{editedCaptions.main_caption}</p>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="p-4 rounded-2xl border border-white/10 bg-black/40 space-y-1">
+                    <span className="text-[10px] font-extrabold uppercase text-primary tracking-wider">FIRST 3 SECONDS HOOK</span>
+                    <p className="text-white font-semibold">{editedCaptions.hook}</p>
+                  </div>
+
+                  <div className="p-4 rounded-2xl border border-white/10 bg-black/40 space-y-1">
+                    <span className="text-[10px] font-extrabold uppercase text-primary tracking-wider">CALL TO ACTION (CTA)</span>
+                    <p className="text-white font-semibold">{editedCaptions.cta}</p>
+                  </div>
+                </div>
+
+                <div className="p-4 rounded-2xl border border-white/10 bg-black/40 space-y-2">
+                  <span className="text-[10px] font-extrabold uppercase text-primary tracking-wider">RECOMMENDED HASHTAGS</span>
+                  <div className="flex flex-wrap gap-2">
+                    {editedCaptions.hashtags.map((tag, idx) => (
+                      <span key={idx} className="px-2.5 py-1 rounded-lg bg-primary/20 text-primary border border-primary/30 text-xs font-semibold">
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* PRIMARY CTA TO OPEN FULL EDITOR */}
+              <div className="pt-2 border-t border-white/10">
+                <button
+                  type="button"
+                  onClick={() => setEditorState(EDITOR_STATES.EDITING)}
+                  className="w-full py-4 rounded-2xl bg-gradient-purple text-sm font-black text-white shadow-glow-purple hover:scale-[1.01] transition flex items-center justify-center gap-2"
+                >
+                  <FiEdit3 /> ✨ Edit Caption (Open Full Workspace) <FiArrowRight />
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ==================================================================== */}
+        {/* STEP 6: FULL THREE-PANEL ICON CAPTION EDITOR WORKSPACE */}
+        {/* ==================================================================== */}
+        {editorState === EDITOR_STATES.EDITING && (
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              
+              {/* PANEL 1: LEFT PRESETS & MEDIA (3 Columns) */}
+              <div className="lg:col-span-3 space-y-6">
+                <div className="p-5 rounded-3xl border border-white/10 bg-[#120c24]/90 shadow-2xl backdrop-blur-xl space-y-4">
+                  <CaptionPresetsGrid
+                    activePresetId={activePresetId}
+                    onSelectPreset={handleSelectPreset}
+                  />
+                </div>
+              </div>
+
+              {/* PANEL 2: CENTER VIDEO & LIVE OVERLAY (5 Columns) */}
+              <div className="lg:col-span-5 space-y-6">
+                <CaptionVideoPreview
+                  videoUrl={videoPreviewUrl}
+                  captionText={captionText}
+                  styleConfig={styleConfig}
+                  currentTime={currentTime}
+                  duration={videoMetadata.duration}
+                  isPlaying={isPlaying}
+                  onTogglePlay={() => setIsPlaying(!isPlaying)}
+                  onSeek={(val) => setCurrentTime(val)}
+                  onPrevSegment={() => {}}
+                  onNextSegment={() => {}}
+                />
+              </div>
+
+              {/* PANEL 3: RIGHT STYLE & EFFECT CONTROLS (4 Columns) */}
+              <div className="lg:col-span-4 space-y-6">
+                <CaptionStylePanel
+                  styleConfig={styleConfig}
+                  onChangeStyle={(newConfig) => setStyleConfig(newConfig)}
+                />
+              </div>
+
             </div>
 
+            {/* BOTTOM TIMELINE TRACK */}
+            <div className="w-full">
+              <CaptionTimeline
+                segments={segments}
+                activeSegmentId={activeSegmentId}
+                onSelectSegment={(id) => {
+                  setActiveSegmentId(id)
+                  const seg = segments.find((s) => s.id === id)
+                  if (seg) setCaptionText(seg.text)
+                }}
+                onUpdateSegment={handleUpdateSegment}
+                onAddSegment={handleAddSegment}
+                onDeleteSegment={handleDeleteSegment}
+              />
+            </div>
           </div>
+        )}
 
-          {/* PANEL 2: CENTER PANEL — VIDEO PREVIEW & REAL-TIME OVERLAY (5 Columns) */}
-          <div className="lg:col-span-5 space-y-6">
-            <CaptionVideoPreview
-              videoUrl={videoPreviewUrl}
-              captionText={captionText}
-              styleConfig={styleConfig}
-              currentTime={currentTime}
-              duration={videoMetadata.duration}
-              isPlaying={isPlaying}
-              onTogglePlay={() => setIsPlaying(!isPlaying)}
-              onSeek={(val) => setCurrentTime(val)}
-              onPrevSegment={() => {}}
-              onNextSegment={() => {}}
-            />
+        {/* ==================================================================== */}
+        {/* ERROR STATE */}
+        {/* ==================================================================== */}
+        {editorState === EDITOR_STATES.ERROR && (
+          <div className="max-w-lg mx-auto my-12">
+            <div className="rounded-3xl border border-rose-500/30 bg-rose-500/10 p-8 text-center shadow-2xl space-y-4">
+              <FiAlertCircle className="mx-auto text-3xl text-rose-400" />
+              <h3 className="text-lg font-bold text-white">Generation Failed</h3>
+              <p className="text-xs text-rose-300">{genError}</p>
+              <button
+                type="button"
+                onClick={() => setEditorState(EDITOR_STATES.READY_TO_GENERATE)}
+                className="px-6 py-2.5 rounded-xl bg-rose-500 text-white text-xs font-bold hover:bg-rose-600 transition"
+              >
+                Try Again
+              </button>
+            </div>
           </div>
-
-          {/* PANEL 3: RIGHT PANEL — STYLE & EFFECT CONTROLS (4 Columns) */}
-          <div className="lg:col-span-4 space-y-6">
-            <CaptionStylePanel
-              styleConfig={styleConfig}
-              onChangeStyle={(newConfig) => setStyleConfig(newConfig)}
-            />
-          </div>
-
-        </div>
-
-        {/* BOTTOM PANEL — CAPTION TIMELINE & SEGMENTS */}
-        <div className="w-full">
-          <CaptionTimeline
-            segments={segments}
-            activeSegmentId={activeSegmentId}
-            onSelectSegment={(id) => {
-              setActiveSegmentId(id)
-              const seg = segments.find((s) => s.id === id)
-              if (seg) setCaptionText(seg.text)
-            }}
-            onUpdateSegment={handleUpdateSegment}
-            onAddSegment={handleAddSegment}
-            onDeleteSegment={handleDeleteSegment}
-          />
-        </div>
+        )}
 
       </div>
+
+      {/* REGENERATE CONFIRMATION MODAL */}
+      {isRegenConfirmOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+          <div className="w-full max-w-sm rounded-2xl border border-white/10 bg-[#120c24] p-6 shadow-2xl space-y-4">
+            <h3 className="text-sm font-bold text-white flex items-center gap-2">
+              <FiRefreshCw className="text-primary" /> Regenerate Tanglish Caption?
+            </h3>
+            <p className="text-xs text-text-muted">
+              {isUserAdmin
+                ? 'Regenerating will craft a fresh new caption suite (Unlimited Admin Access).'
+                : 'This will use 1 caption credit from your balance.'}
+            </p>
+            <div className="flex items-center justify-end gap-3 pt-2">
+              <button
+                onClick={() => setIsRegenConfirmOpen(false)}
+                className="px-4 py-2 rounded-xl border border-white/10 text-xs font-bold text-text-muted hover:text-white"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => {
+                  setIsRegenConfirmOpen(false)
+                  handleGenerate()
+                }}
+                className="px-5 py-2 rounded-xl bg-gradient-purple text-xs font-bold text-white shadow-glow-purple"
+              >
+                Regenerate Now
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
