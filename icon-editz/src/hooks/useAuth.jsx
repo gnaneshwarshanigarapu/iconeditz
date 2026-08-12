@@ -28,7 +28,7 @@ export function AuthProvider({ children }) {
 
   const value = useMemo(() => ({
     user, loading, isAdmin: isAdminUser(user), role: user?.role || 'customer', isConfigured: isSupabaseConfigured(), configError: supabaseConfigError,
-    login: async (email, password) => {
+    login: async (email, password, requireAdmin = false) => {
       await ensureDefaultAdmin()
       let data; let error
       try {
@@ -44,7 +44,7 @@ export function AuthProvider({ children }) {
       }
       if (!data.user?.email_confirmed_at) { await signOut(); throw new Error('Please confirm your email.') }
       const resolvedUser = await toUser(data.user)
-      if (!isAdminUser(resolvedUser)) { await signOut(); throw new Error('This account is not authorized for admin access.') }
+      if (requireAdmin && !isAdminUser(resolvedUser)) { await signOut(); throw new Error('This account is not authorized for admin access.') }
       setUser(resolvedUser)
       return data.user
     },

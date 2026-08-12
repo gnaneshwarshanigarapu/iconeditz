@@ -53,7 +53,7 @@ const generateSchema = z.object({
  */
 async function getUsage(req, res) {
   const user = await authenticate(req)
-  const isAdmin = user?.role === 'admin'
+  const isAdmin = Boolean(user?.isAdmin || user?.role === 'admin' || user?.role === 'super_admin')
 
   if (isAdmin) {
     return res.json({
@@ -106,7 +106,7 @@ async function getUsage(req, res) {
  */
 async function generateCaptionHandler(req, res) {
   const user = await authenticate(req)
-  const isAdmin = user?.role === 'admin'
+  const isAdmin = Boolean(user?.isAdmin || user?.role === 'admin' || user?.role === 'super_admin')
   const body = generateSchema.parse(req.body || {})
 
   // 1. Check video constraints

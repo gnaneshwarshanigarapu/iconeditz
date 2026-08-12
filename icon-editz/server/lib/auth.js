@@ -2,10 +2,16 @@ import { supabaseAdmin } from './supabaseAdmin.js'
 
 export const authenticate = async (req) => {
   const token = req.headers.authorization?.replace(/^Bearer\s+/i, '')
-  if (!token) throw Object.assign(new Error('Authentication required'), { status: 401 })
+  console.info(`[CAPTION AUTH] Header present: ${Boolean(token)}, Length: ${token?.length || 0}`)
+  if (!token || token === 'undefined' || token === 'null') {
+    throw Object.assign(new Error('Authentication required'), { status: 401 })
+  }
   
   const { data: { user }, error } = await supabaseAdmin.auth.getUser(token)
-  if (error || !user) throw Object.assign(new Error('Invalid or expired Supabase session'), { status: 401 })
+  if (error || !user) {
+    console.warn('[CAPTION AUTH] getUser failed:', error?.message)
+    throw Object.assign(new Error('Invalid or expired Supabase session'), { status: 401 })
+  }
   
   // Look up admin record in public.admins
   const { data: adminRecord } = await supabaseAdmin

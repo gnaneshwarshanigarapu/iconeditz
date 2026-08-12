@@ -26,7 +26,7 @@ export default function AdminLogin() {
     setLoading(true)
 
     try {
-      await login(email, password)
+      await login(email, password, true)
       setSuccess('Login successful.')
       window.setTimeout(() => navigate('/admin/dashboard', { replace: true }), 450)
     } catch (err) {

@@ -115,14 +115,37 @@ export default function TanglishCaptionDashboard() {
 
   const fileInputRef = useRef(null)
 
+  // Helper to obtain fresh valid Supabase access token with auto-refresh & retry capability
+  const getValidAccessToken = async () => {
+    const { getSession, supabase } = await import('../../utils/supabase')
+    const sessionRes = await getSession()
+    let session = sessionRes?.data?.session
+
+    if (!session) {
+      throw Object.assign(new Error('Please sign in to generate captions.'), { status: 401 })
+    }
+
+    // Check if token is expired or expiring in under 30 seconds
+    const expiresAt = session.expires_at ? session.expires_at * 1000 : 0
+    const now = Date.now()
+    if (expiresAt > 0 && now >= expiresAt - 30000) {
+      const { data: refreshData, error: refreshErr } = await supabase.auth.refreshSession()
+      if (!refreshErr && refreshData?.session) {
+        session = refreshData.session
+      }
+    }
+
+    if (!session?.access_token) {
+      throw Object.assign(new Error('Your login session has expired. Please sign in again.'), { status: 401 })
+    }
+
+    return session.access_token
+  }
+
   // Fetch Usage
   const fetchUsage = async () => {
     try {
-      const token = (await (await import('../../utils/supabase')).getSession())?.data?.session?.access_token
-      if (!token) {
-        setLoadingUsage(false)
-        return
-      }
+      const token = await getValidAccessToken()
       const res = await fetch('/api/captions?action=usage', {
         headers: { Authorization: `Bearer ${token}` }
       })
@@ -131,7 +154,7 @@ export default function TanglishCaptionDashboard() {
         setUsage(data.data)
       }
     } catch (e) {
-      console.error(e)
+      console.warn('[Fetch Usage Notice]', e.message)
     } finally {
       setLoadingUsage(false)
     }
@@ -223,7 +246,7 @@ export default function TanglishCaptionDashboard() {
     }, 1200)
 
     try {
-      const token = (await (await import('../../utils/supabase')).getSession())?.data?.session?.access_token
+      let token = await getValidAccessToken()
 
       const payload = {
         video_name: videoMetadata.name || 'uploaded-reel.mp4',
@@ -236,7 +259,7 @@ export default function TanglishCaptionDashboard() {
         video_description: videoDescription,
       }
 
-      const res = await fetch('/api/captions?route=captions/generate', {
+      let res = await fetch('/api/captions?route=captions/generate', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -245,11 +268,40 @@ export default function TanglishCaptionDashboard() {
         body: JSON.stringify(payload),
       })
 
-      const json = await res.json()
+      // Single controlled retry on 401 after token refresh
+      if (res.status === 401) {
+        const { supabase } = await import('../../utils/supabase')
+        const { data: refreshData, error: refreshErr } = await supabase.auth.refreshSession()
+        if (!refreshErr && refreshData?.session?.access_token) {
+          token = refreshData.session.access_token
+          res = await fetch('/api/captions?route=captions/generate', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify(payload),
+          })
+        }
+      }
+
+      const json = await res.json().catch(() => ({}))
       clearInterval(interval)
 
+      if (res.status === 401) {
+        throw Object.assign(new Error('Your login session has expired. Please sign in again.'), { status: 401 })
+      }
+      if (res.status === 403) {
+        throw Object.assign(new Error("You don't have permission to use this feature."), { status: 403 })
+      }
+      if (res.status === 402) {
+        throw Object.assign(new Error(json.message || 'No caption credits remaining. Please top up.'), { status: 402 })
+      }
+      if (res.status === 429) {
+        throw Object.assign(new Error('Too many requests. Please wait a moment and try again.'), { status: 429 })
+      }
       if (!res.ok || !json.success) {
-        throw new Error(json.message || 'Failed to generate caption.')
+        throw Object.assign(new Error(json.message || 'Something went wrong while generating your caption. Your credit has not been charged.'), { status: res.status || 500 })
       }
 
       const result = json.data
@@ -428,10 +480,10 @@ export default function TanglishCaptionDashboard() {
         {/* STEP 1: INITIAL CLEAN UPLOAD STATE */}
         {/* ==================================================================== */}
         {editorState === EDITOR_STATES.UPLOAD && (
-          <div className="max-w-2xl mx-auto my-12">
-            <div className="rounded-3xl border border-white/10 bg-[#120c24]/90 p-10 shadow-2xl backdrop-blur-xl text-center space-y-6">
-              <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-gradient-purple text-white shadow-glow-purple">
-                <FiUploadCloud size={36} />
+          <div className="w-full max-w-[760px] mx-auto mt-2 sm:mt-4">
+            <div className="rounded-3xl border border-white/10 bg-[#120c24]/90 p-8 sm:p-10 shadow-2xl backdrop-blur-xl text-center space-y-6">
+              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-purple text-white shadow-glow-purple">
+                <FiUploadCloud size={32} />
               </div>
 
               <div>
@@ -449,7 +501,7 @@ export default function TanglishCaptionDashboard() {
 
               <div
                 onClick={() => fileInputRef.current?.click()}
-                className="group border-2 border-dashed border-white/15 hover:border-primary/50 rounded-2xl p-10 cursor-pointer transition-all duration-300 bg-white/[0.02] hover:bg-white/[0.04]"
+                className="group border-2 border-dashed border-white/15 hover:border-primary/50 rounded-2xl p-8 cursor-pointer transition-all duration-300 bg-white/[0.02] hover:bg-white/[0.04]"
               >
                 <input
                   type="file"
@@ -479,7 +531,7 @@ export default function TanglishCaptionDashboard() {
         {/* STEP 2: VIDEO UPLOADED & READY TO GENERATE */}
         {/* ==================================================================== */}
         {editorState === EDITOR_STATES.READY_TO_GENERATE && (
-          <div className="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-6 my-8 items-start">
+          <div className="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-6 mt-2 sm:mt-4 items-start">
             {/* Video Preview Box */}
             <div className="rounded-3xl border border-white/10 bg-[#120c24]/90 p-6 shadow-2xl backdrop-blur-xl space-y-4">
               <h3 className="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-2">
@@ -587,12 +639,12 @@ export default function TanglishCaptionDashboard() {
         {/* STEP 3: DEDICATED AI GENERATION / LOADING STATE */}
         {/* ==================================================================== */}
         {editorState === EDITOR_STATES.GENERATING && (
-          <div className="max-w-xl mx-auto my-16">
-            <div className="rounded-3xl border border-white/10 bg-[#120c24]/90 p-12 text-center shadow-2xl backdrop-blur-xl space-y-6">
-              <div className="relative flex h-20 w-20 items-center justify-center mx-auto">
+          <div className="w-full max-w-[760px] mx-auto mt-2 sm:mt-4">
+            <div className="rounded-3xl border border-white/10 bg-[#120c24]/90 p-8 sm:p-10 text-center shadow-2xl backdrop-blur-xl space-y-6">
+              <div className="relative flex h-16 w-16 items-center justify-center mx-auto">
                 <div className="absolute inset-0 rounded-full bg-primary/20 animate-ping" />
-                <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-purple text-white shadow-glow-purple">
-                  <FiRefreshCw className="animate-spin text-2xl" />
+                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-purple text-white shadow-glow-purple">
+                  <FiRefreshCw className="animate-spin text-xl" />
                 </div>
               </div>
 
@@ -617,8 +669,8 @@ export default function TanglishCaptionDashboard() {
         {/* STEP 4 & 5: SUCCESS CAPTION READY SUMMARY */}
         {/* ==================================================================== */}
         {editorState === EDITOR_STATES.GENERATED && generationResult && (
-          <div className="max-w-3xl mx-auto my-8">
-            <div className="rounded-3xl border border-white/10 bg-[#120c24]/90 p-8 shadow-2xl backdrop-blur-xl space-y-6">
+          <div className="w-full max-w-[900px] mx-auto mt-2 sm:mt-4">
+            <div className="rounded-3xl border border-white/10 bg-[#120c24]/90 p-6 sm:p-8 shadow-2xl backdrop-blur-xl space-y-6">
               <div className="flex items-center justify-between border-b border-white/10 pb-4">
                 <div className="flex items-center gap-2">
                   <span className="px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 text-xs font-extrabold flex items-center gap-1.5">
@@ -693,7 +745,7 @@ export default function TanglishCaptionDashboard() {
         {/* STEP 6: FULL THREE-PANEL ICON CAPTION EDITOR WORKSPACE */}
         {/* ==================================================================== */}
         {editorState === EDITOR_STATES.EDITING && (
-          <div className="space-y-6">
+          <div className="mt-2 sm:mt-4 space-y-6">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
               
               {/* PANEL 1: LEFT PRESETS & MEDIA (3 Columns) */}
@@ -754,8 +806,8 @@ export default function TanglishCaptionDashboard() {
         {/* ERROR STATE */}
         {/* ==================================================================== */}
         {editorState === EDITOR_STATES.ERROR && (
-          <div className="max-w-lg mx-auto my-12">
-            <div className="rounded-3xl border border-rose-500/30 bg-rose-500/10 p-8 text-center shadow-2xl space-y-4">
+          <div className="w-full max-w-[760px] mx-auto mt-2 sm:mt-4">
+            <div className="rounded-3xl border border-rose-500/30 bg-rose-500/10 p-8 sm:p-10 text-center shadow-2xl space-y-4">
               <FiAlertCircle className="mx-auto text-3xl text-rose-400" />
               <h3 className="text-lg font-bold text-white">Generation Failed</h3>
               <p className="text-xs text-rose-300">{genError}</p>
