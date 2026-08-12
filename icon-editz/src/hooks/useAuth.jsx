@@ -3,16 +3,47 @@ import { getSession, isSupabaseConfigured, signIn, signOut, supabase, supabaseCo
 import { ensureDefaultAdmin } from '../services/authApi'
 
 const AuthContext = createContext(null)
+
 const toUser = async (user) => {
   if (!user) return null
+  try {
+    const { data } = await supabase
+      .from('admins')
+      .select('role, status')
+      .eq('user_id', user.id)
+      .is('deleted_at', null)
+      .maybeSingle()
+
+    if (data) {
+      if (data.status !== 'active') {
+        return { ...user, role: 'customer', adminStatus: data.status }
+      }
+      return { ...user, role: data.role || 'admin', adminStatus: 'active' }
+    }
+  } catch (err) {
+    console.warn('[toUser Warning]', err.message)
+  }
+
   const metadataRole = user.app_metadata?.role || user.user_metadata?.role
-  if (metadataRole) return { ...user, role: metadataRole }
-  const { data } = await supabase.from('admins').select('id').eq('user_id', user.id).eq('status', 'active').is('deleted_at', null).maybeSingle()
-  return { ...user, role: data ? 'admin' : 'customer' }
+  if (metadataRole === 'super_admin' || metadataRole === 'admin') {
+    return { ...user, role: metadataRole, adminStatus: 'active' }
+  }
+  return { ...user, role: metadataRole || 'customer', adminStatus: 'none' }
 }
-// `toUser` resolves metadata and active `admins` records; use its resolved role
-// everywhere in the browser so route protection matches server authorization.
-const isAdminUser = (user) => user?.role === 'admin' || user?.app_metadata?.role === 'admin' || user?.user_metadata?.role === 'admin'
+
+const isAdminUser = (user) => {
+  if (!user) return false
+  if (user.adminStatus && user.adminStatus !== 'active') return false
+  const r = user.role || user.app_metadata?.role || user.user_metadata?.role
+  return r === 'super_admin' || r === 'admin'
+}
+
+const isSuperAdminUser = (user) => {
+  if (!user) return false
+  if (user.adminStatus && user.adminStatus !== 'active') return false
+  const r = user.role || user.app_metadata?.role || user.user_metadata?.role
+  return r === 'super_admin'
+}
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
@@ -27,7 +58,13 @@ export function AuthProvider({ children }) {
   }, [])
 
   const value = useMemo(() => ({
-    user, loading, isAdmin: isAdminUser(user), role: user?.role || 'customer', isConfigured: isSupabaseConfigured(), configError: supabaseConfigError,
+    user,
+    loading,
+    isAdmin: isAdminUser(user),
+    isSuperAdmin: isSuperAdminUser(user),
+    role: user?.role || 'customer',
+    isConfigured: isSupabaseConfigured(),
+    configError: supabaseConfigError,
     login: async (email, password, requireAdmin = false) => {
       await ensureDefaultAdmin()
       let data; let error
@@ -44,7 +81,16 @@ export function AuthProvider({ children }) {
       }
       if (!data.user?.email_confirmed_at) { await signOut(); throw new Error('Please confirm your email.') }
       const resolvedUser = await toUser(data.user)
-      if (requireAdmin && !isAdminUser(resolvedUser)) { await signOut(); throw new Error('This account is not authorized for admin access.') }
+      if (requireAdmin) {
+        if (resolvedUser?.adminStatus === 'disabled' || resolvedUser?.adminStatus === 'revoked') {
+          await signOut()
+          throw new Error('Your administrator account has been disabled or revoked.')
+        }
+        if (!isAdminUser(resolvedUser)) {
+          await signOut()
+          throw new Error('You don\'t have permission to access the Admin Portal.')
+        }
+      }
       setUser(resolvedUser)
       return data.user
     },

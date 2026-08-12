@@ -1,10 +1,10 @@
 -- Migration 028: Admin Management & Role System
--- Adds multi-role support (super_admin, admin), audit logs, and security policies
+-- Adds multi-role support (super_admin, admin, editor, support), audit logs, and security policies
 
 CREATE TABLE IF NOT EXISTS public.admins (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id uuid NOT NULL UNIQUE REFERENCES auth.users(id) ON DELETE CASCADE,
-  role text NOT NULL DEFAULT 'admin' CHECK (role IN ('super_admin', 'admin', 'content_admin', 'support_admin', 'finance_admin', 'ai_admin')),
+  role text NOT NULL DEFAULT 'admin' CHECK (role IN ('super_admin', 'admin', 'editor', 'support', 'content_admin', 'support_admin', 'finance_admin', 'ai_admin')),
   status text NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'disabled', 'revoked')),
   created_by uuid REFERENCES auth.users(id) ON DELETE SET NULL,
   created_at timestamptz NOT NULL DEFAULT now(),
@@ -42,6 +42,11 @@ DROP POLICY IF EXISTS "Admins modification via server only" ON public.admins;
 CREATE POLICY "Admins modification via server only" ON public.admins
   FOR INSERT WITH CHECK (false);
 
+DROP POLICY IF EXISTS "Admins update via server only" ON public.admins;
+CREATE POLICY "Admins update via server only" ON public.admins
+  FOR UPDATE USING (false);
+
 DROP POLICY IF EXISTS "Audit logs direct access blocked" ON public.admin_audit_logs;
 CREATE POLICY "Audit logs direct access blocked" ON public.admin_audit_logs
   FOR ALL USING (false);
+

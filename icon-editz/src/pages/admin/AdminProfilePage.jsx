@@ -7,16 +7,17 @@ import {
   FiMail,
   FiEye,
   FiEyeOff,
+  FiZap,
 } from 'react-icons/fi'
 import { useAuth } from '../../hooks/useAuth'
 import { supabase, getSession } from '../../utils/supabase'
 
-function PasswordInput({ label, value, onChange, placeholder = '••••••••', required = true, minLength = 8 }) {
+function PasswordInput({ label, value, onChange, placeholder = '••••••••', required = true, minLength = 6, ariaLabelShow = 'Show password', ariaLabelHide = 'Hide password' }) {
   const [showPassword, setShowPassword] = useState(false)
 
   return (
     <div>
-      {label && <label className="block text-text-muted mb-1 font-semibold">{label}</label>}
+      {label && <label className="block text-text-muted mb-1 font-semibold text-xs">{label}</label>}
       <div className="relative">
         <input
           type={showPassword ? 'text' : 'password'}
@@ -25,13 +26,13 @@ function PasswordInput({ label, value, onChange, placeholder = '•••••�
           placeholder={placeholder}
           value={value}
           onChange={onChange}
-          className="w-full rounded-xl border border-white/10 bg-white/5 px-3.5 py-2.5 pr-10 text-white outline-none focus:border-primary/50"
+          className="w-full rounded-xl border border-white/10 bg-white/5 px-3.5 py-2.5 pr-10 text-white text-xs outline-none focus:border-primary/50"
         />
         <button
           type="button"
           onClick={() => setShowPassword(!showPassword)}
           className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-white transition p-1"
-          title={showPassword ? 'Hide password' : 'Show password'}
+          aria-label={showPassword ? ariaLabelHide : ariaLabelShow}
         >
           {showPassword ? <FiEyeOff size={16} /> : <FiEye size={16} />}
         </button>
@@ -46,6 +47,7 @@ export default function AdminProfilePage() {
   const [loading, setLoading] = useState(true)
 
   // Change Password Form State
+  const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [passwordNotice, setPasswordNotice] = useState('')
@@ -77,44 +79,64 @@ export default function AdminProfilePage() {
     setPasswordNotice('')
     setPasswordError('')
 
+    if (!currentPassword) {
+      setPasswordError('Please enter your current password.')
+      return
+    }
+
     if (!newPassword) {
       setPasswordError('Please enter a new password.')
       return
     }
 
-    if (newPassword.length < 8) {
-      setPasswordError('Password must be at least 8 characters long.')
+    if (newPassword.length < 6) {
+      setPasswordError('New password must be at least 6 characters long.')
       return
     }
 
     if (newPassword !== confirmPassword) {
-      setPasswordError('Passwords do not match.')
+      setPasswordError('New password and confirmation do not match.')
       return
     }
 
     setIsSubmittingPassword(true)
     try {
-      // Browser-side Supabase Auth client for authenticated self-service password update
-      const { error } = await supabase.auth.updateUser({
+      // 1. Re-authenticate with current password
+      const { error: verifyErr } = await supabase.auth.signInWithPassword({
+        email: user.email,
+        password: currentPassword,
+      })
+
+      if (verifyErr) {
+        throw new Error('Current password verification failed. Please enter your correct current password.')
+      }
+
+      // 2. Browser-side Supabase Auth client password update
+      const { error: updateErr } = await supabase.auth.updateUser({
         password: newPassword,
       })
 
-      if (error) {
-        throw error
+      if (updateErr) {
+        throw updateErr
       }
 
-      // Record audit log via backend API
-      const token = (await getSession())?.data?.session?.access_token
-      await fetch('/api/admin-users?action=change-password', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ new_password: newPassword }),
-      }).catch(() => {})
+      // 3. Record audit log via backend API safely
+      try {
+        const token = (await getSession())?.data?.session?.access_token
+        await fetch('/api/admin-users?action=change-password', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ new_password: newPassword }),
+        })
+      } catch (logErr) {
+        console.warn('[Audit Rejection Warning]', logErr)
+      }
 
-      setPasswordNotice('Password updated successfully.')
+      setPasswordNotice('Your admin password has been changed successfully.')
+      setCurrentPassword('')
       setNewPassword('')
       setConfirmPassword('')
     } catch (err) {
@@ -124,7 +146,16 @@ export default function AdminProfilePage() {
     }
   }
 
-  const isSuperAdmin = profile?.isSuperAdmin || profile?.role === 'super_admin'
+  const roleKey = profile?.role || user?.role || 'admin'
+  const isSuperAdmin = profile?.isSuperAdmin || roleKey === 'super_admin'
+
+  const getPrivilegesDescription = () => {
+    if (isSuperAdmin) return 'SUPER ADMIN — Full administrative access & user management'
+    if (roleKey === 'admin') return 'ADMINISTRATOR — Full operational access & content management'
+    if (roleKey === 'editor') return 'EDITOR — Content management access'
+    if (roleKey === 'support') return 'SUPPORT — Customer & support access'
+    return 'ADMINISTRATOR — Administrative access'
+  }
 
   return (
     <div className="flex flex-col gap-6 max-w-4xl mx-auto">
@@ -143,7 +174,7 @@ export default function AdminProfilePage() {
                     : 'bg-primary/20 text-primary border border-primary/30'
                 }`}
               >
-                {isSuperAdmin ? 'SUPER ADMIN' : 'ADMIN'}
+                {isSuperAdmin ? 'SUPER ADMIN' : roleKey.toUpperCase()}
               </span>
               <span className="text-xs text-text-muted">Authenticated Session</span>
             </div>
@@ -160,10 +191,10 @@ export default function AdminProfilePage() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* Account Metadata Card */}
+        {/* Account Metadata & Privileges Card */}
         <div className="rounded-2xl border border-white/10 bg-[#120c24]/80 p-6 shadow-xl space-y-4 text-xs">
           <h3 className="text-sm font-bold text-white flex items-center gap-2 border-b border-white/10 pb-3">
-            <FiShield className="text-primary" /> Security & Account Credentials
+            <FiShield className="text-primary" /> Admin Privileges & Account Credentials
           </h3>
 
           <div className="space-y-3">
@@ -175,18 +206,8 @@ export default function AdminProfilePage() {
             </div>
 
             <div className="p-3.5 rounded-xl border border-white/10 bg-white/5 space-y-1">
-              <p className="text-[10px] text-text-muted font-bold uppercase">ADMIN ROLE</p>
-              <div className="flex items-center gap-2 mt-1">
-                <span
-                  className={`px-3 py-1 rounded-lg text-xs font-extrabold uppercase tracking-wider ${
-                    isSuperAdmin
-                      ? 'bg-gradient-purple text-white shadow-glow-purple'
-                      : 'bg-primary/20 text-primary border border-primary/30'
-                  }`}
-                >
-                  {isSuperAdmin ? 'SUPER ADMIN' : 'ADMIN'}
-                </span>
-              </div>
+              <p className="text-[10px] text-text-muted font-bold uppercase">ADMIN PRIVILEGES</p>
+              <p className="font-bold text-white mt-0.5">{getPrivilegesDescription()}</p>
             </div>
 
             <div className="p-3.5 rounded-xl border border-white/10 bg-white/5 space-y-1">
@@ -196,9 +217,12 @@ export default function AdminProfilePage() {
               </span>
             </div>
 
-            <div className="p-3.5 rounded-xl border border-white/10 bg-white/5 space-y-1">
-              <p className="text-[10px] text-text-muted font-bold uppercase">Tanglish Caption Access</p>
-              <p className="text-primary font-bold">Unlimited Free Generation (₹0)</p>
+            <div className="p-3.5 rounded-xl border border-primary/30 bg-primary/10 space-y-1">
+              <p className="text-[10px] text-primary font-extrabold uppercase flex items-center gap-1">
+                <FiZap /> TANGLISH CAPTION PRIVILEGES
+              </p>
+              <p className="text-white font-bold text-xs">Unlimited Free Generation (₹0)</p>
+              <p className="text-[11px] text-text-muted">Admin account privilege — AI generations do not consume paid credits.</p>
             </div>
           </div>
         </div>
@@ -223,19 +247,33 @@ export default function AdminProfilePage() {
 
           <form onSubmit={handleChangePassword} className="space-y-4">
             <PasswordInput
+              label="Current Password"
+              placeholder="Enter current password"
+              value={currentPassword}
+              onChange={(e) => setCurrentPassword(e.target.value)}
+              minLength={6}
+              ariaLabelShow="Show current password"
+              ariaLabelHide="Hide current password"
+            />
+
+            <PasswordInput
               label="New Password"
-              placeholder="••••••••"
+              placeholder="Enter new password"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
-              minLength={8}
+              minLength={6}
+              ariaLabelShow="Show new password"
+              ariaLabelHide="Hide new password"
             />
 
             <PasswordInput
               label="Confirm New Password"
-              placeholder="••••••••"
+              placeholder="Confirm new password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              minLength={8}
+              minLength={6}
+              ariaLabelShow="Show confirm password"
+              ariaLabelHide="Hide confirm password"
             />
 
             <div className="pt-2">
@@ -253,3 +291,4 @@ export default function AdminProfilePage() {
     </div>
   )
 }
+

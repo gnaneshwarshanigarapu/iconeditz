@@ -6,13 +6,16 @@ import {
   FiCheckCircle,
   FiXCircle,
   FiRefreshCw,
-  FiLock,
   FiAlertTriangle,
-  FiSlash,
+  FiLock,
+  FiEye,
+  FiEyeOff,
 } from 'react-icons/fi'
 import { getSession } from '../../utils/supabase'
+import { useAuth } from '../../hooks/useAuth'
 
 export default function AdminManagementPage() {
+  const { isSuperAdmin } = useAuth()
   const [admins, setAdmins] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -24,6 +27,8 @@ export default function AdminManagementPage() {
   const [newEmail, setNewEmail] = useState('')
   const [newName, setNewName] = useState('')
   const [newRole, setNewRole] = useState('admin')
+  const [tempPassword, setTempPassword] = useState('')
+  const [showTempPassword, setShowTempPassword] = useState(false)
 
   const fetchAdmins = async () => {
     setLoading(true)
@@ -68,6 +73,7 @@ export default function AdminManagementPage() {
           email: newEmail,
           full_name: newName,
           role: newRole,
+          temp_password: tempPassword || undefined,
         }),
       })
 
@@ -81,6 +87,7 @@ export default function AdminManagementPage() {
       setNewEmail('')
       setNewName('')
       setNewRole('admin')
+      setTempPassword('')
       fetchAdmins()
     } catch (err) {
       setError(err.message)
@@ -92,6 +99,18 @@ export default function AdminManagementPage() {
   const handleStatusChange = async (targetUserId, status, role = null) => {
     setError('')
     setSuccess('')
+
+    // Check last Super Admin count before initiating demotion/disable
+    const activeSuperAdmins = admins.filter((a) => a.role === 'super_admin' && a.status === 'active')
+    const targetAdmin = admins.find((a) => a.user_id === targetUserId)
+
+    if (targetAdmin?.role === 'super_admin' && activeSuperAdmins.length <= 1) {
+      if ((role && role !== 'super_admin') || (status && status !== 'active')) {
+        setError('At least one active Super Admin is required. Cannot disable or demote the last Super Admin.')
+        return
+      }
+    }
+
     try {
       const token = (await getSession())?.data?.session?.access_token
       const res = await fetch('/api/admin-users', {
@@ -119,6 +138,16 @@ export default function AdminManagementPage() {
     }
   }
 
+  const getRoleBadgeLabel = (role) => {
+    switch (role) {
+      case 'super_admin': return 'SUPER ADMIN'
+      case 'admin': return 'ADMINISTRATOR'
+      case 'editor': return 'EDITOR'
+      case 'support': return 'SUPPORT'
+      default: return 'ADMIN'
+    }
+  }
+
   return (
     <div className="flex flex-col gap-6 max-w-6xl mx-auto">
       {/* Header Banner */}
@@ -134,7 +163,7 @@ export default function AdminManagementPage() {
             <FiShield className="text-primary" /> Administrator Management
           </h2>
           <p className="mt-1 text-xs text-text-muted">
-            Manage multi-administrator access, roles (Super Admin vs Admin), and account permissions.
+            Manage multi-administrator access, roles (Super Admin, Administrator, Editor, Support), and permissions.
           </p>
         </div>
 
@@ -148,13 +177,15 @@ export default function AdminManagementPage() {
             <span>Refresh</span>
           </button>
 
-          <button
-            onClick={() => setIsAddModalOpen(true)}
-            className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-xs font-bold text-white shadow-lg shadow-primary/25 hover:bg-primary-hover hover:scale-[1.02] transition-all"
-          >
-            <FiUserPlus />
-            <span>Add Administrator</span>
-          </button>
+          {isSuperAdmin && (
+            <button
+              onClick={() => setIsAddModalOpen(true)}
+              className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-xs font-bold text-white shadow-lg shadow-primary/25 hover:bg-primary-hover hover:scale-[1.02] transition-all"
+            >
+              <FiUserPlus />
+              <span>Add Administrator</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -228,7 +259,7 @@ export default function AdminManagementPage() {
                           }`}
                         >
                           <FiShield size={12} />
-                          {isSuper ? 'SUPER ADMIN' : 'ADMIN'}
+                          {getRoleBadgeLabel(adm.role)}
                         </span>
                       </td>
 
@@ -252,43 +283,48 @@ export default function AdminManagementPage() {
                       </td>
 
                       <td className="py-4 px-4 text-right">
-                        <div className="flex items-center justify-end gap-2">
-                          {/* Role Toggle Button */}
-                          <button
-                            onClick={() => handleStatusChange(adm.user_id, adm.status, isSuper ? 'admin' : 'super_admin')}
-                            className="px-2.5 py-1 rounded-lg border border-white/10 bg-white/5 text-[11px] font-semibold text-white hover:bg-white/10 transition"
-                            title="Toggle Admin Role"
-                          >
-                            Set {isSuper ? 'Admin' : 'Super Admin'}
-                          </button>
+                        {isSuperAdmin && (
+                          <div className="flex items-center justify-end gap-2">
+                            {/* Role Select Dropdown */}
+                            <select
+                              value={adm.role}
+                              onChange={(e) => handleStatusChange(adm.user_id, adm.status, e.target.value)}
+                              className="px-2 py-1 rounded-lg border border-white/10 bg-[#170e30] text-[11px] font-semibold text-white outline-none"
+                            >
+                              <option value="admin">Administrator</option>
+                              <option value="editor">Editor</option>
+                              <option value="support">Support</option>
+                              <option value="super_admin">Super Admin</option>
+                            </select>
 
-                          {/* Disable / Enable Button */}
-                          {isActive ? (
-                            <button
-                              onClick={() => handleStatusChange(adm.user_id, 'disabled', adm.role)}
-                              className="px-2.5 py-1 rounded-lg border border-amber-500/30 bg-amber-500/10 text-[11px] font-semibold text-amber-300 hover:bg-amber-500/20 transition"
-                            >
-                              Disable
-                            </button>
-                          ) : (
-                            <button
-                              onClick={() => handleStatusChange(adm.user_id, 'active', adm.role)}
-                              className="px-2.5 py-1 rounded-lg border border-emerald-500/30 bg-emerald-500/10 text-[11px] font-semibold text-emerald-300 hover:bg-emerald-500/20 transition"
-                            >
-                              Enable
-                            </button>
-                          )}
+                            {/* Disable / Enable Button */}
+                            {isActive ? (
+                              <button
+                                onClick={() => handleStatusChange(adm.user_id, 'disabled', adm.role)}
+                                className="px-2.5 py-1 rounded-lg border border-amber-500/30 bg-amber-500/10 text-[11px] font-semibold text-amber-300 hover:bg-amber-500/20 transition"
+                              >
+                                Disable
+                              </button>
+                            ) : (
+                              <button
+                                onClick={() => handleStatusChange(adm.user_id, 'active', adm.role)}
+                                className="px-2.5 py-1 rounded-lg border border-emerald-500/30 bg-emerald-500/10 text-[11px] font-semibold text-emerald-300 hover:bg-emerald-500/20 transition"
+                              >
+                                Enable
+                              </button>
+                            )}
 
-                          {/* Revoke Access Button */}
-                          {!isRevoked && (
-                            <button
-                              onClick={() => handleStatusChange(adm.user_id, 'revoked', adm.role)}
-                              className="px-2.5 py-1 rounded-lg border border-rose-500/30 bg-rose-500/10 text-[11px] font-semibold text-rose-300 hover:bg-rose-500/20 transition"
-                            >
-                              Revoke
-                            </button>
-                          )}
-                        </div>
+                            {/* Revoke Access Button */}
+                            {!isRevoked && (
+                              <button
+                                onClick={() => handleStatusChange(adm.user_id, 'revoked', adm.role)}
+                                className="px-2.5 py-1 rounded-lg border border-rose-500/30 bg-rose-500/10 text-[11px] font-semibold text-rose-300 hover:bg-rose-500/20 transition"
+                              >
+                                Remove
+                              </button>
+                            )}
+                          </div>
+                        )}
                       </td>
                     </tr>
                   )
@@ -340,14 +376,37 @@ export default function AdminManagementPage() {
               </div>
 
               <div>
+                <label className="block text-text-muted mb-1 font-semibold">Temporary Password (Optional)</label>
+                <div className="relative">
+                  <input
+                    type={showTempPassword ? 'text' : 'password'}
+                    placeholder="Leave blank to send email invite"
+                    value={tempPassword}
+                    onChange={(e) => setTempPassword(e.target.value)}
+                    className="w-full rounded-xl border border-white/10 bg-white/5 px-3.5 py-2.5 pr-10 text-white outline-none focus:border-primary/50"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowTempPassword(!showTempPassword)}
+                    aria-label={showTempPassword ? 'Hide password' : 'Show password'}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-white transition p-1"
+                  >
+                    {showTempPassword ? <FiEyeOff size={16} /> : <FiEye size={16} />}
+                  </button>
+                </div>
+              </div>
+
+              <div>
                 <label className="block text-text-muted mb-1 font-semibold">Admin Role *</label>
                 <select
                   value={newRole}
                   onChange={(e) => setNewRole(e.target.value)}
                   className="w-full rounded-xl border border-white/10 bg-[#170e30] px-3.5 py-2.5 text-white outline-none focus:border-primary/50"
                 >
-                  <option value="admin">ADMIN (Standard Management + Unlimited Captions)</option>
-                  <option value="super_admin">SUPER ADMIN (Full Management + Admin Invitations)</option>
+                  <option value="admin">Administrator (Full Operational Access)</option>
+                  <option value="editor">Editor (Content Management)</option>
+                  <option value="support">Support (Customer Management)</option>
+                  {isSuperAdmin && <option value="super_admin">Super Admin (Full Management + Admin Invitations)</option>}
                 </select>
               </div>
 
@@ -365,7 +424,7 @@ export default function AdminManagementPage() {
                   disabled={isSubmitting}
                   className="px-5 py-2 rounded-xl bg-primary text-white font-bold shadow-lg shadow-primary/25 hover:bg-primary-hover transition disabled:opacity-50"
                 >
-                  {isSubmitting ? 'Sending Invitation...' : 'Send Admin Invitation'}
+                  {isSubmitting ? 'Adding Admin...' : 'Add Administrator'}
                 </button>
               </div>
             </form>
@@ -375,3 +434,4 @@ export default function AdminManagementPage() {
     </div>
   )
 }
+

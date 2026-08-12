@@ -155,36 +155,51 @@ async function handlePost(req, res) {
 
   // Admin Account Creation — Super Admin privilege required
   const actor = await authorizeSuperAdmin(req)
-  const { email, full_name, role = 'admin' } = req.body || {}
+  const { email, full_name, role = 'admin', temp_password } = req.body || {}
 
   if (!email || !email.includes('@')) {
     throw Object.assign(new Error('A valid email address is required.'), { status: 400 })
   }
 
-  // Server role validation: Admin cannot assign super_admin role
-  const targetRole = role === 'super_admin' ? 'super_admin' : 'admin'
+  // Server role validation: Non-Super-Admin cannot assign super_admin role
+  const allowedRoles = ['admin', 'editor', 'support', 'super_admin']
+  let targetRole = allowedRoles.includes(role) ? role : 'admin'
+  if (targetRole === 'super_admin' && !actor.isSuperAdmin) {
+    targetRole = 'admin'
+  }
 
   // Check if Auth user exists
   const { data: { users = [] } } = await supabaseAdmin.auth.admin.listUsers()
   let targetUser = users.find((u) => u.email?.toLowerCase() === email.toLowerCase())
 
   if (!targetUser) {
-    // Invite new user via email
-    const { data: inviteData, error: inviteErr } = await supabaseAdmin.auth.admin.inviteUserByEmail(email, {
-      data: { full_name, role: targetRole },
-    })
+    const createPayload = {
+      email,
+      email_confirm: true,
+      user_metadata: { full_name, role: targetRole },
+    }
+    if (temp_password && temp_password.length >= 6) {
+      createPayload.password = temp_password
+    }
 
-    if (inviteErr) {
-      // Fallback: Create user directly if invite disabled
-      const { data: createData, error: createErr } = await supabaseAdmin.auth.admin.createUser({
-        email,
-        email_confirm: true,
-        user_metadata: { full_name, role: targetRole },
-      })
+    if (temp_password) {
+      const { data: createData, error: createErr } = await supabaseAdmin.auth.admin.createUser(createPayload)
       if (createErr) throw createErr
       targetUser = createData.user
     } else {
-      targetUser = inviteData.user
+      // Invite new user via email
+      const { data: inviteData, error: inviteErr } = await supabaseAdmin.auth.admin.inviteUserByEmail(email, {
+        data: { full_name, role: targetRole },
+      })
+
+      if (inviteErr) {
+        // Fallback: Create user directly if invite disabled
+        const { data: createData, error: createErr } = await supabaseAdmin.auth.admin.createUser(createPayload)
+        if (createErr) throw createErr
+        targetUser = createData.user
+      } else {
+        targetUser = inviteData.user
+      }
     }
   }
 
@@ -207,7 +222,7 @@ async function handlePost(req, res) {
 
   return res.json({
     success: true,
-    message: `Admin access granted for ${email}. Invitation sent.`,
+    message: `Admin access granted for ${email}.`,
     data: {
       id: adminRecord.id,
       user_id: targetUser.id,
@@ -261,7 +276,14 @@ async function handlePatch(req, res) {
   }
 
   const updates = { updated_at: new Date().toISOString() }
-  if (role) updates.role = role === 'super_admin' ? 'super_admin' : 'admin'
+  if (role) {
+    const allowedRoles = ['admin', 'editor', 'support', 'super_admin']
+    const desiredRole = allowedRoles.includes(role) ? role : 'admin'
+    if (desiredRole === 'super_admin' && !actor.isSuperAdmin) {
+      throw Object.assign(new Error('Only Super Admin can assign the Super Admin role.'), { status: 403 })
+    }
+    updates.role = desiredRole
+  }
   if (status) updates.status = status
 
   const { data: updated, error } = await supabaseAdmin
