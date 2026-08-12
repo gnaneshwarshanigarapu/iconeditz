@@ -64,7 +64,6 @@ function AppChrome() {
     </>
   )
 }
-}
 
 export default function App() {
   return (

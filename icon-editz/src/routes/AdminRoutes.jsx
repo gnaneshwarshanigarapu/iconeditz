@@ -25,6 +25,8 @@ const DatabaseHealthPage = lazy(() => import('../pages/admin/DatabaseHealthPage'
 const HireRequestsPage = lazy(() => import('../pages/admin/HireRequestsPage'))
 const AiAdminPage = lazy(() => import('../pages/admin/AiAdminPage'))
 const ProjectManagerPage = lazy(() => import('../pages/admin/ProjectManagerPage'))
+const AdminManagementPage = lazy(() => import('../pages/admin/AdminManagementPage'))
+const AdminProfilePage = lazy(() => import('../pages/admin/AdminProfilePage'))
 
 function AdminPage({ title, children }) {
   return (
@@ -72,6 +74,8 @@ export default function AdminRoutes() {
         <Route path="/categories" element={<AdminPage title="Categories"><CategoriesPage /></AdminPage>} />
 
         {/* Additional Admin Tools */}
+        <Route path="/admins" element={<AdminPage title="Administrator Management"><AdminManagementPage /></AdminPage>} />
+        <Route path="/profile" element={<AdminPage title="Admin Profile & Security"><AdminProfilePage /></AdminPage>} />
         <Route path="/ai" element={<AdminPage title="AI Assistant & FAQs"><AiAdminPage /></AdminPage>} />
         <Route path="/hire-requests" element={<AdminPage title="Hire Inquiries"><HireRequestsPage /></AdminPage>} />
         <Route path="/health" element={<AdminPage title="Database Health"><DatabaseHealthPage /></AdminPage>} />

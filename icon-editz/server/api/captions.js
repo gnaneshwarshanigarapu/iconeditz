@@ -5,7 +5,7 @@ import { z } from 'zod'
 import { authenticate } from '../lib/auth.js'
 import { withApi } from '../lib/handler.js'
 import { supabaseAdmin } from '../lib/supabaseAdmin.js'
-import { generateCaptionWithGemini } from '../services/ai/gemini.js'
+import { generateCaption } from '../services/ai/index.js'
 
 const require = createRequire(import.meta.url)
 const Razorpay = require('razorpay')
@@ -53,7 +53,23 @@ const generateSchema = z.object({
  */
 async function getUsage(req, res) {
   const user = await authenticate(req)
-  
+  const isAdmin = user?.role === 'admin'
+
+  if (isAdmin) {
+    return res.json({
+      success: true,
+      data: {
+        is_admin: true,
+        unlimited: true,
+        available_credits: 'Unlimited',
+        free_credits: 'Unlimited',
+        paid_credits: 0,
+        reserved_credits: 0,
+        total_used: 0,
+      },
+    })
+  }
+
   // Try initializing if not present
   await supabaseAdmin.rpc('initialize_caption_user', { p_user_id: user.sub }).catch(() => {})
 
@@ -74,6 +90,8 @@ async function getUsage(req, res) {
   return res.json({
     success: true,
     data: {
+      is_admin: false,
+      unlimited: false,
       free_credits: free,
       paid_credits: paid,
       reserved_credits: reserved,
@@ -86,8 +104,9 @@ async function getUsage(req, res) {
 /**
  * Generate AI Tanglish Caption
  */
-async function generateCaption(req, res) {
+async function generateCaptionHandler(req, res) {
   const user = await authenticate(req)
+  const isAdmin = user?.role === 'admin'
   const body = generateSchema.parse(req.body || {})
 
   // 1. Check video constraints
@@ -98,28 +117,30 @@ async function generateCaption(req, res) {
     throw Object.assign(new Error('Video duration exceeds maximum limit of 60 seconds.'), { status: 400, step: 'video_validation' })
   }
 
-  // 2. Reserve 1 credit atomically via RPC
-  const { data: reserveRes, error: reserveErr } = await supabaseAdmin.rpc('consume_caption_credit', {
-    p_user_id: user.sub,
-  })
+  // 2. If NOT admin, reserve 1 credit atomically via RPC
+  if (!isAdmin) {
+    const { data: reserveRes, error: reserveErr } = await supabaseAdmin.rpc('consume_caption_credit', {
+      p_user_id: user.sub,
+    })
 
-  if (reserveErr) {
-    console.error('[Credit Reservation Error]', reserveErr.message)
-    throw Object.assign(new Error('Database credit reservation failed'), { status: 500, step: 'credit_reservation' })
-  }
+    if (reserveErr) {
+      console.error('[Credit Reservation Error]', reserveErr.message)
+      throw Object.assign(new Error('Database credit reservation failed'), { status: 500, step: 'credit_reservation' })
+    }
 
-  const reservation = Array.isArray(reserveRes) ? reserveRes[0] : reserveRes
-  if (!reservation?.success) {
-    throw Object.assign(
-      new Error(reservation?.message || 'You do not have any caption credits remaining. Please top up to continue.'),
-      { status: 402, step: 'credit_check' }
-    )
+    const reservation = Array.isArray(reserveRes) ? reserveRes[0] : reserveRes
+    if (!reservation?.success) {
+      throw Object.assign(
+        new Error(reservation?.message || 'You do not have any caption credits remaining. Please top up to continue.'),
+        { status: 402, step: 'credit_check' }
+      )
+    }
   }
 
   let aiResult = null
   try {
-    // 3. Call AI Service (Gemini)
-    aiResult = await generateCaptionWithGemini({
+    // 3. Call AI Service (Unified Provider Abstraction)
+    aiResult = await generateCaptionService({
       platform: body.platform,
       style: body.style,
       spokenLanguage: body.spoken_language,
@@ -154,14 +175,17 @@ async function generateCaption(req, res) {
       console.error('[Generation Insert Error]', genErr.message)
     }
 
-    // 5. Finalize credit consumption
-    await supabaseAdmin.rpc('finalize_caption_credit', { p_user_id: user.sub }).catch((e) => {
-      console.error('[Finalize Credit Warning]', e.message)
-    })
+    // 5. If NOT admin, finalize credit consumption
+    if (!isAdmin) {
+      await supabaseAdmin.rpc('finalize_caption_credit', { p_user_id: user.sub }).catch((e) => {
+        console.error('[Finalize Credit Warning]', e.message)
+      })
+    }
 
     return res.json({
       success: true,
       message: 'Caption generated successfully',
+      is_admin: isAdmin,
       data: {
         id: genData?.id || crypto.randomUUID(),
         ...aiResult,
@@ -174,10 +198,12 @@ async function generateCaption(req, res) {
       },
     })
   } catch (err) {
-    // Release credit back on failure
-    await supabaseAdmin.rpc('release_caption_credit', { p_user_id: user.sub }).catch((e) => {
-      console.error('[Release Credit Warning]', e.message)
-    })
+    // Release credit back on failure only for normal users
+    if (!isAdmin) {
+      await supabaseAdmin.rpc('release_caption_credit', { p_user_id: user.sub }).catch((e) => {
+        console.error('[Release Credit Warning]', e.message)
+      })
+    }
 
     console.error('[Caption Generation Failure]', err)
     throw Object.assign(
@@ -405,7 +431,7 @@ export default withApi({
     const route = String(req.query.route || '')
     if (route.endsWith('/create-order')) return createOrder(req, res)
     if (route.endsWith('/verify-payment')) return verifyPayment(req, res)
-    return generateCaption(req, res)
+    return generateCaptionHandler(req, res)
   },
   DELETE: deleteHistory,
 })

@@ -3,25 +3,66 @@ import { supabaseAdmin } from './supabaseAdmin.js'
 export const authenticate = async (req) => {
   const token = req.headers.authorization?.replace(/^Bearer\s+/i, '')
   if (!token) throw Object.assign(new Error('Authentication required'), { status: 401 })
+  
   const { data: { user }, error } = await supabaseAdmin.auth.getUser(token)
   if (error || !user) throw Object.assign(new Error('Invalid or expired Supabase session'), { status: 401 })
-  const metadataRole = user.app_metadata?.role || user.user_metadata?.role
-  const { data: admin } = metadataRole === 'admin' ? { data: null } : await supabaseAdmin.from('admins').select('id').eq('user_id', user.id).eq('status', 'active').is('deleted_at', null).maybeSingle()
-  return { sub: user.id, email: user.email, role: metadataRole || (admin ? 'admin' : 'customer') }
+  
+  // Look up admin record in public.admins
+  const { data: adminRecord } = await supabaseAdmin
+    .from('admins')
+    .select('role, status')
+    .eq('user_id', user.id)
+    .is('deleted_at', null)
+    .maybeSingle()
+
+  let role = 'customer'
+  let status = 'active'
+
+  if (adminRecord) {
+    status = adminRecord.status || 'active'
+    if (status === 'active') {
+      role = adminRecord.role || 'admin'
+    } else {
+      // Disabled or revoked admins do not get admin role privileges
+      role = 'customer'
+    }
+  } else {
+    const metadataRole = user.app_metadata?.role || user.user_metadata?.role
+    if (metadataRole === 'admin' || metadataRole === 'super_admin') {
+      role = metadataRole
+    }
+  }
+
+  return { 
+    sub: user.id, 
+    email: user.email, 
+    role, 
+    status,
+    isSuperAdmin: role === 'super_admin',
+    isAdmin: role === 'super_admin' || role === 'admin'
+  }
 }
 
 export const tryAuthenticate = async (req) => {
-  const token = req.headers.authorization?.replace(/^Bearer\s+/i, '')
-  if (!token) return null
-  const { data: { user }, error } = await supabaseAdmin.auth.getUser(token)
-  if (error || !user) return null
-  const metadataRole = user.app_metadata?.role || user.user_metadata?.role
-  const { data: admin } = metadataRole === 'admin' ? { data: null } : await supabaseAdmin.from('admins').select('id').eq('user_id', user.id).eq('status', 'active').is('deleted_at', null).maybeSingle()
-  return { sub: user.id, email: user.email, role: metadataRole || (admin ? 'admin' : 'customer') }
+  try {
+    return await authenticate(req)
+  } catch {
+    return null
+  }
 }
 
 export const authorizeAdmin = async (req) => {
   const user = await authenticate(req)
-  if (user.role !== 'admin') throw Object.assign(new Error('Admin access required'), { status: 403 })
+  if (!user.isAdmin) {
+    throw Object.assign(new Error('Admin authorization required'), { status: 403 })
+  }
+  return user
+}
+
+export const authorizeSuperAdmin = async (req) => {
+  const user = await authenticate(req)
+  if (!user.isSuperAdmin) {
+    throw Object.assign(new Error('Super Admin authorization required'), { status: 403 })
+  }
   return user
 }

@@ -19,6 +19,7 @@ import {
   FiChevronLeft,
   FiChevronRight,
   FiCpu,
+  FiShield,
 } from 'react-icons/fi'
 import { useAuth } from '../../hooks/useAuth'
 import Logo from '../common/Logo'
@@ -186,6 +187,12 @@ export default function Sidebar({ mobileOpen = false, onMobileClose, collapsed =
           {!collapsed && <span>Media Library</span>}
         </NavLink>
 
+        {/* 11b. Admins Management */}
+        <NavLink to="/admin/admins" className={navClass} title="Admins Management">
+          <FiShield className="text-lg text-amber-400 shrink-0" />
+          {!collapsed && <span>Admins Management</span>}
+        </NavLink>
+
         {/* 12. Settings */}
         <NavLink to="/admin/settings" className={navClass} title="Settings">
           <FiSettings className="text-lg text-gray-400 shrink-0" />
@@ -205,7 +212,7 @@ export default function Sidebar({ mobileOpen = false, onMobileClose, collapsed =
 
       {/* User Footer & Logout */}
       <div className="mt-2 pt-3 border-t border-white/10 shrink-0 flex flex-col gap-2">
-        <div className="flex items-center gap-3 px-1">
+        <NavLink to="/admin/profile" className="flex items-center gap-3 px-1 py-1 rounded-xl hover:bg-white/5 transition" title="View Profile & Security">
           <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/20 text-xs font-bold text-primary border border-primary/30 shrink-0">
             {user?.email?.[0]?.toUpperCase() || 'A'}
           </div>
@@ -215,7 +222,7 @@ export default function Sidebar({ mobileOpen = false, onMobileClose, collapsed =
               <span className="text-[10px] text-text-muted uppercase tracking-wider">{userRole}</span>
             </div>
           )}
-        </div>
+        </NavLink>
 
         <button
           type="button"

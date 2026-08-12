@@ -3,7 +3,7 @@ import React, { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Link, useNavigate } from 'react-router-dom'
 import { 
-  FiHistory, FiCopy, FiTrash2, FiEdit3, FiChevronLeft, FiChevronRight, 
+  FiClock, FiCopy, FiTrash2, FiEdit3, FiChevronLeft, FiChevronRight, 
   FiEye, FiCheck, FiArrowLeft, FiFilm, FiCalendar
 } from 'react-icons/fi'
 import { useAuth } from '../../hooks/useAuth'
@@ -104,7 +104,7 @@ export default function CaptionHistory() {
             </Link>
             <div>
               <h1 className="text-2xl font-extrabold text-white flex items-center gap-2">
-                <FiHistory className="text-primary" /> Caption History
+                <FiClock className="text-primary" /> Caption History
               </h1>
               <p className="text-xs text-text-muted">Review, copy, or edit your previously generated captions</p>
             </div>
@@ -121,7 +121,7 @@ export default function CaptionHistory() {
             <FiFilm size={48} className="mx-auto text-primary/40" />
             <h3 className="text-lg font-bold text-white">No Caption History Found</h3>
             <p className="text-xs text-text-muted max-w-sm mx-auto">
-              You haven't generated any captions yet. Start creating natural Tanglish captions for your Reels now!
+              You haven&apos;t generated any captions yet. Start creating natural Tanglish captions for your Reels now!
             </p>
             <Link
               to="/tools/tanglish-caption"

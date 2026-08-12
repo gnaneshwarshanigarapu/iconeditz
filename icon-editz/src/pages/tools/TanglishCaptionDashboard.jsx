@@ -3,8 +3,8 @@ import React, { useState, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Link, useNavigate } from 'react-router-dom'
 import { 
-  FiUploadCloud, FiVideo, FiCheck, FiCopy, FiRefreshCw, FiEdit3, 
-  FiFilm, FiSliders, FiClock, FiZap, FiTrash2, FiSparkles, FiAlertCircle, FiHistory
+  FiUploadCloud, FiCheck, FiCopy, FiRefreshCw, FiEdit3, 
+  FiFilm, FiSliders, FiZap, FiTrash2, FiAlertCircle, FiClock
 } from 'react-icons/fi'
 import { useAuth } from '../../hooks/useAuth'
 import CaptionPricingModal from '../../components/tools/CaptionPricingModal'
@@ -45,11 +45,12 @@ const STAGES = [
 ]
 
 export default function TanglishCaptionDashboard() {
-  const { user } = useAuth()
+  const { user, isAdmin } = useAuth()
   const navigate = useNavigate()
 
   // State
   const [usage, setUsage] = useState({ available_credits: 3, free_credits: 3, paid_credits: 0, total_used: 0 })
+  const isUserAdmin = Boolean(isAdmin || usage?.is_admin || usage?.unlimited)
   const [loadingUsage, setLoadingUsage] = useState(true)
   const [isPricingOpen, setIsPricingOpen] = useState(false)
 
@@ -184,7 +185,7 @@ export default function TanglishCaptionDashboard() {
       return
     }
 
-    if (usage.available_credits <= 0) {
+    if (!isUserAdmin && usage.available_credits <= 0) {
       setIsPricingOpen(true)
       return
     }
@@ -286,7 +287,7 @@ export default function TanglishCaptionDashboard() {
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6 p-6 rounded-3xl border border-primary/20 bg-surface/80 backdrop-blur-xl">
           <div>
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/20 text-primary text-xs font-semibold uppercase tracking-wider mb-2">
-              <FiSparkles /> Natural Telugu + English
+              <FiZap /> Natural Telugu + English
             </div>
             <h1 className="text-3xl font-extrabold text-white">AI Tanglish Caption Generator</h1>
             <p className="text-sm text-text-muted mt-1">
@@ -295,30 +296,54 @@ export default function TanglishCaptionDashboard() {
           </div>
 
           {/* Credits Box */}
-          <div className="flex items-center gap-4 p-4 rounded-2xl border border-white/10 bg-background/80">
-            <div>
-              <p className="text-xs text-text-muted uppercase font-semibold">AI Caption Credits</p>
-              <div className="flex items-baseline gap-1 mt-0.5">
-                <span className="text-2xl font-extrabold text-white">{usage.available_credits}</span>
-                <span className="text-xs text-text-muted">remaining</span>
+          {isUserAdmin ? (
+            <div className="flex items-center gap-4 p-4 rounded-2xl border border-primary/30 bg-primary/10">
+              <div>
+                <div className="flex items-center gap-1.5 mb-1">
+                  <span className="px-2 py-0.5 rounded bg-gradient-purple text-white text-[10px] font-bold uppercase tracking-wider shadow-sm">
+                    ADMIN
+                  </span>
+                  <span className="text-[11px] text-primary font-semibold">Unlimited Access</span>
+                </div>
+                <div className="flex items-baseline gap-1.5">
+                  <span className="text-xl font-extrabold text-white">Free Unlimited</span>
+                </div>
               </div>
+
+              <Link
+                to="/tools/tanglish-caption/history"
+                className="p-2.5 rounded-xl border border-primary/30 text-white hover:bg-white/5 transition text-xs font-semibold flex items-center gap-1"
+                title="View History"
+              >
+                <FiClock size={16} />
+              </Link>
             </div>
+          ) : (
+            <div className="flex items-center gap-4 p-4 rounded-2xl border border-white/10 bg-background/80">
+              <div>
+                <p className="text-xs text-text-muted uppercase font-semibold">AI Caption Credits</p>
+                <div className="flex items-baseline gap-1 mt-0.5">
+                  <span className="text-2xl font-extrabold text-white">{usage.available_credits}</span>
+                  <span className="text-xs text-text-muted">remaining</span>
+                </div>
+              </div>
 
-            <button
-              onClick={() => setIsPricingOpen(true)}
-              className="px-4 py-2 rounded-xl bg-gradient-purple text-xs font-bold text-white transition hover:shadow-glow-purple flex items-center gap-1.5"
-            >
-              <FiZap /> Top Up
-            </button>
+              <button
+                onClick={() => setIsPricingOpen(true)}
+                className="px-4 py-2 rounded-xl bg-gradient-purple text-xs font-bold text-white transition hover:shadow-glow-purple flex items-center gap-1.5"
+              >
+                <FiZap /> Top Up
+              </button>
 
-            <Link
-              to="/tools/tanglish-caption/history"
-              className="p-2.5 rounded-xl border border-primary/30 text-white hover:bg-white/5 transition text-xs font-semibold flex items-center gap-1"
-              title="View History"
-            >
-              <FiHistory size={16} />
-            </Link>
-          </div>
+              <Link
+                to="/tools/tanglish-caption/history"
+                className="p-2.5 rounded-xl border border-primary/30 text-white hover:bg-white/5 transition text-xs font-semibold flex items-center gap-1"
+                title="View History"
+              >
+                <FiClock size={16} />
+              </Link>
+            </div>
+          )}
         </div>
 
         {/* MAIN UPLOAD & MEDIA PREPARATION WORKFLOW */}
@@ -546,7 +571,7 @@ export default function TanglishCaptionDashboard() {
                     </>
                   ) : (
                     <>
-                      <FiSparkles /> Generate Tanglish Caption (1 Credit)
+                      <FiZap /> {isUserAdmin ? 'Generate Tanglish Caption (Unlimited)' : 'Generate Tanglish Caption (1 Credit)'}
                     </>
                   )}
                 </button>
@@ -686,7 +711,7 @@ export default function TanglishCaptionDashboard() {
                 onClick={handleGenerate}
                 className="px-5 py-3 rounded-xl bg-surface hover:bg-primary/20 border border-primary/30 text-xs font-bold text-white transition flex items-center gap-2"
               >
-                <FiRefreshCw /> Regenerate Caption (1 Credit)
+                <FiRefreshCw /> {isUserAdmin ? 'Regenerate Caption (Unlimited)' : 'Regenerate Caption (1 Credit)'}
               </button>
 
               <button
