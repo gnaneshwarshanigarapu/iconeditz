@@ -8,10 +8,8 @@ import { useSiteContent } from '../hooks/useSiteContent'
 import { organization, website } from '../utils/schema'
 
 export default function Home() {
-  const { content, loading } = useCmsPage('home')
-  const { isHydrated } = useSiteContent()
+  const { content } = useCmsPage('home')
   const seo = content.seo || {}
-  const isLoading = loading || !isHydrated
 
   useEffect(() => {
     const activeElement = document.activeElement
@@ -40,21 +38,14 @@ export default function Home() {
         canonical={seo.canonical || 'https://iconeditz.com/'}
         schema={[organization, website]}
       />
-      <AnimatePresence mode="wait">
-        {isLoading ? (
-          <PageSkeleton key="home-skeleton" page="Home" />
-        ) : (
-          <motion.div
-            key="home-content"
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, filter: 'blur(4px)', transition: { duration: 0.35 } }}
-            transition={{ duration: 0.35, ease: 'easeOut' }}
-          >
-            <PremiumHomepage />
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <motion.div
+        key="home-content"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.2, ease: 'easeOut' }}
+      >
+        <PremiumHomepage />
+      </motion.div>
     </div>
   )
 }

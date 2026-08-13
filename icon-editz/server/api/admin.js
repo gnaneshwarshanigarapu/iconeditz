@@ -25,10 +25,48 @@ const getRazorpay = () => {
 }
 
 /**
- * GET /api/admin — Full server-side aggregated dashboard metrics
+ * GET /api/admin — Full server-side aggregated dashboard metrics & Razorpay health check
  */
 async function dashboard(req, res) {
   await authorizeAdmin(req)
+
+  if (req.query.action === 'razorpay-health') {
+    const keyId = process.env.RAZORPAY_KEY_ID
+    const keySecret = process.env.RAZORPAY_KEY_SECRET
+
+    const backendKeyPresent = Boolean(keyId)
+    const backendSecretPresent = Boolean(keySecret)
+
+    let apiReachable = false
+    let apiMessage = ''
+
+    if (backendKeyPresent && backendSecretPresent) {
+      try {
+        const rzp = getRazorpay()
+        if (rzp) {
+          await rzp.orders.all({ count: 1 })
+          apiReachable = true
+          apiMessage = 'Razorpay Gateway API authenticated and reachable'
+        }
+      } catch (err) {
+        apiReachable = false
+        apiMessage = err.message || 'Razorpay Gateway API unavailable'
+      }
+    } else {
+      apiMessage = 'RAZORPAY_KEY_ID or RAZORPAY_KEY_SECRET missing on backend server'
+    }
+
+    return res.json({
+      success: true,
+      data: {
+        backendKeyPresent,
+        backendSecretPresent,
+        apiReachable,
+        apiMessage,
+        keyIdPrefix: keyId ? `${keyId.slice(0, 8)}...` : null,
+      },
+    })
+  }
 
   // Run all queries in parallel for speed
   const [

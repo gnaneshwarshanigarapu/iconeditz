@@ -25,14 +25,16 @@ const FeaturedProjectsSection = memo(function FeaturedProjectsSection({ visibleP
             className="group overflow-hidden rounded-2xl border border-[#292033] bg-[#110D18] shadow-md transition-all duration-200 hover:border-[#46315C] hover:bg-[#171021]"
           >
             <div className="relative aspect-video overflow-hidden bg-black">
-              {project.videoUrl ? (
+              {project.videoUrl || project.video ? (
                 <video
-                  src={project.videoUrl}
-                  poster={project.thumbnail || '/assets/images/og-icon-editz.png'}
-                  controls
-                  muted
-                  loop
+                  src={project.videoUrl || project.video}
+                  poster={project.thumbnail || project.image_url || '/assets/images/og-icon-editz.png'}
+                  autoPlay={project.videoSettings?.autoplay ?? false}
+                  muted={(project.videoSettings?.autoplay ?? false) ? true : (project.videoSettings?.muted ?? true)}
+                  loop={project.videoSettings?.loop ?? false}
+                  controls={project.videoSettings?.controls ?? true}
                   playsInline
+                  preload="metadata"
                   className="h-full w-full object-cover"
                 />
               ) : (

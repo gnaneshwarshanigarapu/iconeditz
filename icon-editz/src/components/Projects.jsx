@@ -4,16 +4,29 @@ import { useCmsPage } from '../services/cms'
 import { useCMS } from '../hooks/useCMS'
 import { staggerContainer, fadeInUp, scaleIn } from '../utils/animations'
 import { FiPlay, FiX } from 'react-icons/fi'
-import { resolveVideoUrl } from '../utils/media'
+import { resolveVideoUrl, resolveMediaUrl } from '../utils/media'
+
+const defaultVideoSettings = {
+  autoplay: false,
+  muted: true,
+  loop: false,
+  controls: true,
+}
 
 function ProjectPreview({ project }) {
   const videoRef = useRef(null)
-  const videoSrc = resolveVideoUrl(project.videoUrl)
+  const videoSrc = resolveVideoUrl(project.videoUrl || project.video)
+  const vs = {
+    ...defaultVideoSettings,
+    ...(project.videoSettings || {}),
+  }
+  const isAutoplay = Boolean(vs.autoplay)
 
-  const playPreview = () => videoRef.current?.play().catch(() => {})
+  const playPreview = () => {
+    if (!isAutoplay) videoRef.current?.play().catch(() => {})
+  }
   const stopPreview = () => {
-    if (!videoRef.current) return
-    videoRef.current.pause()
+    if (!isAutoplay && videoRef.current) videoRef.current.pause()
   }
 
   return (
@@ -26,12 +39,14 @@ function ProjectPreview({ project }) {
         <video
           ref={videoRef}
           src={videoSrc}
-          muted
-          autoPlay
-          loop
+          poster={resolveMediaUrl(project.thumbnail || project.image_url)}
+          autoPlay={isAutoplay}
+          muted={isAutoplay ? true : Boolean(vs.muted)}
+          loop={Boolean(vs.loop)}
+          controls={Boolean(vs.controls)}
           playsInline
           preload="metadata"
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-90 transition-opacity duration-300 group-hover:opacity-100"
+          className="absolute inset-0 h-full w-full object-cover opacity-90 transition-opacity duration-300 group-hover:opacity-100"
         />
       ) : (
         <div className="flex h-full w-full items-center justify-center text-xs font-semibold text-[#777080]">
@@ -43,15 +58,14 @@ function ProjectPreview({ project }) {
 }
 
 export default function Projects() {
-  const { content } = useCmsPage('Projects Page')
+  const { content } = useCmsPage('projects')
   const { data: managedProjects = [] } = useCMS({ collection: 'projects' })
   const fallbackProjects = content.projects?.items || content.portfolio?.items || content.Projects?.items || content.Portfolio?.items || []
   const rawData = (managedProjects.length ? managedProjects.filter((project) => project.status === 'published').sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0)) : fallbackProjects)
-  const hero = content.hero || content.Hero || {}
 
   const projectsData = rawData.map((item) => ({
     ...item,
-    videoUrl: resolveVideoUrl(item.videoUrl),
+    videoUrl: resolveVideoUrl(item.videoUrl || item.video),
   }))
 
   const categories = ['All', ...new Set(projectsData.map((project) => project.category).filter(Boolean))]
@@ -118,9 +132,7 @@ export default function Projects() {
                   onClick={() => setSelectedProject(project)}
                   className="group cursor-pointer"
                 >
-                  {/* Card Panel (Matches Rules: #110D18, border #292033, hover border #46315C) */}
                   <div className="rounded-2xl border border-[#292033] bg-[#110D18] overflow-hidden hover:border-[#46315C] transition-all h-full flex flex-col shadow-sm">
-                    {/* Media Container */}
                     <div className="relative overflow-hidden h-48 md:h-56 bg-[#110D18]">
                       <div className="h-full w-full transition-transform duration-300 group-hover:scale-105">
                         <ProjectPreview project={project} />
@@ -135,7 +147,6 @@ export default function Projects() {
                       </div>
                     </div>
 
-                    {/* Content (Category: #8B4DFF, Title: #FFFFFF, Description: #B8B2C2) */}
                     <div className="p-6 flex-1 flex flex-col">
                       <p className="text-[#8B4DFF] text-xs font-semibold mb-1.5 uppercase tracking-wider">
                         {project.category}
@@ -147,7 +158,6 @@ export default function Projects() {
                         {project.description}
                       </p>
 
-                      {/* Tags */}
                       <div className="flex flex-wrap gap-2 mt-auto pt-2">
                         {(project.tags || []).map((tag) => (
                           <span
@@ -185,12 +195,16 @@ export default function Projects() {
               className="rounded-2xl border border-[#292033] bg-[#110D18] max-w-3xl w-full max-h-[90vh] overflow-y-auto shadow-2xl"
             >
               <div className="aspect-video bg-[#110D18] relative">
-                {selectedProject.videoUrl ? (
+                {selectedProject.videoUrl || selectedProject.video ? (
                   <video
-                    src={resolveVideoUrl(selectedProject.videoUrl)}
-                    controls
-                    autoPlay
+                    src={resolveVideoUrl(selectedProject.videoUrl || selectedProject.video)}
+                    poster={resolveMediaUrl(selectedProject.thumbnail || selectedProject.image_url)}
+                    autoPlay={selectedProject.videoSettings?.autoplay ?? false}
+                    muted={(selectedProject.videoSettings?.autoplay ?? false) ? true : (selectedProject.videoSettings?.muted ?? true)}
+                    loop={selectedProject.videoSettings?.loop ?? false}
+                    controls={selectedProject.videoSettings?.controls ?? true}
                     playsInline
+                    preload="metadata"
                     className="h-full w-full object-cover"
                   />
                 ) : (

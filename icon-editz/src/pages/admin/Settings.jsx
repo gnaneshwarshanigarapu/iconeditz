@@ -126,12 +126,41 @@ export default function Settings() {
     setCheckingRazorpay(true)
     setRazorpayStatus(null)
     try {
-      const keyId = import.meta.env.VITE_RAZORPAY_KEY_ID
-      if (!keyId) {
-        setRazorpayStatus({ ok: false, msg: 'Missing VITE_RAZORPAY_KEY_ID environment variable' })
-        return
+      const viteKeyId = import.meta.env.VITE_RAZORPAY_KEY_ID
+      const frontendOk = Boolean(viteKeyId)
+
+      // Query backend health check via server API
+      let backendData = null
+      let backendErrorMsg = null
+      try {
+        const res = await supabase.functions.invoke?.('admin') || await fetch('/api/admin?action=razorpay-health').then((r) => r.json())
+        backendData = res.data
+      } catch (err) {
+        backendErrorMsg = err.message
       }
-      setRazorpayStatus({ ok: true, msg: `Razorpay Integration Configured! Key ID: ${keyId.slice(0, 8)}...` })
+
+      const backendKeyOk = Boolean(backendData?.backendKeyPresent)
+      const backendSecretOk = Boolean(backendData?.backendSecretPresent)
+      const apiReachable = Boolean(backendData?.apiReachable)
+
+      const isFullyOk = frontendOk && backendKeyOk && backendSecretOk && apiReachable
+
+      setRazorpayStatus({
+        ok: isFullyOk,
+        frontendOk,
+        backendKeyOk,
+        backendSecretOk,
+        apiReachable,
+        msg: isFullyOk
+          ? `Razorpay Gateway Fully Operational! (Key: ${viteKeyId ? `${viteKeyId.slice(0, 8)}...` : 'Configured'})`
+          : !frontendOk
+          ? 'Missing VITE_RAZORPAY_KEY_ID environment variable'
+          : !backendKeyOk
+          ? 'Missing RAZORPAY_KEY_ID environment variable on backend server'
+          : !backendSecretOk
+          ? 'Missing RAZORPAY_KEY_SECRET environment variable on backend server'
+          : backendErrorMsg || backendData?.apiMessage || 'Razorpay Gateway API unavailable',
+      })
     } catch (err) {
       setRazorpayStatus({ ok: false, msg: err.message })
     } finally {
@@ -543,15 +572,43 @@ export default function Settings() {
           </div>
 
           {razorpayStatus && (
-            <div
-              className={`p-3 rounded-xl border text-xs font-semibold flex items-center gap-2 ${
-                razorpayStatus.ok
-                  ? 'border-[#22C55E]/30 bg-[#22C55E]/10 text-[#22C55E]'
-                  : 'border-[#EF4444]/30 bg-[#EF4444]/10 text-[#EF4444]'
-              }`}
-            >
-              {razorpayStatus.ok ? <FiCheckCircle /> : <FiAlertCircle />}
-              <span>{razorpayStatus.msg}</span>
+            <div className="space-y-3 pt-1">
+              <div
+                className={`p-3 rounded-xl border text-xs font-semibold flex items-center gap-2 ${
+                  razorpayStatus.ok
+                    ? 'border-[#22C55E]/30 bg-[#22C55E]/10 text-[#22C55E]'
+                    : 'border-[#EF4444]/30 bg-[#EF4444]/10 text-[#EF4444]'
+                }`}
+              >
+                {razorpayStatus.ok ? <FiCheckCircle /> : <FiAlertCircle />}
+                <span>{razorpayStatus.msg}</span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 text-[11px]">
+                <div className={`p-2.5 rounded-xl border flex flex-col gap-1 ${razorpayStatus.frontendOk ? 'border-emerald-500/20 bg-emerald-500/5 text-emerald-300' : 'border-red-500/20 bg-red-500/5 text-red-300'}`}>
+                  <span className="font-bold">Frontend Public Key</span>
+                  <span className="text-[10px] opacity-70">VITE_RAZORPAY_KEY_ID</span>
+                  <span className="font-semibold">{razorpayStatus.frontendOk ? 'Configured' : 'Missing'}</span>
+                </div>
+
+                <div className={`p-2.5 rounded-xl border flex flex-col gap-1 ${razorpayStatus.backendKeyOk ? 'border-emerald-500/20 bg-emerald-500/5 text-emerald-300' : 'border-amber-500/20 bg-amber-500/5 text-amber-300'}`}>
+                  <span className="font-bold">Backend Server Key</span>
+                  <span className="text-[10px] opacity-70">RAZORPAY_KEY_ID</span>
+                  <span className="font-semibold">{razorpayStatus.backendKeyOk ? 'Configured' : 'Missing'}</span>
+                </div>
+
+                <div className={`p-2.5 rounded-xl border flex flex-col gap-1 ${razorpayStatus.backendSecretOk ? 'border-emerald-500/20 bg-emerald-500/5 text-emerald-300' : 'border-amber-500/20 bg-amber-500/5 text-amber-300'}`}>
+                  <span className="font-bold">Backend Server Secret</span>
+                  <span className="text-[10px] opacity-70">RAZORPAY_KEY_SECRET</span>
+                  <span className="font-semibold">{razorpayStatus.backendSecretOk ? 'Configured (Hidden)' : 'Missing'}</span>
+                </div>
+
+                <div className={`p-2.5 rounded-xl border flex flex-col gap-1 ${razorpayStatus.apiReachable ? 'border-emerald-500/20 bg-emerald-500/5 text-emerald-300' : 'border-amber-500/20 bg-amber-500/5 text-amber-300'}`}>
+                  <span className="font-bold">Razorpay Gateway API</span>
+                  <span className="text-[10px] opacity-70">api.razorpay.com</span>
+                  <span className="font-semibold">{razorpayStatus.apiReachable ? 'Reachable' : 'Unchecked / Offline'}</span>
+                </div>
+              </div>
             </div>
           )}
         </div>

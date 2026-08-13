@@ -10,6 +10,19 @@ import CmsSectionEditorFields from './CmsSectionEditorFields'
 
 const SECTION_DEFAULTS = {
   'Homepage': {
+    'Navbar': {
+      brandName: 'Icon Editz',
+      logo: '/assets/logos/icon-editz.jpg',
+      items: [
+        { label: 'Home', to: '/', end: true, visible: true },
+        { label: 'About', to: '/about', visible: true },
+        { label: 'Services', to: '/services', visible: true },
+        { label: 'Store', to: '/store', visible: true },
+        { label: 'AI Captions', to: '/tools/tanglish-caption', visible: true },
+        { label: 'Our Works', to: '/projects', visible: true },
+        { label: 'Hire From Us', to: '/hire', visible: true },
+      ],
+    },
     'Hero': {
       eyebrow: 'PREMIUM CREATIVE STUDIO',
       heading: 'Transform your creative vision into reality.',

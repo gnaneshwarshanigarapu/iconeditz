@@ -8,6 +8,7 @@ import {
   FiUser,
   FiCreditCard,
   FiBox,
+  FiDownload,
 } from 'react-icons/fi'
 import DataFilterBar from '../../components/admin/DataFilterBar'
 import OrderDetailDrawer from '../../components/admin/OrderDetailDrawer'
@@ -126,7 +127,7 @@ export default function OrdersPage() {
             <p className="text-xs text-[#707873]">Reading from canonical order ledger ({filteredOrders.length} records)</p>
           </div>
           <button
-            onClick={exportOrdersToExcel}
+            onClick={handleExportExcel}
             className="inline-flex items-center gap-1.5 rounded-xl border border-[#292033] bg-[#171021] px-3 py-1.5 text-xs text-[#B8B2C2] hover:text-[#FFFFFF] transition-all active:scale-95"
           >
             <FiDownload /> Export Excel

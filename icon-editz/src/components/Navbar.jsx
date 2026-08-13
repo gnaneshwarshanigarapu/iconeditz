@@ -25,6 +25,8 @@ export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false)
   const { content } = useCmsPage('home')
   const cms = content.navbar || {}
+  const brandName = cms.brandName || cms.brandText || cms.heading || cms.title || 'Icon Editz'
+  const logoUrl = cms.logo || cms.logoUrl || cms.imageUrl || cms.thumbnail || '/assets/logos/icon-editz.jpg'
   const editableNavItems = Array.isArray(cms.items) && cms.items.length ? cms.items : navItems
   const closeMenu = () => setIsOpen(false)
 
@@ -38,12 +40,12 @@ export default function Navbar() {
             transition={{ duration: 0.35, ease: 'easeOut' }}
             className="h-14 rounded-full border border-[#292033] bg-[#070509]/95 px-4 sm:px-6 backdrop-blur-xl shadow-xl flex items-center justify-between"
           >
-            {/* Logo (Original logo colors, no recoloring) */}
-            <Link to="/" className="flex items-center gap-3" aria-label="Icon Editz home">
+            {/* Logo */}
+            <Link to="/" className="flex items-center gap-3" aria-label={`${brandName} home`}>
               <div className="h-8 w-8 rounded-full overflow-hidden border border-[#292033] flex-shrink-0">
-                <img src="/assets/logos/icon-editz.jpg" alt="Icon Editz" className="h-full w-full object-cover" />
+                <img src={logoUrl} alt={brandName} className="h-full w-full object-cover" />
               </div>
-              <span className="text-sm font-bold tracking-tight text-[#FFFFFF]">Icon Editz</span>
+              <span className="text-sm font-bold tracking-tight text-[#FFFFFF]">{brandName}</span>
             </Link>
 
             {/* Desktop Navigation */}
