@@ -56,7 +56,7 @@ export default function Settings() {
     supabase
       .from('settings')
       .select('*')
-      .eq('id', 'site')
+      .eq('key', 'site')
       .maybeSingle()
       .then(({ data }) => {
         if (data?.value) {
@@ -68,11 +68,14 @@ export default function Settings() {
   const onSubmit = async (formValues) => {
     setNotice('')
     try {
-      const { error } = await supabase.from('settings').upsert({
-        id: 'site',
-        value: formValues,
-        updated_at: new Date().toISOString(),
-      })
+      const { error } = await supabase.from('settings').upsert(
+        {
+          key: 'site',
+          value: formValues,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'key' }
+      )
 
       if (error) throw error
       setNotice('✅ Settings saved successfully!')

@@ -22,3 +22,21 @@ export function resolveVideoUrl(url) {
 
   return url
 }
+
+export function resolveMediaUrl(url, fallback = '/assets/images/og-icon-editz.png') {
+  if (!url) return fallback
+  if (typeof url !== 'string') return fallback
+  const trimmed = url.trim()
+  if (!trimmed) return fallback
+  if (trimmed.startsWith('http://') || trimmed.startsWith('https://') || trimmed.startsWith('data:')) {
+    return trimmed
+  }
+  const filename = trimmed.split('/').pop()
+  if (filename && supabaseVideoMap[filename]) {
+    return supabaseVideoMap[filename]
+  }
+  if (trimmed.startsWith('/')) {
+    return trimmed
+  }
+  return `/${trimmed}`
+}

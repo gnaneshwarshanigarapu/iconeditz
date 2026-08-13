@@ -6,8 +6,7 @@ export const useSettings = () =>
   useQuery({
     queryKey: queryKeys.settings,
     queryFn: async () => (await api.get('/api/settings')).data || {},
-    staleTime: 10 * 60 * 1000,
-    gcTime: 30 * 60 * 1000,
-    refetchOnWindowFocus: false,
-    refetchOnMount: false,
+    staleTime: 0,
+    gcTime: 5 * 60 * 1000,
+    refetchOnMount: true,
   })

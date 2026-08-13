@@ -34,9 +34,19 @@
 }
 
 @layer components {
-  .admin-input { @apply w-full rounded-xl border border-[#292033] bg-[#110D18] px-3.5 py-2.5 text-sm text-[#FFFFFF] outline-none transition placeholder:text-[#777080] focus:border-[#8B4DFF] focus:ring-2 focus:ring-[#8B4DFF]/12; }
-  .admin-button-primary { @apply inline-flex items-center gap-2 rounded-xl bg-[#8B4DFF] px-4 py-2.5 text-sm font-semibold text-white shadow-md transition hover:bg-[#A66BFF] disabled:cursor-not-allowed disabled:opacity-60; }
-  .admin-button-secondary { @apply inline-flex items-center gap-2 rounded-xl border border-[#292033] bg-[#110D18] px-3.5 py-2.5 text-sm font-medium text-[#FFFFFF] transition hover:bg-[#171021] hover:border-[#46315C]; }
+  .admin-input {
+    @apply w-full rounded-xl border border-[#292033] bg-[#110D18] px-3.5 py-2.5 text-sm text-[#FFFFFF] outline-none transition placeholder:text-[#777080];
+  }
+  .admin-input:focus {
+    border-color: #8B4DFF;
+    box-shadow: 0 0 0 3px rgba(139, 77, 255, 0.12);
+  }
+  .admin-button-primary {
+    @apply inline-flex items-center gap-2 rounded-xl bg-[#8B4DFF] px-4 py-2.5 text-sm font-semibold text-white shadow-md transition hover:bg-[#A66BFF] disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .admin-button-secondary {
+    @apply inline-flex items-center gap-2 rounded-xl border border-[#292033] bg-[#110D18] px-3.5 py-2.5 text-sm font-medium text-[#FFFFFF] transition hover:bg-[#171021] hover:border-[#46315C];
+  }
 }
 
 * {

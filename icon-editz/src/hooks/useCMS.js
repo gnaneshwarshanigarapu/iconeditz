@@ -9,8 +9,7 @@ export const useCMS = (params = {}) =>
       const search = new URLSearchParams(Object.entries(params).filter(([, value]) => value))
       return (await api.get(`/api/cms?${search}`)).data ?? {}
     },
-    staleTime: 10 * 60 * 1000, // 10 minutes
-    gcTime: 30 * 60 * 1000, // 30 minutes
-    refetchOnMount: false,
-    refetchOnWindowFocus: false,
+    staleTime: 0,
+    gcTime: 5 * 60 * 1000,
+    refetchOnMount: true,
   })
