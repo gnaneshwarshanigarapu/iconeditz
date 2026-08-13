@@ -81,8 +81,9 @@ export default function EditProduct() {
       console.log('[Edit Product Submit Patch]', patch)
       await updateProduct(id, patch)
 
-      // Create Razorpay Payment Link if checkbox was checked and no link existed
-      if (formData.also_create_razorpay && !product.paymentLink && !product.payment_link) {
+      // Create Razorpay Payment Link ONLY if checkbox was checked AND no payment link already exists
+      const existingLink = product.payment_link_url || product.paymentLinkUrl
+      if (formData.also_create_razorpay && !existingLink) {
         try {
           await createPaymentLink(id)
         } catch {

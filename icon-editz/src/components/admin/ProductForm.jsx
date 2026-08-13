@@ -28,7 +28,7 @@ export default function ProductForm({ mode = 'create', initialData = {}, onSubmi
     download_url: initialData.downloadUrl || initialData.download_url || initialData.zip_path || '',
     thumbnail: initialData.thumbnailUrl || initialData.thumbnail || initialData.thumbnail_path || '',
     main_image: initialData.imageUrl || initialData.mainImage || initialData.main_image || initialData.thumbnail || '',
-    also_create_razorpay: Boolean(initialData.also_create_razorpay ?? !initialData.payment_link),
+    also_create_razorpay: Boolean(initialData.also_create_razorpay ?? (!initialData.payment_link_url && !initialData.paymentLinkUrl && mode === 'add')),
     features: Array.isArray(initialData.features) ? initialData.features : [],
     benefits: Array.isArray(initialData.benefits) ? initialData.benefits : [],
     gallery_images: Array.isArray(initialData.galleryImages || initialData.gallery_images || initialData.screenshots)
@@ -219,7 +219,7 @@ export default function ProductForm({ mode = 'create', initialData = {}, onSubmi
     onSubmit(formData)
   }
 
-  const existingPaymentLink = formData.payment_link || initialData.paymentLink || initialData.payment_link
+  const existingPaymentLink = formData.payment_link_url || initialData.payment_link_url || initialData.paymentLinkUrl
 
   return (
     <div className="max-w-5xl mx-auto space-y-6 pb-12">
@@ -502,6 +502,9 @@ export default function ProductForm({ mode = 'create', initialData = {}, onSubmi
                 </span>
               </div>
               <p className="text-xs font-mono text-[#8B4DFF] truncate">{existingPaymentLink}</p>
+              <p className="text-[11px] text-[#777080] italic">
+                Existing payment link will be reused. Editing this product will not create another Razorpay link.
+              </p>
               <div className="flex gap-2 pt-1">
                 <a
                   href={existingPaymentLink}
@@ -519,7 +522,7 @@ export default function ProductForm({ mode = 'create', initialData = {}, onSubmi
                   }}
                   className="inline-flex items-center gap-1 rounded-lg border border-[#292033] bg-[#171021] px-3 py-1.5 text-xs font-semibold text-white hover:border-[#8B4DFF]/40"
                 >
-                  <FiCopy /> Copy
+                  <FiCopy /> Copy Link
                 </button>
               </div>
             </div>
@@ -532,7 +535,7 @@ export default function ProductForm({ mode = 'create', initialData = {}, onSubmi
                 onChange={handleChange}
                 className="h-4 w-4 rounded border-[#292033] bg-[#110D18] text-[#8B4DFF] focus:ring-0 accent-[#8B4DFF]"
               />
-              <span className="text-xs font-semibold text-[#FFFFFF]">Also create Razorpay Payment Link after save</span>
+              <span className="text-xs font-semibold text-[#FFFFFF]">Create Razorpay Payment Link after save</span>
             </label>
           )}
         </div>
