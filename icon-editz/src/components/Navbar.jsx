@@ -17,8 +17,8 @@ const navItems = [
 const linkClass = ({ isActive }) =>
   `inline-flex items-center justify-center rounded-full px-4 py-1.5 text-xs font-semibold whitespace-nowrap transition-all duration-200 ${
     isActive
-      ? 'bg-[#3b236e] text-white border border-purple-400/30 shadow-sm'
-      : 'text-white/80 hover:text-white hover:bg-white/5'
+      ? 'bg-[#8B4DFF]/15 text-[#8B4DFF] border border-[#8B4DFF]/40'
+      : 'text-[#A6ADA8] hover:text-[#F5F5F7] hover:bg-[#151C18]'
   }`
 
 export default function Navbar() {
@@ -36,14 +36,14 @@ export default function Navbar() {
             initial={{ y: -20, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             transition={{ duration: 0.35, ease: 'easeOut' }}
-            className="h-14 rounded-full border border-purple-500/20 bg-[#0c0717]/90 px-4 sm:px-6 backdrop-blur-xl shadow-2xl shadow-purple-950/60 flex items-center justify-between"
+            className="h-14 rounded-full border border-[#242D28] bg-[#080D0B]/95 px-4 sm:px-6 backdrop-blur-xl shadow-xl flex items-center justify-between"
           >
             {/* Logo */}
             <Link to="/" className="flex items-center gap-3" aria-label="Icon Editz home">
-              <div className="h-8 w-8 rounded-full overflow-hidden border border-purple-400/30 flex-shrink-0">
+              <div className="h-8 w-8 rounded-full overflow-hidden border border-[#242D28] flex-shrink-0">
                 <img src="/assets/logos/icon-editz.jpg" alt="Icon Editz" className="h-full w-full object-cover" />
               </div>
-              <span className="text-sm font-bold tracking-tight text-white">Icon Editz</span>
+              <span className="text-sm font-bold tracking-tight text-[#F5F5F7]">Icon Editz</span>
             </Link>
 
             {/* Desktop Navigation */}
@@ -59,7 +59,7 @@ export default function Navbar() {
             <button
               type="button"
               onClick={() => setIsOpen((open) => !open)}
-              className="md:hidden rounded-full p-2 text-white hover:bg-white/10"
+              className="md:hidden rounded-full p-2 text-[#F5F5F7] hover:bg-[#151C18]"
               aria-label="Toggle navigation"
               aria-expanded={isOpen}
             >
@@ -95,7 +95,7 @@ export default function Navbar() {
               exit={{ y: '-100%' }}
               transition={{ type: 'spring', stiffness: 360, damping: 36 }}
               onClick={(event) => event.stopPropagation()}
-              className="border-b border-purple-500/20 bg-[#0c0717] px-6 pb-8 pt-24 shadow-2xl"
+              className="border-b border-[#242D28] bg-[#080D0B] px-6 pb-8 pt-24 shadow-2xl"
             >
               <nav aria-label="Mobile navigation" className="mx-auto flex max-w-sm flex-col items-center gap-3">
                 {editableNavItems.filter((item) => item.visible !== false).map((item, idx) => (

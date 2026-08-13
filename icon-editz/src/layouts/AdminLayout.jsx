@@ -9,10 +9,7 @@ export default function AdminLayout({ children, title = 'Dashboard', eyebrow = '
 
   return (
     <ToastProvider>
-      <div className="min-h-screen bg-[#090514] text-text font-sans selection:bg-primary selection:text-white">
-        {/* Dynamic Background Mesh */}
-        <div className="fixed inset-0 pointer-events-none bg-[radial-gradient(ellipse_at_top_left,_rgba(157,92,255,0.15),transparent_45%),radial-gradient(ellipse_at_bottom_right,_rgba(120,50,255,0.1),transparent_50%)]" />
-
+      <div className="min-h-screen bg-[#080D0B] text-[#F5F5F7] font-sans selection:bg-[#8B4DFF] selection:text-white">
         {/* Sidebar */}
         <Sidebar
           mobileOpen={mobileOpen}

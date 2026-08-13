@@ -15,11 +15,7 @@ export default function Hero({ content: suppliedContent }) {
 
   if (hero.visible === false) return null
   return (
-    <section id="hero" className="relative min-h-[90vh] pt-32 sm:pt-40 pb-20 overflow-hidden bg-[#050308]">
-      {/* Dynamic Ambient Glow Backdrops */}
-      <div className="pointer-events-none absolute top-1/4 right-1/4 -z-10 h-[500px] w-[500px] rounded-full bg-[radial-gradient(circle,_rgba(139,92,246,0.28),transparent_70%)] blur-[120px]" />
-      <div className="pointer-events-none absolute top-10 left-10 -z-10 h-80 w-80 rounded-full bg-[radial-gradient(circle,_rgba(168,85,247,0.18),transparent_70%)] blur-[100px]" />
-
+    <section id="hero" className="relative min-h-[85vh] pt-32 sm:pt-40 pb-20 overflow-hidden bg-[#080D0B]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-12">
         <div className="grid items-center gap-12 lg:grid-cols-12">
           {/* Left Column: Eyebrow, Headline, Copy & Buttons */}
@@ -27,33 +23,29 @@ export default function Hero({ content: suppliedContent }) {
             initial={{ opacity: 0, x: -25 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.5, ease: 'easeOut' }}
-            className="lg:col-span-7 space-y-7 text-left"
+            className="lg:col-span-7 space-y-6 text-left"
           >
             {/* Eyebrow / Tagline */}
             <div>
-              <span className="text-xs font-semibold uppercase tracking-[0.36em] text-purple-400">
+              <span className="text-xs font-semibold uppercase tracking-[0.3em] text-[#8B4DFF]">
                 {hero.eyebrow || hero.badgeText || 'PREMIUM CREATIVE STUDIO'}
               </span>
             </div>
 
-            {/* Headline */}
-            <h1 className="text-4xl sm:text-5xl lg:text-7xl font-bold tracking-tight text-white leading-[1.05]">
-              {hero.heading || (
-                <>
-                  CRAFTING HIGH-IMPACT VIDEO EDITS & MOTION GRAPHICS
-                </>
-              )}
+            {/* Main Title */}
+            <h1 className="text-4xl sm:text-5xl lg:text-7xl font-bold tracking-tight text-[#F5F5F7] leading-[1.08]">
+              {hero.heading || 'ICON EDITZ'}
             </h1>
 
             {/* Subtitle */}
             {(hero.subtitle || hero.titleLine2) && (
-              <p className="text-base sm:text-lg font-medium text-purple-300">
-                {hero.subtitle || hero.titleLine2 || 'We turn raw footage into cinematic storytelling.'}
+              <p className="text-base sm:text-lg font-medium text-[#A6ADA8]">
+                {hero.subtitle || hero.titleLine2 || 'Crafting High-Impact Video Edits & Motion Graphics'}
               </p>
             )}
 
             {/* Description */}
-            <p className="text-base leading-relaxed text-text-muted max-w-xl font-normal">
+            <p className="text-sm sm:text-base leading-relaxed text-[#707873] max-w-xl font-normal">
               {hero.description ||
                 'Specializing in Instagram Reels, Wedding Highlights, 3D Lyric Videos, and YouTube Motion Graphics.'}
             </p>
@@ -62,7 +54,7 @@ export default function Hero({ content: suppliedContent }) {
             <div className="flex flex-wrap items-center gap-4 pt-2">
               <Link
                 to={hero.primaryUrl || hero.primaryHref || hero.primaryCtaLink || '/projects'}
-                className="inline-flex items-center gap-2.5 rounded-full bg-gradient-to-r from-violet-600 to-fuchsia-500 px-7 py-3.5 text-sm font-bold text-white shadow-lg shadow-purple-900/50 hover:scale-105 active:scale-95 transition-all"
+                className="inline-flex items-center gap-2.5 rounded-full bg-[#8B4DFF] hover:bg-[#A66BFF] px-7 py-3.5 text-sm font-semibold text-white shadow-md transition-all duration-200"
               >
                 <span>{hero.primaryCtaText || hero.primaryLabel || 'Explore Projects'}</span>
                 <span className="flex h-5 w-5 items-center justify-center rounded-full bg-white/20 text-xs">
@@ -72,18 +64,18 @@ export default function Hero({ content: suppliedContent }) {
 
               <Link
                 to={hero.secondaryUrl || hero.secondaryHref || hero.secondaryCtaLink || '/hire'}
-                className="inline-flex items-center gap-2 rounded-full border border-purple-500/30 bg-purple-500/10 px-7 py-3.5 text-sm font-semibold text-white hover:bg-purple-500/20 hover:border-purple-400/50 transition-all"
+                className="inline-flex items-center gap-2 rounded-full border border-[#242D28] bg-transparent hover:bg-[#151C18] hover:border-[#8B4DFF] px-7 py-3.5 text-sm font-semibold text-[#F5F5F7] transition-all duration-200"
               >
                 <span>{hero.secondaryCtaText || hero.secondaryLabel || 'Hire Me'}</span>
               </Link>
             </div>
 
             {/* Badges Row */}
-            <div className="flex flex-wrap gap-2.5 pt-2">
+            <div className="flex flex-wrap gap-2 pt-2">
               {badges.map((badge, idx) => (
                 <span
                   key={idx}
-                  className="rounded-full border border-white/10 bg-white/5 px-3.5 py-1.5 text-xs font-medium text-white/70"
+                  className="rounded-full border border-[#242D28] bg-[#101613] px-3.5 py-1 text-xs font-medium text-[#A6ADA8]"
                 >
                   {badge}
                 </span>
@@ -91,7 +83,7 @@ export default function Hero({ content: suppliedContent }) {
             </div>
           </motion.div>
 
-          {/* Right Column: Icon Editz Logo Frame with Glowing Backlight */}
+          {/* Right Column: Icon Editz Logo Preview Card */}
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
@@ -100,25 +92,21 @@ export default function Hero({ content: suppliedContent }) {
           >
             <div
               onClick={() => setShowreelModalOpen(true)}
-              className="group relative flex h-[min(400px,calc(100vw-3rem))] w-[min(400px,calc(100vw-3rem))] items-center justify-center rounded-3xl border border-violet-500/20 bg-white/5 p-8 shadow-[0_24px_70px_rgba(0,0,0,.32)] backdrop-blur-xl cursor-pointer"
+              className="group relative flex h-[min(380px,calc(100vw-3rem))] w-[min(380px,calc(100vw-3rem))] items-center justify-center rounded-2xl border border-[#242D28] bg-[#101613] p-8 shadow-xl cursor-pointer hover:border-[#8B4DFF]/50 transition-colors"
             >
-              {/* Backlight Glow Behind Card */}
-              <div aria-hidden="true" className="absolute inset-8 rounded-full bg-[radial-gradient(circle,rgba(139,92,246,.45),transparent_68%)] blur-2xl pointer-events-none" />
-
-              {/* Icon Editz Brand Logo Container */}
-              <div className="relative overflow-hidden rounded-2xl border border-purple-400/30 bg-black/70 p-4 shadow-2xl transition-transform duration-300 group-hover:scale-105">
+              <div className="relative overflow-hidden rounded-xl border border-[#242D28] bg-[#080D0B] p-4 shadow-lg transition-transform duration-300 group-hover:scale-105">
                 <img
                   src="/assets/logos/icon-editz.jpg"
                   alt="ICON EDITZ ALL ROUNDER"
                   decoding="async"
                   fetchPriority="high"
-                  className="h-52 sm:h-60 w-auto object-contain rounded-xl"
+                  className="h-48 sm:h-56 w-auto object-contain rounded-lg"
                 />
 
                 {/* Play Icon Overlay for Showreel */}
                 <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-90 group-hover:opacity-100 transition-opacity">
-                  <div className="flex h-14 w-14 items-center justify-center rounded-full bg-violet-600/90 text-white shadow-xl shadow-purple-900/80 transition-transform duration-300 group-hover:scale-110">
-                    <FiPlay className="text-2xl ml-1" />
+                  <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#8B4DFF] text-white shadow-lg transition-transform duration-300 group-hover:scale-110">
+                    <FiPlay className="text-xl ml-1" />
                   </div>
                 </div>
               </div>

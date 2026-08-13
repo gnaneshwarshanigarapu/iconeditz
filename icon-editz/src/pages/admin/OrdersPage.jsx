@@ -76,30 +76,30 @@ export default function OrdersPage() {
     <div className="flex flex-col gap-6 max-w-7xl mx-auto space-y-2">
       {/* Dashboard Summary Cards */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
-        <div className="rounded-2xl border border-white/10 bg-[#0e081f]/90 p-4 shadow-xl backdrop-blur-xl">
-          <p className="text-[10px] font-bold uppercase text-text-muted">Total Orders</p>
-          <p className="text-xl font-black text-white mt-1">{filteredOrders.length}</p>
-          <p className="text-[11px] font-semibold text-emerald-400 mt-1">{paidOrders.length} Paid</p>
+        <div className="rounded-2xl border border-[#242D28] bg-[#101613] p-4 shadow-sm">
+          <p className="text-[10px] font-bold uppercase text-[#A6ADA8]">Total Orders</p>
+          <p className="text-xl font-black text-[#F5F5F7] mt-1">{filteredOrders.length}</p>
+          <p className="text-[11px] font-semibold text-[#22C55E] mt-1">{paidOrders.length} Paid</p>
         </div>
-        <div className="rounded-2xl border border-white/10 bg-[#0e081f]/90 p-4 shadow-xl backdrop-blur-xl">
-          <p className="text-[10px] font-bold uppercase text-text-muted">Total Revenue</p>
-          <p className="text-xl font-black text-emerald-400 mt-1">₹{totalRevenue.toLocaleString('en-IN')}</p>
-          <p className="text-[11px] font-semibold text-text-muted mt-1">Verified Sales</p>
+        <div className="rounded-2xl border border-[#242D28] bg-[#101613] p-4 shadow-sm">
+          <p className="text-[10px] font-bold uppercase text-[#A6ADA8]">Total Revenue</p>
+          <p className="text-xl font-black text-[#22C55E] mt-1">₹{totalRevenue.toLocaleString('en-IN')}</p>
+          <p className="text-[11px] font-semibold text-[#707873] mt-1">Verified Sales</p>
         </div>
-        <div className="rounded-2xl border border-white/10 bg-[#0e081f]/90 p-4 shadow-xl backdrop-blur-xl">
-          <p className="text-[10px] font-bold uppercase text-text-muted">Downloads</p>
-          <p className="text-xl font-black text-cyan-400 mt-1">{paidOrders.length * 2}</p>
-          <p className="text-[11px] font-semibold text-text-muted mt-1">Digital Files</p>
+        <div className="rounded-2xl border border-[#242D28] bg-[#101613] p-4 shadow-sm">
+          <p className="text-[10px] font-bold uppercase text-[#A6ADA8]">Downloads</p>
+          <p className="text-xl font-black text-[#8B4DFF] mt-1">{paidOrders.length * 2}</p>
+          <p className="text-[11px] font-semibold text-[#707873] mt-1">Digital Files</p>
         </div>
-        <div className="rounded-2xl border border-white/10 bg-[#0e081f]/90 p-4 shadow-xl backdrop-blur-xl">
-          <p className="text-[10px] font-bold uppercase text-text-muted">Average Order</p>
-          <p className="text-xl font-black text-purple-400 mt-1">₹{avgOrderValue.toLocaleString('en-IN')}</p>
-          <p className="text-[11px] font-semibold text-text-muted mt-1">Per Customer</p>
+        <div className="rounded-2xl border border-[#242D28] bg-[#101613] p-4 shadow-sm">
+          <p className="text-[10px] font-bold uppercase text-[#A6ADA8]">Average Order</p>
+          <p className="text-xl font-black text-[#8B4DFF] mt-1">₹{avgOrderValue.toLocaleString('en-IN')}</p>
+          <p className="text-[11px] font-semibold text-[#707873] mt-1">Per Customer</p>
         </div>
-        <div className="rounded-2xl border border-white/10 bg-[#0e081f]/90 p-4 shadow-xl backdrop-blur-xl">
-          <p className="text-[10px] font-bold uppercase text-text-muted">{"Today's Sales"}</p>
-          <p className="text-xl font-black text-white mt-1">{todayPaidOrders.length} paid</p>
-          <p className="text-[11px] font-semibold text-emerald-400 mt-1">
+        <div className="rounded-2xl border border-[#242D28] bg-[#101613] p-4 shadow-sm">
+          <p className="text-[10px] font-bold uppercase text-[#A6ADA8]">{"Today's Sales"}</p>
+          <p className="text-xl font-black text-[#F5F5F7] mt-1">{todayPaidOrders.length} paid</p>
+          <p className="text-[11px] font-semibold text-[#22C55E] mt-1">
             ₹{todayRevenue.toLocaleString('en-IN')}
           </p>
         </div>
@@ -119,15 +119,15 @@ export default function OrdersPage() {
       />
 
       {/* Orders Table */}
-      <div className="rounded-2xl border border-white/10 bg-[#120c24]/90 p-6 shadow-xl backdrop-blur-xl">
+      <div className="rounded-2xl border border-[#242D28] bg-[#101613] p-6 shadow-sm">
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h3 className="text-base font-bold text-white">Verified Customer Orders</h3>
-            <p className="text-xs text-text-muted">Reading from canonical order ledger ({filteredOrders.length} records)</p>
+            <h3 className="text-base font-bold text-[#F5F5F7]">Verified Customer Orders</h3>
+            <p className="text-xs text-[#707873]">Reading from canonical order ledger ({filteredOrders.length} records)</p>
           </div>
           <button
             onClick={() => refetch()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-text-muted hover:text-white transition-all active:scale-95"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#242D28] bg-[#151C18] px-3 py-1.5 text-xs text-[#A6ADA8] hover:text-[#F5F5F7] transition-all active:scale-95"
           >
             <FiRefreshCw /> Refresh Orders
           </button>
@@ -136,38 +136,38 @@ export default function OrdersPage() {
         {isLoading ? (
           <div className="space-y-3 py-8">
             {Array.from({ length: 5 }).map((_, i) => (
-              <div key={i} className="h-14 w-full animate-pulse rounded-xl bg-white/5" />
+              <div key={i} className="h-14 w-full animate-pulse rounded-xl bg-[#151C18]" />
             ))}
           </div>
         ) : isError ? (
-          <div className="py-12 text-center text-xs text-rose-400">
+          <div className="py-12 text-center text-xs text-[#EF4444]">
             <p className="font-bold text-sm">Unable to load orders from database.</p>
-            <p className="text-text-muted mt-1">{error?.message || 'Failed to communicate with canonical order ledger.'}</p>
+            <p className="text-[#707873] mt-1">{error?.message || 'Failed to communicate with canonical order ledger.'}</p>
             <button
               onClick={() => refetch()}
-              className="mt-4 inline-flex items-center gap-1.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-2 text-xs font-bold text-rose-300 hover:bg-rose-500/20 transition-all active:scale-95"
+              className="mt-4 inline-flex items-center gap-1.5 rounded-xl border border-[#EF4444]/30 bg-[#EF4444]/10 px-4 py-2 text-xs font-bold text-[#EF4444] hover:bg-[#EF4444]/20 transition-all active:scale-95"
             >
               <FiRefreshCw /> Retry Loading Orders
             </button>
           </div>
         ) : filteredOrders.length === 0 ? (
-          <div className="py-12 text-center text-xs text-text-muted">No matching orders found in database.</div>
+          <div className="py-12 text-center text-xs text-[#707873]">No matching orders found in database.</div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-white/10 text-text-muted uppercase tracking-wider">
-                  <th className="py-3.5 px-4">Order ID</th>
+                <tr className="border-b border-[#242D28] bg-[#151C18] text-[#A6ADA8] uppercase text-[10px] tracking-wider">
+                  <th className="py-3.5 px-4 rounded-l-lg">Order ID</th>
                   <th className="py-3.5 px-4">Customer Name & Email</th>
                   <th className="py-3.5 px-4">Product Items & Qty</th>
                   <th className="py-3.5 px-4">Total Amount</th>
                   <th className="py-3.5 px-4">Razorpay Payment ID</th>
                   <th className="py-3.5 px-4">Status</th>
                   <th className="py-3.5 px-4">Date</th>
-                  <th className="py-3.5 px-4 text-right">Actions</th>
+                  <th className="py-3.5 px-4 text-right rounded-r-lg">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/5">
+              <tbody className="divide-y divide-[#242D28]">
                 {filteredOrders.map((order) => {
                   const canonicalId = order.order_id || order.razorpay_order_id || order.id
                   const email = order.customer_email || order.user_email || order.email || ''
@@ -180,44 +180,44 @@ export default function OrdersPage() {
                   const extraCount = items.length - 1
 
                   return (
-                    <tr key={order.id} className="hover:bg-white/[0.02] transition-colors">
-                      <td className="py-3.5 px-4 font-mono font-bold text-white">#{canonicalId}</td>
+                    <tr key={order.id} className="hover:bg-[#151C18] transition-colors">
+                      <td className="py-3.5 px-4 font-mono font-bold text-[#F5F5F7]">#{canonicalId}</td>
                       <td className="py-3.5 px-4">
                         <div>
-                          <p className="font-semibold text-white">{name}</p>
-                          <p className="text-[11px] text-text-muted">{email}</p>
+                          <p className="font-semibold text-[#F5F5F7]">{name}</p>
+                          <p className="text-[11px] text-[#707873]">{email}</p>
                         </div>
                       </td>
-                      <td className="py-3.5 px-4 text-white font-medium">
+                      <td className="py-3.5 px-4 text-[#F5F5F7] font-medium">
                         <div>
-                          <span className="font-semibold text-white">{mainItemName}</span>
-                          {extraCount > 0 && <span className="ml-1 text-[10px] text-primary font-bold">+{extraCount} more</span>}
-                          <p className="text-[10px] text-text-muted">Qty: {items[0]?.quantity || 1}</p>
+                          <span className="font-semibold text-[#F5F5F7]">{mainItemName}</span>
+                          {extraCount > 0 && <span className="ml-1 text-[10px] text-[#8B4DFF] font-bold">+{extraCount} more</span>}
+                          <p className="text-[10px] text-[#707873]">Qty: {items[0]?.quantity || 1}</p>
                         </div>
                       </td>
-                      <td className="py-3.5 px-4 font-bold text-emerald-400">₹{(order.amount || order.total_amount || 0).toLocaleString('en-IN')}</td>
-                      <td className="py-3.5 px-4 font-mono text-[11px] text-text-muted">
+                      <td className="py-3.5 px-4 font-bold text-[#22C55E]">₹{(order.amount || order.total_amount || 0).toLocaleString('en-IN')}</td>
+                      <td className="py-3.5 px-4 font-mono text-[11px] text-[#707873]">
                         {order.razorpay_payment_id || order.razorpay_order_id || 'N/A'}
                       </td>
                       <td className="py-3.5 px-4">
                         <span
                           className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-semibold text-[10px] ${
                             isPaidOrder
-                              ? 'bg-emerald-500/10 border border-emerald-500/20 text-emerald-400'
-                              : 'bg-amber-500/10 border border-amber-500/20 text-amber-400'
+                              ? 'bg-[#22C55E]/15 border border-[#22C55E]/30 text-[#22C55E]'
+                              : 'bg-[#F59E0B]/15 border border-[#F59E0B]/30 text-[#F59E0B]'
                           }`}
                         >
                           {isPaidOrder ? <FiCheckCircle className="text-[10px]" /> : <FiClock className="text-[10px]" />}
                           {isPaidOrder ? 'PAID' : (order.payment_status || order.status || 'PENDING').toUpperCase()}
                         </span>
                       </td>
-                      <td className="py-3.5 px-4 text-text-muted">
+                      <td className="py-3.5 px-4 text-[#707873]">
                         {order.created_at ? new Date(order.created_at).toLocaleDateString('en-IN') : 'Recent'}
                       </td>
                       <td className="py-3.5 px-4 text-right">
                         <button
                           onClick={() => setSelectedOrder(order)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-xs font-semibold text-white hover:bg-white/10 transition-colors"
+                          className="inline-flex items-center gap-1 rounded-lg border border-[#242D28] bg-[#151C18] px-2.5 py-1 text-xs font-semibold text-[#F5F5F7] hover:border-[#8B4DFF]/40 transition-colors"
                         >
                           <FiEye /> Details
                         </button>

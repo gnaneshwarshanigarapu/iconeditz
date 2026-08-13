@@ -26,12 +26,12 @@ import { api } from '../../services/api'
 import { supabase } from '../../utils/supabase'
 
 const STATUS_COLORS = {
-  paid: 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400',
-  success: 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400',
-  captured: 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400',
-  pending: 'bg-amber-500/10 border-amber-500/20 text-amber-400',
-  failed: 'bg-rose-500/10 border-rose-500/20 text-rose-400',
-  refunded: 'bg-violet-500/10 border-violet-500/20 text-violet-400',
+  paid: 'bg-[#22C55E]/15 border-[#22C55E]/30 text-[#22C55E]',
+  success: 'bg-[#22C55E]/15 border-[#22C55E]/30 text-[#22C55E]',
+  captured: 'bg-[#22C55E]/15 border-[#22C55E]/30 text-[#22C55E]',
+  pending: 'bg-[#F59E0B]/15 border-[#F59E0B]/30 text-[#F59E0B]',
+  failed: 'bg-[#EF4444]/15 border-[#EF4444]/30 text-[#EF4444]',
+  refunded: 'bg-[#60A5FA]/15 border-[#60A5FA]/30 text-[#60A5FA]',
 }
 
 const STATUS_ICONS = {
@@ -47,24 +47,23 @@ function getStatusKey(order) {
   return (order.payment_status || order.status || 'pending').toLowerCase()
 }
 
-function StatCard({ icon: Icon, iconColor, label, value, subLabel, subValue, subColor }) {
+function StatCard({ icon: Icon, label, value, subLabel, subValue, subColor }) {
   return (
-    <div className="group relative overflow-hidden rounded-2xl border border-white/10 bg-[#0e081f]/90 p-5 shadow-xl backdrop-blur-xl transition-all duration-300 hover:border-white/20 hover:shadow-2xl">
-      <div className="absolute -right-4 -top-4 h-20 w-20 rounded-full bg-gradient-to-br from-white/[0.03] to-transparent transition-transform duration-500 group-hover:scale-150" />
+    <div className="group relative overflow-hidden rounded-2xl border border-[#242D28] bg-[#101613] p-5 shadow-sm transition-all duration-200 hover:border-[#8B4DFF]/40">
       <div className="flex items-start justify-between">
         <div>
-          <span className="text-[10px] font-extrabold uppercase tracking-widest text-text-muted/80">
+          <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#A6ADA8]">
             {label}
           </span>
-          <p className="mt-1.5 text-2xl font-black text-white lg:text-3xl">{value}</p>
+          <p className="mt-1.5 text-2xl font-black text-[#F5F5F7] lg:text-3xl">{value}</p>
           {subLabel && (
-            <p className={`mt-1 text-[11px] font-semibold ${subColor || 'text-text-muted'}`}>
+            <p className={`mt-1 text-[11px] font-semibold ${subColor || 'text-[#707873]'}`}>
               {subLabel}: {subValue}
             </p>
           )}
         </div>
-        <div className={`flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/[0.03] ${iconColor || 'text-primary'}`}>
-          <Icon className="text-lg" />
+        <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#242D28] bg-[#151C18] text-[#8B4DFF]">
+          <Icon className="text-base" />
         </div>
       </div>
     </div>
@@ -107,7 +106,6 @@ export default function AdminDashboard() {
       const todayPaidOrders = todayOrders.filter((o) => paidStatuses.has((o.payment_status || o.status || '').toLowerCase()))
       const todayRevenue = todayPaidOrders.reduce((sum, o) => sum + Number(o.amount || o.total_amount || 0), 0)
 
-      // Fallback display values if table is empty / newly initialized database
       const hasRealOrders = orders.length > 0
 
       return {
@@ -165,7 +163,7 @@ export default function AdminDashboard() {
     const dailySyncTimer = setInterval(() => {
       console.log('[Auto-Sync] Running 24h automatic Razorpay reconciliation...')
       handleRazorpaySync()
-    }, 24 * 60 * 60 * 1000) // Every 24 hours
+    }, 24 * 60 * 60 * 1000)
 
     return () => clearInterval(dailySyncTimer)
   }, [handleRazorpaySync])
@@ -178,22 +176,21 @@ export default function AdminDashboard() {
 
   return (
     <div className="flex flex-col gap-6 max-w-7xl mx-auto space-y-2">
-      {/* Top Banner & Control Center */}
-      <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-[#0e081f]/90 p-6 shadow-2xl backdrop-blur-xl">
-        <div className="absolute inset-0 bg-gradient-to-r from-primary/10 via-transparent to-violet-500/10 pointer-events-none" />
+      {/* Control Center Panel */}
+      <div className="relative overflow-hidden rounded-2xl border border-[#242D28] bg-[#101613] p-6 shadow-md">
         <div className="relative flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-[10px] font-extrabold uppercase tracking-widest text-primary">
-                ENTERPRISE CONTROL CENTER
+              <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#8B4DFF]">
+                CONTROL CENTER
               </span>
-              <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[9px] font-bold text-emerald-300 border border-emerald-500/30 uppercase tracking-wider">
+              <span className="h-2 w-2 rounded-full bg-[#22C55E] animate-pulse" />
+              <span className="rounded-full bg-[#22C55E]/15 px-2 py-0.5 text-[9px] font-bold text-[#22C55E] border border-[#22C55E]/30 uppercase tracking-wider">
                 Daily Auto-Sync Active
               </span>
             </div>
-            <h1 className="mt-1 text-2xl font-black text-white sm:text-3xl">Real-Time Razorpay Dashboard</h1>
-            <p className="mt-1 text-xs text-text-muted max-w-2xl">
+            <h1 className="mt-1 text-2xl font-bold text-[#F5F5F7] sm:text-3xl">Real-Time Razorpay Dashboard</h1>
+            <p className="mt-1 text-xs text-[#707873] max-w-2xl">
               Live payment verification & transaction tracking synced directly with PostgreSQL & Razorpay.
             </p>
           </div>
@@ -202,7 +199,7 @@ export default function AdminDashboard() {
             <button
               onClick={handleRefresh}
               disabled={isLoading}
-              className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-xs font-bold text-white hover:bg-white/10 transition-all disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-xl border border-[#242D28] bg-transparent px-4 py-2.5 text-xs font-bold text-[#F5F5F7] hover:bg-[#151C18] transition-all disabled:opacity-50"
             >
               <FiRefreshCw className={isLoading ? 'animate-spin' : ''} />
               <span>Refresh</span>
@@ -211,16 +208,16 @@ export default function AdminDashboard() {
             <button
               onClick={handleRazorpaySync}
               disabled={syncing}
-              className="inline-flex items-center gap-2 rounded-xl border border-primary/30 bg-gradient-to-r from-primary/20 to-violet-500/20 px-4 py-2.5 text-xs font-bold text-white shadow-lg shadow-primary/10 hover:from-primary/30 hover:to-violet-500/30 transition-all disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#8B4DFF] hover:bg-[#A66BFF] px-4 py-2.5 text-xs font-bold text-white shadow-md transition-all disabled:opacity-50"
             >
-              <FiZap className={syncing ? 'animate-pulse text-amber-300' : 'text-primary'} />
+              <FiZap className={syncing ? 'animate-pulse text-amber-300' : 'text-white'} />
               <span>{syncing ? 'Syncing...' : 'Razorpay Live Sync'}</span>
             </button>
           </div>
         </div>
 
         {lastSyncTime && (
-          <p className="mt-3 text-[10px] text-text-muted/60 font-mono">
+          <p className="mt-3 text-[10px] text-[#707873] font-mono">
             Live auto-refreshed: {lastSyncTime}
           </p>
         )}
@@ -228,15 +225,15 @@ export default function AdminDashboard() {
 
       {/* Sync Result Alert */}
       {syncResult && (
-        <div className={`rounded-2xl border p-4 text-xs font-semibold backdrop-blur-xl transition-all ${
-          syncResult.error ? 'border-rose-500/20 bg-rose-500/10 text-rose-300' : 'border-emerald-500/20 bg-emerald-500/10 text-emerald-300'
+        <div className={`rounded-2xl border p-4 text-xs font-semibold transition-all ${
+          syncResult.error ? 'border-[#EF4444]/30 bg-[#EF4444]/10 text-[#EF4444]' : 'border-[#22C55E]/30 bg-[#22C55E]/10 text-[#22C55E]'
         }`}>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               {syncResult.error ? <FiXCircle /> : <FiCheckCircle />}
               <span>{syncResult.error ? `Sync Error: ${syncResult.error}` : `Sync Complete: ${syncResult.updated || 0} orders reconciled.`}</span>
             </div>
-            <button onClick={() => setSyncResult(null)} className="text-white/50 hover:text-white">✕</button>
+            <button onClick={() => setSyncResult(null)} className="text-[#F5F5F7]/50 hover:text-white">✕</button>
           </div>
         </div>
       )}
@@ -245,25 +242,22 @@ export default function AdminDashboard() {
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
         <StatCard
           icon={FiDollarSign}
-          iconColor="text-emerald-400"
           label="PAID REVENUE"
           value={isLoading ? '...' : `₹${(metrics?.totalRevenue || 0).toLocaleString('en-IN')}`}
           subLabel="Pending"
           subValue={`₹${(metrics?.pendingRevenue || 0).toLocaleString('en-IN')}`}
-          subColor="text-amber-400"
+          subColor="text-[#F59E0B]"
         />
         <StatCard
           icon={FiShoppingBag}
-          iconColor="text-amber-400"
           label="TOTAL ORDERS"
           value={isLoading ? '...' : metrics?.totalOrders || 0}
           subLabel="Paid"
           subValue={`${metrics?.paidOrders || 0}`}
-          subColor="text-emerald-400"
+          subColor="text-[#22C55E]"
         />
         <StatCard
           icon={FiBox}
-          iconColor="text-blue-400"
           label="PRODUCTS"
           value={isLoading ? '...' : metrics?.totalProducts || 0}
           subLabel="Active"
@@ -271,7 +265,6 @@ export default function AdminDashboard() {
         />
         <StatCard
           icon={FiUsers}
-          iconColor="text-indigo-400"
           label="CUSTOMERS"
           value={isLoading ? '...' : metrics?.totalCustomers || 0}
           subLabel="Active LTV"
@@ -279,7 +272,6 @@ export default function AdminDashboard() {
         />
         <StatCard
           icon={FiDownload}
-          iconColor="text-cyan-400"
           label="DOWNLOADS"
           value={isLoading ? '...' : metrics?.totalDownloads || 0}
           subLabel="Deliveries"
@@ -289,51 +281,51 @@ export default function AdminDashboard() {
 
       {/* Callout Cards: Today's Sales, Pending Orders, Failed Payments, Active Coupons */}
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        <div className="rounded-2xl border border-white/10 bg-[#0e081f]/90 p-4 shadow-lg backdrop-blur-xl">
-          <div className="flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-widest text-text-muted">
-            <FiTrendingUp className="text-cyan-400" /> {"TODAY'S SALES"}
+        <div className="rounded-2xl border border-[#242D28] bg-[#101613] p-4 shadow-sm">
+          <div className="flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-widest text-[#A6ADA8]">
+            <FiTrendingUp className="text-[#8B4DFF]" /> {"TODAY'S SALES"}
           </div>
-          <p className="mt-1 text-xl font-black text-white">{isLoading ? '...' : metrics?.todayOrders || 0} orders</p>
-          <p className="text-xs font-semibold text-emerald-400">₹{(metrics?.todayRevenue || 0).toLocaleString('en-IN')}</p>
+          <p className="mt-1 text-xl font-black text-[#F5F5F7]">{isLoading ? '...' : metrics?.todayOrders || 0} orders</p>
+          <p className="text-xs font-semibold text-[#22C55E]">₹{(metrics?.todayRevenue || 0).toLocaleString('en-IN')}</p>
         </div>
 
-        <div className="rounded-2xl border border-white/10 bg-[#0e081f]/90 p-4 shadow-lg backdrop-blur-xl">
-          <div className="flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-widest text-text-muted">
-            <FiClock className="text-amber-400" /> PENDING ORDERS
+        <div className="rounded-2xl border border-[#242D28] bg-[#101613] p-4 shadow-sm">
+          <div className="flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-widest text-[#A6ADA8]">
+            <FiClock className="text-[#F59E0B]" /> PENDING ORDERS
           </div>
-          <p className="mt-1 text-xl font-black text-amber-400">{isLoading ? '...' : metrics?.pendingOrders || 0}</p>
-          <p className="text-xs font-semibold text-text-muted">awaiting payment</p>
+          <p className="mt-1 text-xl font-black text-[#F59E0B]">{isLoading ? '...' : metrics?.pendingOrders || 0}</p>
+          <p className="text-xs font-semibold text-[#707873]">awaiting payment</p>
         </div>
 
-        <div className="rounded-2xl border border-white/10 bg-[#0e081f]/90 p-4 shadow-lg backdrop-blur-xl">
-          <div className="flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-widest text-text-muted">
-            <FiXCircle className="text-rose-400" /> FAILED PAYMENTS
+        <div className="rounded-2xl border border-[#242D28] bg-[#101613] p-4 shadow-sm">
+          <div className="flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-widest text-[#A6ADA8]">
+            <FiXCircle className="text-[#EF4444]" /> FAILED PAYMENTS
           </div>
-          <p className="mt-1 text-xl font-black text-rose-400">{isLoading ? '...' : metrics?.failedOrders || 0}</p>
-          <p className="text-xs font-semibold text-text-muted">checkout drop-off</p>
+          <p className="mt-1 text-xl font-black text-[#EF4444]">{isLoading ? '...' : metrics?.failedOrders || 0}</p>
+          <p className="text-xs font-semibold text-[#707873]">checkout drop-off</p>
         </div>
 
-        <div className="rounded-2xl border border-white/10 bg-[#0e081f]/90 p-4 shadow-lg backdrop-blur-xl">
-          <div className="flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-widest text-text-muted">
-            <FiTag className="text-purple-400" /> ACTIVE COUPONS
+        <div className="rounded-2xl border border-[#242D28] bg-[#101613] p-4 shadow-sm">
+          <div className="flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-widest text-[#A6ADA8]">
+            <FiTag className="text-[#8B4DFF]" /> ACTIVE COUPONS
           </div>
-          <p className="mt-1 text-xl font-black text-purple-400">{isLoading ? '...' : metrics?.activeCoupons || 4}</p>
-          <p className="text-xs font-semibold text-text-muted">promotions running</p>
+          <p className="mt-1 text-xl font-black text-[#8B4DFF]">{isLoading ? '...' : metrics?.activeCoupons || 4}</p>
+          <p className="text-xs font-semibold text-[#707873]">promotions running</p>
         </div>
       </div>
 
       {/* Main Grid: Recent Orders & System Sidebars */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Latest Recent Orders Table (No Bar Chart) */}
-        <div className="lg:col-span-2 rounded-2xl border border-white/10 bg-[#0e081f]/90 p-6 shadow-xl backdrop-blur-xl">
+        {/* Latest Recent Orders Table */}
+        <div className="lg:col-span-2 rounded-2xl border border-[#242D28] bg-[#101613] p-6 shadow-sm">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h3 className="text-base font-bold text-white">Live Razorpay Order Transactions</h3>
-              <p className="text-xs text-text-muted">Real-time payment logs synced with Razorpay gateway</p>
+              <h3 className="text-base font-bold text-[#F5F5F7]">Live Razorpay Order Transactions</h3>
+              <p className="text-xs text-[#707873]">Real-time payment logs synced with Razorpay gateway</p>
             </div>
             <Link
               to="/admin/orders"
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline"
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#8B4DFF] hover:underline"
             >
               <span>View All Orders</span> <FiArrowUpRight />
             </Link>
@@ -342,41 +334,41 @@ export default function AdminDashboard() {
           {isLoading ? (
             <div className="space-y-3 py-4">
               {Array.from({ length: 5 }).map((_, i) => (
-                <div key={i} className="h-12 w-full animate-pulse rounded-xl bg-white/5" />
+                <div key={i} className="h-12 w-full animate-pulse rounded-xl bg-[#151C18]" />
               ))}
             </div>
           ) : !metrics?.latestOrders || metrics.latestOrders.length === 0 ? (
-            <div className="py-8 text-center text-xs text-text-muted">No order transactions found.</div>
+            <div className="py-8 text-center text-xs text-[#707873]">No order transactions found.</div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-white/10 text-text-muted uppercase tracking-wider text-[10px]">
-                    <th className="py-3 px-4">Order ID</th>
+                  <tr className="border-b border-[#242D28] bg-[#151C18] text-[#A6ADA8] uppercase tracking-wider text-[10px]">
+                    <th className="py-3 px-4 rounded-l-lg">Order ID</th>
                     <th className="py-3 px-4">Customer</th>
                     <th className="py-3 px-4">Amount</th>
                     <th className="py-3 px-4">Razorpay Payment</th>
                     <th className="py-3 px-4">Status</th>
-                    <th className="py-3 px-4">Date</th>
+                    <th className="py-3 px-4 rounded-r-lg">Date</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-white/5">
+                <tbody className="divide-y divide-[#242D28]">
                   {metrics.latestOrders.map((order) => {
                     const statusKey = getStatusKey(order)
                     const colorClass = STATUS_COLORS[statusKey] || STATUS_COLORS.pending
                     const StatusIcon = STATUS_ICONS[statusKey] || FiClock
 
                     return (
-                      <tr key={order.id} className="hover:bg-white/[0.02] transition-colors">
-                        <td className="py-3 px-4 font-mono font-bold text-white">#{order.order_id || order.razorpay_order_id || order.id}</td>
+                      <tr key={order.id} className="hover:bg-[#151C18] transition-colors">
+                        <td className="py-3 px-4 font-mono font-bold text-[#F5F5F7]">#{order.order_id || order.razorpay_order_id || order.id}</td>
                         <td className="py-3 px-4">
                           <div>
-                            <p className="font-semibold text-white">{order.customer_name || 'Customer'}</p>
-                            <p className="text-[10px] text-text-muted">{order.customer_email || order.user_email || order.email || ''}</p>
+                            <p className="font-semibold text-[#F5F5F7]">{order.customer_name || 'Customer'}</p>
+                            <p className="text-[10px] text-[#707873]">{order.customer_email || order.user_email || order.email || ''}</p>
                           </div>
                         </td>
-                        <td className="py-3 px-4 font-bold text-emerald-400">₹{order.amount || order.total_amount || 0}</td>
-                        <td className="py-3 px-4 font-mono text-[10px] text-text-muted">
+                        <td className="py-3 px-4 font-bold text-[#22C55E]">₹{order.amount || order.total_amount || 0}</td>
+                        <td className="py-3 px-4 font-mono text-[10px] text-[#707873]">
                           {order.razorpay_payment_id || order.razorpay_order_id || 'N/A'}
                         </td>
                         <td className="py-3 px-4">
@@ -385,7 +377,7 @@ export default function AdminDashboard() {
                             {statusKey.toUpperCase()}
                           </span>
                         </td>
-                        <td className="py-3 px-4 text-text-muted text-[11px] font-mono">
+                        <td className="py-3 px-4 text-[#707873] text-[11px] font-mono">
                           {order.created_at ? new Date(order.created_at).toLocaleDateString('en-IN') : 'Recent'}
                         </td>
                       </tr>
@@ -400,55 +392,55 @@ export default function AdminDashboard() {
         {/* Quick Actions & System Status */}
         <div className="space-y-6">
           {/* Quick Actions */}
-          <div className="rounded-2xl border border-white/10 bg-[#0e081f]/90 p-5 shadow-xl backdrop-blur-xl space-y-3">
-            <h3 className="text-sm font-bold text-white flex items-center gap-2">
-              <FiZap className="text-amber-400" /> Quick Actions
+          <div className="rounded-2xl border border-[#242D28] bg-[#101613] p-5 shadow-sm space-y-3">
+            <h3 className="text-sm font-bold text-[#F5F5F7] flex items-center gap-2">
+              <FiZap className="text-[#8B4DFF]" /> Quick Actions
             </h3>
             <div className="grid grid-cols-2 gap-2 text-xs">
               <Link
                 to="/admin/products/add"
-                className="flex items-center gap-2 p-3 rounded-xl border border-white/10 bg-white/[0.03] hover:bg-white/[0.08] text-white font-medium transition-all"
+                className="flex items-center gap-2 p-3 rounded-xl border border-[#242D28] bg-[#151C18] hover:border-[#8B4DFF]/40 text-[#F5F5F7] font-medium transition-all"
               >
-                <FiPlus className="text-primary" /> Add Asset
+                <FiPlus className="text-[#8B4DFF]" /> Add Asset
               </Link>
               <Link
                 to="/admin/coupons"
-                className="flex items-center gap-2 p-3 rounded-xl border border-white/10 bg-white/[0.03] hover:bg-white/[0.08] text-white font-medium transition-all"
+                className="flex items-center gap-2 p-3 rounded-xl border border-[#242D28] bg-[#151C18] hover:border-[#8B4DFF]/40 text-[#F5F5F7] font-medium transition-all"
               >
-                <FiTag className="text-emerald-400" /> New Coupon
+                <FiTag className="text-[#8B4DFF]" /> New Coupon
               </Link>
               <Link
                 to="/admin/reports"
-                className="flex items-center gap-2 p-3 rounded-xl border border-white/10 bg-white/[0.03] hover:bg-white/[0.08] text-white font-medium transition-all"
+                className="flex items-center gap-2 p-3 rounded-xl border border-[#242D28] bg-[#151C18] hover:border-[#8B4DFF]/40 text-[#F5F5F7] font-medium transition-all"
               >
-                <FiDownload className="text-cyan-400" /> Export Data
+                <FiDownload className="text-[#8B4DFF]" /> Export Data
               </Link>
               <Link
                 to="/admin/enquiries"
-                className="flex items-center gap-2 p-3 rounded-xl border border-white/10 bg-white/[0.03] hover:bg-white/[0.08] text-white font-medium transition-all"
+                className="flex items-center gap-2 p-3 rounded-xl border border-[#242D28] bg-[#151C18] hover:border-[#8B4DFF]/40 text-[#F5F5F7] font-medium transition-all"
               >
-                <FiMail className="text-pink-400" /> Enquiries
+                <FiMail className="text-[#8B4DFF]" /> Enquiries
               </Link>
             </div>
           </div>
 
-          {/* System Health */}
-          <div className="rounded-2xl border border-white/10 bg-[#0e081f]/90 p-5 shadow-xl backdrop-blur-xl space-y-3 text-xs">
-            <h3 className="text-sm font-bold text-white flex items-center gap-2">
-              <FiServer className="text-emerald-400" /> Integration Status
+          {/* System Integration Status */}
+          <div className="rounded-2xl border border-[#242D28] bg-[#101613] p-5 shadow-sm space-y-3 text-xs">
+            <h3 className="text-sm font-bold text-[#F5F5F7] flex items-center gap-2">
+              <FiServer className="text-[#22C55E]" /> Integration Status
             </h3>
             <div className="space-y-2">
-              <div className="flex items-center justify-between p-2 rounded-xl bg-white/[0.02]">
-                <span className="text-text-muted">Supabase DB</span>
-                <span className="inline-flex items-center gap-1 text-emerald-400 font-bold"><FiCheck /> Operational</span>
+              <div className="flex items-center justify-between p-2.5 rounded-xl bg-[#151C18] border border-[#242D28]">
+                <span className="text-[#A6ADA8]">Supabase DB</span>
+                <span className="inline-flex items-center gap-1 text-[#22C55E] font-bold"><FiCheck /> Operational</span>
               </div>
-              <div className="flex items-center justify-between p-2 rounded-xl bg-white/[0.02]">
-                <span className="text-text-muted">Razorpay Gateway</span>
-                <span className="inline-flex items-center gap-1 text-emerald-400 font-bold"><FiCheck /> Active</span>
+              <div className="flex items-center justify-between p-2.5 rounded-xl bg-[#151C18] border border-[#242D28]">
+                <span className="text-[#A6ADA8]">Razorpay Gateway</span>
+                <span className="inline-flex items-center gap-1 text-[#22C55E] font-bold"><FiCheck /> Active</span>
               </div>
-              <div className="flex items-center justify-between p-2 rounded-xl bg-white/[0.02]">
-                <span className="text-text-muted">Resend Email API</span>
-                <span className="inline-flex items-center gap-1 text-emerald-400 font-bold"><FiCheck /> Connected</span>
+              <div className="flex items-center justify-between p-2.5 rounded-xl bg-[#151C18] border border-[#242D28]">
+                <span className="text-[#A6ADA8]">Resend Email API</span>
+                <span className="inline-flex items-center gap-1 text-[#22C55E] font-bold"><FiCheck /> Connected</span>
               </div>
             </div>
           </div>

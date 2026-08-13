@@ -14,15 +14,15 @@ const FeaturedProjectsSection = memo(function FeaturedProjectsSection({ visibleP
       title={content.heading || 'Cinematic Projects & High-Impact Collaborations'}
       description={content.description || 'Hand-crafted edits, motion graphics, and visual storytelling created for creators, music artists, and brands.'}
     >
-      <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
         {visibleProjects.map((project, index) => (
           <motion.div
             key={project.id || project.title}
-            initial={{ opacity: 0, y: 18 }}
+            initial={{ opacity: 0, y: 16 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            transition={{ delay: index * 0.06, duration: 0.35 }}
-            className="group overflow-hidden rounded-3xl border border-purple-500/20 bg-[#0e081f]/90 shadow-xl backdrop-blur-xl transition-all duration-300 hover:-translate-y-1 hover:border-purple-400/50 hover:shadow-purple-900/40"
+            transition={{ delay: index * 0.05, duration: 0.35 }}
+            className="group overflow-hidden rounded-2xl border border-[#242D28] bg-[#101613] shadow-md transition-all duration-200 hover:border-[#8B4DFF]/45 hover:bg-[#151C18]"
           >
             <div className="relative aspect-video overflow-hidden bg-black">
               {project.videoUrl ? (
@@ -40,22 +40,22 @@ const FeaturedProjectsSection = memo(function FeaturedProjectsSection({ visibleP
                   <ImageWithFallback
                     src={project.thumbnail || '/assets/images/og-icon-editz.png'}
                     alt={project.title}
-                    className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                    className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
                     loading="lazy"
                     decoding="async"
                   />
                   <div className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition group-hover:opacity-100 pointer-events-none">
-                    <div className="rounded-full bg-gradient-to-br from-violet-600 to-purple-600 p-4 text-white shadow-lg shadow-purple-900/50">
-                      <Play className="h-6 w-6 fill-white" />
+                    <div className="rounded-full bg-[#8B4DFF] p-3 text-white shadow-md">
+                      <Play className="h-5 w-5 fill-white ml-0.5" />
                     </div>
                   </div>
                 </>
               )}
             </div>
-            <div className="p-6 space-y-2">
-              <span className="text-xs uppercase font-extrabold tracking-widest text-purple-400">{project.category || 'Portfolio'}</span>
-              <h3 className="text-xl font-bold text-white group-hover:text-purple-300 transition-colors">{project.title}</h3>
-              <p className="text-xs leading-relaxed text-text-muted font-normal">{project.description}</p>
+            <div className="p-5 space-y-2">
+              <span className="text-[11px] uppercase font-bold tracking-wider text-[#8B4DFF]">{project.category || 'Portfolio'}</span>
+              <h3 className="text-lg font-bold text-[#F5F5F7] group-hover:text-white transition-colors">{project.title}</h3>
+              <p className="text-xs leading-relaxed text-[#707873] font-normal">{project.description}</p>
             </div>
           </motion.div>
         ))}

@@ -4,11 +4,10 @@ import ProductForm from '../../../components/admin/ProductForm'
 import { useProducts } from '../../../hooks/useProducts'
 
 const parseList = (value) =>
-  value
+  Array.isArray(value)
     ? value
-        .split(',')
-        .map((item) => item.trim())
-        .filter(Boolean)
+    : typeof value === 'string'
+    ? value.split(',').map((item) => item.trim()).filter(Boolean)
     : []
 
 export default function AddProduct() {
@@ -36,13 +35,15 @@ export default function AddProduct() {
         fileSize: data.fileSize || data.file_size || null,
         contentType: data.contentType || data.content_type || null,
         screenshots: parseList(data.screenshots),
-        demoVideo: data.demoVideo || '',
+        demoVideo: data.demoVideo || data.productVideoUrl || '',
         description: data.description || '',
         features: parseList(data.features),
+        benefits: parseList(data.benefits),
         price: Number(data.price) || 0,
         discountPrice: data.discountPrice ? Number(data.discountPrice) : null,
         tags: parseList(data.tags),
-        status: data.status || 'draft',
+        published: data.published !== false && data.status !== 'draft',
+        status: data.published !== false && data.status !== 'draft' ? 'published' : 'draft',
         createdAt: new Date().toISOString(),
       }
       console.log('[Product Upload - Admin Submit]', product)
@@ -56,11 +57,10 @@ export default function AddProduct() {
   }
 
   return (
-    <div className="rounded-xl border border-white/10 bg-white/[0.055] p-6 shadow-xl shadow-black/20 backdrop-blur-xl">
-      <h2 className="mb-4 text-2xl font-bold text-white">Add Product</h2>
-      {error && <p className="mb-4 rounded-lg border border-red-400/20 bg-red-500/10 p-3 text-sm text-red-200">{error}</p>}
-      <ProductForm onSubmit={onSubmit} />
-      {saving && <p className="mt-4 text-sm text-text-muted">Saving product...</p>}
+    <div className="space-y-4">
+      {error && <p className="rounded-xl border border-[#EF4444]/30 bg-[#EF4444]/10 p-3 text-xs text-[#EF4444] font-semibold">{error}</p>}
+      <ProductForm onSubmit={onSubmit} isEditing={false} />
+      {saving && <p className="text-center text-xs font-medium text-[#707873] animate-pulse">Saving product asset to Supabase database...</p>}
     </div>
   )
 }

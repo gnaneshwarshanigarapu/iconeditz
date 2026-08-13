@@ -225,54 +225,46 @@ textarea {
   to {
     opacity: 1;
     transform: translateX(0);
-  }
-}
-
-.animate-fade-in-up {
-  animation: fadeInUp 0.6s ease-out;
+  background: #8B4DFF;
 }
 
 /* Global Utilities */
 .glass-effect {
-  background: rgba(17, 17, 17, 0.8);
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(157, 92, 255, 0.2);
+  background: rgba(16, 22, 19, 0.85);
+  backdrop-filter: blur(12px);
+  border: 1px solid #242D28;
 }
 
 .glass-panel {
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02)),
-    rgba(17, 17, 17, 0.72);
-  backdrop-filter: blur(18px);
-  border: 1px solid rgba(157, 92, 255, 0.24);
-  box-shadow: 0 16px 60px rgba(0, 0, 0, 0.45);
+  background: #101613;
+  backdrop-filter: blur(16px);
+  border: 1px solid #242D28;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
 }
 
 .glow-purple {
-  box-shadow: 0 0 20px rgba(157, 92, 255, 0.5);
+  box-shadow: 0 0 15px rgba(139, 77, 255, 0.2);
 }
 
 .glow-purple-lg {
-  box-shadow: 0 0 40px rgba(157, 92, 255, 0.6);
+  box-shadow: 0 0 25px rgba(139, 77, 255, 0.3);
 }
 
 .glow-purple-xl {
-  box-shadow: 0 0 60px rgba(157, 92, 255, 0.7);
+  box-shadow: 0 0 35px rgba(139, 77, 255, 0.4);
 }
 
 .neon-border {
-  border: 1px solid #9D5CFF;
-  box-shadow: 0 0 10px rgba(157, 92, 255, 0.5);
+  border: 1px solid #8B4DFF;
 }
 
 .neon-border-hover:hover {
-  border: 1px solid #B388FF;
-  box-shadow: 0 0 20px rgba(157, 92, 255, 0.8);
+  border: 1px solid #A66BFF;
 }
 
 /* Text Gradients */
 .text-gradient {
-  background: linear-gradient(135deg, #9D5CFF 0%, #B388FF 100%);
+  background: linear-gradient(135deg, #F5F5F7 0%, #8B4DFF 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -280,7 +272,7 @@ textarea {
 
 /* Smooth Transitions */
 .smooth-transition {
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: all 0.2s ease-in-out;
 }
 
 /* Container */
@@ -292,36 +284,34 @@ textarea {
 
 /* Section Padding */
 .section-padding {
-  padding: 6rem 1rem;
+  padding: 5rem 1rem;
 }
 
 .section-kicker {
-  color: #B388FF;
-  font-size: 0.78rem;
+  color: #8B4DFF;
+  font-size: 0.75rem;
   font-weight: 700;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.15em;
   text-transform: uppercase;
 }
 
 .purple-grid {
   background-image:
-    linear-gradient(rgba(157, 92, 255, 0.08) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(157, 92, 255, 0.08) 1px, transparent 1px);
-  background-size: 54px 54px;
-  mask-image: radial-gradient(circle at center, black, transparent 72%);
+    linear-gradient(rgba(255, 255, 255, 0.018) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.018) 1px, transparent 1px);
+  background-size: 32px 32px;
 }
 
 .bg-grid {
   background-image:
-    radial-gradient(circle at center, rgba(255, 255, 255, 0.12), transparent 55%),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
-    linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px);
-  background-size: 100% 100%, 32px 32px, 32px 32px;
+    linear-gradient(rgba(255, 255, 255, 0.018) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.018) 1px, transparent 1px);
+  background-size: 32px 32px;
 }
 
 @media (max-width: 768px) {
   .section-padding {
-    padding: 4rem 1rem;
+    padding: 3.5rem 1rem;
   }
 }
 
@@ -342,7 +332,7 @@ textarea {
 @keyframes fadeInUp {
   from {
     opacity: 0;
-    transform: translateY(30px);
+    transform: translateY(20px);
   }
   to {
     opacity: 1;
@@ -353,7 +343,7 @@ textarea {
 @keyframes slideInLeft {
   from {
     opacity: 0;
-    transform: translateX(-30px);
+    transform: translateX(-20px);
   }
   to {
     opacity: 1;
@@ -364,7 +354,7 @@ textarea {
 @keyframes slideInRight {
   from {
     opacity: 0;
-    transform: translateX(30px);
+    transform: translateX(20px);
   }
   to {
     opacity: 1;
@@ -373,18 +363,18 @@ textarea {
 }
 
 .animate-fade-in-up {
-  animation: fadeInUp 0.6s ease-out;
+  animation: fadeInUp 0.5s ease-out;
 }
 
 .animate-slide-in-left {
-  animation: slideInLeft 0.6s ease-out;
+  animation: slideInLeft 0.5s ease-out;
 }
 
 .animate-slide-in-right {
-  animation: slideInRight 0.6s ease-out;
+  animation: slideInRight 0.5s ease-out;
 }
 
-/* Enterprise Dark Purple Loading System */
+/* Dark Loading Shimmer */
 @keyframes shimmerLoading {
   0% {
     background-position: -200% 0;
@@ -397,23 +387,15 @@ textarea {
 .shimmer-purple {
   background: linear-gradient(
     90deg,
-    #120d1f 0%,
-    rgba(124, 58, 237, 0.25) 35%,
-    rgba(255, 255, 255, 0.08) 50%,
-    rgba(124, 58, 237, 0.25) 65%,
-    #120d1f 100%
+    #101613 0%,
+    #151C18 50%,
+    #101613 100%
   );
   background-size: 200% 100%;
   animation: shimmerLoading 1.4s infinite linear;
 }
 
 .shimmer-card {
-  background: #120d1f;
-  border: 1px solid rgba(124, 58, 237, 0.22);
-  box-shadow: 0 0 30px rgba(124, 58, 237, 0.12), inset 0 0 20px rgba(124, 58, 237, 0.05);
+  background: #101613;
+  border: 1px solid #242D28;
 }
-
-.shimmer-glow {
-  box-shadow: 0 0 40px rgba(124, 58, 237, 0.35);
-}
-

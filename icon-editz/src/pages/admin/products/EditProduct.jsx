@@ -41,7 +41,7 @@ export default function EditProduct() {
 
   if (loading) {
     return (
-      <div className="rounded-2xl border border-white/10 bg-[#0e081f]/90 p-8 text-center text-xs text-text-muted backdrop-blur-xl">
+      <div className="rounded-2xl border border-[#242D28] bg-[#101613] p-8 text-center text-xs text-[#707873]">
         Loading product asset details...
       </div>
     )
@@ -49,7 +49,7 @@ export default function EditProduct() {
 
   if (!product) {
     return (
-      <div className="rounded-2xl border border-white/10 bg-[#0e081f]/90 p-8 text-center text-xs text-rose-300 backdrop-blur-xl">
+      <div className="rounded-2xl border border-[#EF4444]/30 bg-[#101613] p-8 text-center text-xs text-[#EF4444]">
         {error || 'Product asset not found.'}
       </div>
     )

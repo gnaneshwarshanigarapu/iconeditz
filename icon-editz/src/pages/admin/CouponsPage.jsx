@@ -16,6 +16,8 @@ import {
   FiSearch,
   FiBox,
   FiLayers,
+  FiX,
+  FiArrowLeft,
 } from 'react-icons/fi'
 import DataFilterBar from '../../components/admin/DataFilterBar'
 import ConfirmDialog from '../../components/admin/ConfirmDialog'
@@ -34,17 +36,17 @@ export default function CouponsPage() {
   const [categorySearch, setCategorySearch] = useState('')
 
   const initialForm = {
-    offer_name: '',
-    code: '',
-    description: '',
-    admin_notes: '',
-    discount_value: 10,
-    max_discount: '',
+    offer_name: 'Flat 50% Off',
+    code: 'FLAT50',
+    description: 'Get 50% off on eligible products for a limited time.',
+    admin_notes: 'Promotional coupon for selected campaign. Review usage before extending validity.',
+    discount_value: 50,
+    max_discount: 499,
     min_amount: '',
-    usage_limit: '',
-    usage_limit_per_customer: 1,
+    usage_limit: 100,
+    usage_limit_per_customer: 100,
     discount_type: 'percentage',
-    applies_to: 'all_products', // 'all_products', 'specific_products', 'specific_categories'
+    applies_to: 'specific_products', // 'all_products', 'specific_products', 'specific_categories'
     applicable_product_ids: [],
     applicable_categories: [],
     active_immediately: true,
@@ -70,7 +72,10 @@ export default function CouponsPage() {
   const { data: productsList = [] } = useQuery({
     queryKey: ['adminProductsSelectionList'],
     queryFn: async () => {
-      const { data } = await supabase.from('products').select('id, title, category, price, discountPrice, thumbnail').order('created_at', { ascending: false })
+      const { data } = await supabase
+        .from('products')
+        .select('id, title, category, price, discountPrice, thumbnail')
+        .order('created_at', { ascending: false })
       return data || []
     },
   })
@@ -99,93 +104,68 @@ export default function CouponsPage() {
       usage_limit_per_customer: coupon.usage_limit_per_customer || 1,
       discount_type: coupon.discount_type || 'percentage',
       applies_to: coupon.applies_to || 'all_products',
-      applicable_product_ids: Array.isArray(coupon.applicable_product_ids) ? coupon.applicable_product_ids : [],
-      applicable_categories: Array.isArray(coupon.applicable_categories) ? coupon.applicable_categories : [],
-      active_immediately: coupon.active_immediately ?? true,
-      first_purchase_only: coupon.first_purchase_only ?? false,
-      new_customers_only: coupon.new_customers_only ?? false,
-      exclude_free_products: coupon.exclude_free_products ?? false,
-      exclude_sale_products: coupon.exclude_sale_products ?? false,
-      allow_stacking: coupon.allow_stacking ?? false,
+      applicable_product_ids: coupon.applicable_product_ids || [],
+      applicable_categories: coupon.applicable_categories || [],
+      active_immediately: coupon.active_immediately !== false,
+      first_purchase_only: Boolean(coupon.first_purchase_only),
+      new_customers_only: Boolean(coupon.new_customers_only),
+      exclude_free_products: Boolean(coupon.exclude_free_products),
+      exclude_sale_products: Boolean(coupon.exclude_sale_products),
+      allow_stacking: Boolean(coupon.allow_stacking),
     })
     setActiveView('create')
   }
 
-  const toggleProductSelection = (productId) => {
-    setFormData((prev) => {
-      const current = prev.applicable_product_ids || []
-      const exists = current.includes(productId)
-      const updated = exists ? current.filter((id) => id !== productId) : [...current, productId]
-      return { ...prev, applicable_product_ids: updated }
-    })
-  }
-
-  const toggleCategorySelection = (categoryName) => {
-    setFormData((prev) => {
-      const current = prev.applicable_categories || []
-      const exists = current.includes(categoryName)
-      const updated = exists ? current.filter((cat) => cat !== categoryName) : [...current, categoryName]
-      return { ...prev, applicable_categories: updated }
-    })
-  }
-
-  const selectAllVisibleProducts = () => {
-    const visibleIds = filteredProductsSelection.map((p) => p.id)
-    setFormData((prev) => {
-      const set = new Set([...(prev.applicable_product_ids || []), ...visibleIds])
-      return { ...prev, applicable_product_ids: Array.from(set) }
-    })
-  }
-
-  const clearProductSelection = () => {
-    setFormData((prev) => ({ ...prev, applicable_product_ids: [] }))
-  }
-
-  const selectAllVisibleCategories = () => {
-    setFormData((prev) => ({ ...prev, applicable_categories: [...filteredCategoriesSelection] }))
-  }
-
-  const clearCategorySelection = () => {
-    setFormData((prev) => ({ ...prev, applicable_categories: [] }))
-  }
-
   const handleSaveCoupon = async (e) => {
     e.preventDefault()
-    setIsSubmitting(true)
     setSaveNotice('')
+
+    if (!formData.code || !formData.code.trim()) {
+      setSaveNotice('🔴 Please enter a valid coupon code.')
+      return
+    }
+
+    setIsSubmitting(true)
 
     try {
       const payload = {
-        ...(editingId ? { id: editingId } : {}),
         offer_name: formData.offer_name,
-        code: formData.code.toUpperCase(),
+        code: formData.code.trim().toUpperCase(),
         description: formData.description,
         admin_notes: formData.admin_notes,
-        discount_value: Number(formData.discount_value || 0),
+        discount_type: formData.discount_type,
+        discount_value: Number(formData.discount_value) || 0,
+        discount_percentage: formData.discount_type === 'percentage' ? Number(formData.discount_value) || 0 : null,
         max_discount: formData.max_discount ? Number(formData.max_discount) : null,
         min_amount: formData.min_amount ? Number(formData.min_amount) : 0,
         usage_limit: formData.usage_limit ? Number(formData.usage_limit) : null,
-        usage_limit_per_customer: formData.usage_limit_per_customer ? Number(formData.usage_limit_per_customer) : 1,
-        discount_type: formData.discount_type,
+        usage_limit_per_customer: Number(formData.usage_limit_per_customer) || 1,
         applies_to: formData.applies_to,
         applicable_product_ids: formData.applicable_product_ids,
         applicable_categories: formData.applicable_categories,
-        active_immediately: Boolean(formData.active_immediately),
-        first_purchase_only: Boolean(formData.first_purchase_only),
-        new_customers_only: Boolean(formData.new_customers_only),
-        exclude_free_products: Boolean(formData.exclude_free_products),
-        exclude_sale_products: Boolean(formData.exclude_sale_products),
-        allow_stacking: Boolean(formData.allow_stacking),
-        status: formData.active_immediately ? 'active' : 'draft',
+        active_immediately: formData.active_immediately,
+        first_purchase_only: formData.first_purchase_only,
+        new_customers_only: formData.new_customers_only,
+        exclude_free_products: formData.exclude_free_products,
+        exclude_sale_products: formData.exclude_sale_products,
+        allow_stacking: formData.allow_stacking,
+        updated_at: new Date().toISOString(),
       }
 
-      const { error } = await supabase.from('coupons').upsert([payload])
-      if (error) throw error
+      if (editingId) {
+        const { error } = await supabase.from('coupons').update(payload).eq('id', editingId)
+        if (error) throw error
+        setSaveNotice(`✅ Coupon offer "${payload.code}" updated successfully!`)
+      } else {
+        const { error } = await supabase.from('coupons').insert([{ ...payload, created_at: new Date().toISOString() }])
+        if (error) throw error
+        setSaveNotice(`✅ Coupon offer "${payload.code}" created successfully!`)
+      }
 
-      setSaveNotice(`✅ Coupon code "${formData.code.toUpperCase()}" saved successfully!`)
+      refetch()
       setEditingId(null)
       setFormData(initialForm)
-      refetch()
+      setActiveView('list')
     } catch (err) {
       setSaveNotice(`🔴 Error saving coupon: ${err.message}`)
     } finally {
@@ -198,26 +178,80 @@ export default function CouponsPage() {
     try {
       const { error } = await supabase.from('coupons').delete().eq('id', deleteTarget.id)
       if (error) throw error
+      setSaveNotice(`✅ Coupon "${deleteTarget.code}" deleted.`)
       setDeleteTarget(null)
       refetch()
     } catch (err) {
-      alert(`Delete error: ${err.message}`)
+      setSaveNotice(`🔴 Delete error: ${err.message}`)
     }
   }
 
-  const filteredCoupons = coupons.filter(
-    (c) =>
-      (c.code || '').toLowerCase().includes(search.toLowerCase()) ||
-      (c.offer_name || '').toLowerCase().includes(search.toLowerCase())
-  )
+  // Filtered product selection
+  const filteredProductsSelection = useMemo(() => {
+    return productsList.filter((p) =>
+      `${p.title} ${p.category}`.toLowerCase().includes(productSearch.toLowerCase()),
+    )
+  }, [productsList, productSearch])
 
-  const filteredProductsSelection = productsList.filter((p) =>
-    (p.title || '').toLowerCase().includes(productSearch.toLowerCase())
-  )
+  // Filtered categories selection
+  const filteredCategoriesSelection = useMemo(() => {
+    return categoriesList.filter((cat) => cat.toLowerCase().includes(categorySearch.toLowerCase()))
+  }, [categoriesList, categorySearch])
 
-  const filteredCategoriesSelection = categoriesList.filter((cat) =>
-    cat.toLowerCase().includes(categorySearch.toLowerCase())
-  )
+  const toggleProductSelection = (productId) => {
+    const current = formData.applicable_product_ids || []
+    if (current.includes(productId)) {
+      handleChange(
+        'applicable_product_ids',
+        current.filter((id) => id !== productId),
+      )
+    } else {
+      handleChange('applicable_product_ids', [...current, productId])
+    }
+  }
+
+  const toggleCategorySelection = (cat) => {
+    const current = formData.applicable_categories || []
+    if (current.includes(cat)) {
+      handleChange(
+        'applicable_categories',
+        current.filter((c) => c !== cat),
+      )
+    } else {
+      handleChange('applicable_categories', [...current, cat])
+    }
+  }
+
+  const selectAllVisibleProducts = () => {
+    const visibleIds = filteredProductsSelection.map((p) => p.id)
+    const current = new Set(formData.applicable_product_ids || [])
+    visibleIds.forEach((id) => current.add(id))
+    handleChange('applicable_product_ids', Array.from(current))
+  }
+
+  const clearProductSelection = () => {
+    handleChange('applicable_product_ids', [])
+  }
+
+  const selectAllVisibleCategories = () => {
+    const visibleCats = filteredCategoriesSelection
+    const current = new Set(formData.applicable_categories || [])
+    visibleCats.forEach((c) => current.add(c))
+    handleChange('applicable_categories', Array.from(current))
+  }
+
+  const clearCategorySelection = () => {
+    handleChange('applicable_categories', [])
+  }
+
+  // Filtered list table coupons
+  const filteredCoupons = useMemo(() => {
+    return coupons.filter(
+      (c) =>
+        (c.code || '').toLowerCase().includes(search.toLowerCase()) ||
+        (c.offer_name || '').toLowerCase().includes(search.toLowerCase()),
+    )
+  }, [coupons, search])
 
   const selectedCount =
     formData.applies_to === 'specific_products'
@@ -227,54 +261,39 @@ export default function CouponsPage() {
       : 0
 
   const inputClass =
-    'w-full rounded-2xl border border-white/10 bg-[#0e081f]/90 px-4 py-3 text-xs text-white outline-none transition-all placeholder:text-text-muted/60 focus:border-primary/50 focus:bg-white/[0.06]'
-  const labelClass = 'mb-1.5 block text-xs font-semibold text-text-muted/90'
+    'w-full rounded-xl border border-[#242D28] bg-[#151C18] px-4 py-2.5 text-xs text-[#F5F5F7] outline-none transition-all placeholder:text-[#707873] focus:border-[#8B4DFF]'
+  const labelClass = 'mb-1.5 block text-xs font-semibold text-[#A6ADA8]'
 
   return (
-    <div className="flex flex-col gap-6 max-w-5xl mx-auto">
+    <div className="flex flex-col gap-6 max-w-5xl mx-auto pb-12">
       {/* Top Header Bar */}
-      <div className="flex flex-col gap-4 rounded-2xl border border-white/10 bg-[#120c24]/80 p-5 shadow-xl backdrop-blur-xl sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex items-center justify-between">
         <div>
-          <div className="flex items-center gap-2">
-            <span className="rounded-full bg-primary/20 px-3 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary border border-primary/30">
-              Promotional Engine
-            </span>
-          </div>
-          <h2 className="mt-1 text-xl font-bold text-white sm:text-2xl">Coupons & Offers</h2>
-          <p className="mt-0.5 text-xs text-text-muted">
-            Configure promotional discount codes, usage constraints, customer restrictions and cart rules.
-          </p>
+          <span className="text-xs font-semibold text-[#707873]">Coupons & Offers</span>
+          <h2 className="text-2xl font-bold text-[#F5F5F7]">
+            {activeView === 'create' ? (editingId ? 'Edit coupon' : 'Create coupon') : 'All Coupons'}
+          </h2>
         </div>
 
-        <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 p-1">
-          <button
-            type="button"
-            onClick={() => setActiveView('create')}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-bold transition-all ${
-              activeView === 'create'
-                ? 'bg-primary text-white shadow-md shadow-primary/20'
-                : 'text-text-muted hover:text-white'
-            }`}
-          >
-            <FiPlus /> {editingId ? 'Edit Offer' : 'Create Offer'}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveView('list')}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-bold transition-all ${
-              activeView === 'list'
-                ? 'bg-primary text-white shadow-md shadow-primary/20'
-                : 'text-text-muted hover:text-white'
-            }`}
-          >
-            <FiList /> All Coupons ({coupons.length})
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => {
+            if (activeView === 'create') {
+              setActiveView('list')
+            } else {
+              setEditingId(null)
+              setFormData(initialForm)
+              setActiveView('create')
+            }
+          }}
+          className="text-xs font-semibold text-[#8B4DFF] hover:text-[#A66BFF] transition-colors"
+        >
+          {activeView === 'create' ? 'Back to coupons' : '+ Create New Coupon'}
+        </button>
       </div>
 
       {saveNotice && (
-        <div className="rounded-2xl border border-primary/30 bg-primary/10 p-4 text-xs font-semibold text-white shadow-lg">
+        <div className="rounded-xl border border-[#22C55E]/30 bg-[#22C55E]/10 p-4 text-xs font-semibold text-[#22C55E]">
           {saveNotice}
         </div>
       )}
@@ -283,7 +302,7 @@ export default function CouponsPage() {
       {activeView === 'create' && (
         <form
           onSubmit={handleSaveCoupon}
-          className="rounded-2xl border border-white/10 bg-[#120c24]/90 p-6 shadow-2xl backdrop-blur-xl space-y-5 text-xs"
+          className="rounded-2xl border border-[#242D28] bg-[#101613] p-6 shadow-sm space-y-5 text-xs"
         >
           {/* Row 1: Offer name & Coupon code */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -291,7 +310,7 @@ export default function CouponsPage() {
               <label className={labelClass}>Offer name</label>
               <input
                 type="text"
-                placeholder="e.g. Festival Launch Discount"
+                placeholder="Flat 50% Off"
                 value={formData.offer_name}
                 onChange={(e) => handleChange('offer_name', e.target.value)}
                 className={inputClass}
@@ -303,10 +322,10 @@ export default function CouponsPage() {
               <input
                 type="text"
                 required
-                placeholder="e.g. FESTIVE20"
+                placeholder="FLAT50"
                 value={formData.code}
                 onChange={(e) => handleChange('code', e.target.value.toUpperCase())}
-                className={`${inputClass} font-mono uppercase font-bold text-emerald-400`}
+                className={`${inputClass} font-mono uppercase font-bold text-[#F5F5F7]`}
               />
             </div>
           </div>
@@ -316,7 +335,7 @@ export default function CouponsPage() {
             <label className={labelClass}>Description</label>
             <input
               type="text"
-              placeholder="e.g. Get 10% instant discount on all Instagram Reels and Motion templates"
+              placeholder="Get 50% off on eligible products for a limited time."
               value={formData.description}
               onChange={(e) => handleChange('description', e.target.value)}
               className={inputClass}
@@ -328,7 +347,7 @@ export default function CouponsPage() {
             <label className={labelClass}>Internal admin notes</label>
             <input
               type="text"
-              placeholder="e.g. Approved for Diwali marketing campaign"
+              placeholder="Promotional coupon for selected campaign. Review usage before extending validity."
               value={formData.admin_notes}
               onChange={(e) => handleChange('admin_notes', e.target.value)}
               className={inputClass}
@@ -339,7 +358,7 @@ export default function CouponsPage() {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label className={labelClass}>
-                {formData.discount_type === 'percentage' ? 'Discount percentage (%)' : 'Discount amount (₹)'}
+                {formData.discount_type === 'percentage' ? 'Discount percentage' : 'Discount amount (₹)'}
               </label>
               <input
                 type="number"
@@ -356,7 +375,7 @@ export default function CouponsPage() {
               <input
                 type="number"
                 step="1"
-                placeholder="Leave blank for no limit"
+                placeholder="499"
                 value={formData.max_discount}
                 onChange={(e) => handleChange('max_discount', e.target.value)}
                 className={inputClass}
@@ -383,7 +402,7 @@ export default function CouponsPage() {
               <input
                 type="number"
                 step="1"
-                placeholder="Leave blank for unlimited"
+                placeholder="100"
                 value={formData.usage_limit}
                 onChange={(e) => handleChange('usage_limit', e.target.value)}
                 className={inputClass}
@@ -434,27 +453,24 @@ export default function CouponsPage() {
             </select>
           </div>
 
-          {/* DYNAMIC PRODUCT SELECTION BOX (Matches Screenshot Exactly) */}
+          {/* DYNAMIC PRODUCT SELECTION BOX (Matches Reference Image Exactly) */}
           {formData.applies_to === 'specific_products' && (
-            <div className="rounded-2xl border border-white/10 bg-[#0a0518]/90 p-4 space-y-3 backdrop-blur-xl">
+            <div className="rounded-2xl border border-[#242D28] bg-[#151C18] p-4 space-y-3">
               {/* Header & Quick Action Links */}
               <div className="flex items-center justify-between">
-                <h4 className="text-xs font-bold text-white flex items-center gap-1.5">
-                  <FiBox className="text-primary" /> Select products
-                </h4>
-                <div className="flex items-center gap-3 text-[11px] font-semibold text-purple-400">
+                <h4 className="text-xs font-bold text-[#F5F5F7]">Select products</h4>
+                <div className="flex items-center gap-3 text-[11px] font-semibold text-[#8B4DFF]">
                   <button
                     type="button"
                     onClick={selectAllVisibleProducts}
-                    className="hover:text-purple-300 transition-colors"
+                    className="hover:text-[#A66BFF] transition-colors"
                   >
                     Select all visible
                   </button>
-                  <span>•</span>
                   <button
                     type="button"
                     onClick={clearProductSelection}
-                    className="hover:text-purple-300 transition-colors"
+                    className="hover:text-[#A66BFF] transition-colors"
                   >
                     Clear selection
                   </button>
@@ -468,14 +484,44 @@ export default function CouponsPage() {
                   placeholder="Search products by title..."
                   value={productSearch}
                   onChange={(e) => setProductSearch(e.target.value)}
-                  className="w-full rounded-2xl border border-white/10 bg-[#120a26]/90 px-4 py-2.5 text-xs text-white outline-none placeholder:text-text-muted/60 focus:border-primary/50"
+                  className="w-full rounded-xl border border-[#242D28] bg-[#101613] px-4 py-2 text-xs text-[#F5F5F7] outline-none placeholder:text-[#707873] focus:border-[#8B4DFF]"
                 />
               </div>
 
+              {/* Selected Pills */}
+              {(formData.applicable_product_ids || []).length > 0 && (
+                <div className="space-y-1.5">
+                  <p className="text-[10px] font-semibold text-[#A6ADA8]">
+                    Selected products ({(formData.applicable_product_ids || []).length})
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(formData.applicable_product_ids || []).map((id) => {
+                      const prod = productsList.find((p) => p.id === id)
+                      const title = prod?.title || id
+                      return (
+                        <span
+                          key={id}
+                          className="inline-flex items-center gap-1 rounded-lg border border-[#8B4DFF]/30 bg-[#8B4DFF]/15 px-2.5 py-0.5 text-[11px] font-semibold text-[#F5F5F7]"
+                        >
+                          {title}
+                          <button
+                            type="button"
+                            onClick={() => toggleProductSelection(id)}
+                            className="text-[#A6ADA8] hover:text-[#EF4444]"
+                          >
+                            <FiX className="text-[10px]" />
+                          </button>
+                        </span>
+                      )
+                    })}
+                  </div>
+                </div>
+              )}
+
               {/* Scrollable Product List */}
-              <div className="max-h-60 overflow-y-auto space-y-1.5 pr-1 divide-y divide-white/5">
+              <div className="max-h-60 overflow-y-auto space-y-1 pr-1 divide-y divide-[#242D28]">
                 {filteredProductsSelection.length === 0 ? (
-                  <div className="py-6 text-center text-xs text-text-muted">No products found matching query.</div>
+                  <div className="py-6 text-center text-xs text-[#707873]">No products found matching query.</div>
                 ) : (
                   filteredProductsSelection.map((product) => {
                     const isSelected = (formData.applicable_product_ids || []).includes(product.id)
@@ -485,7 +531,7 @@ export default function CouponsPage() {
                         key={product.id}
                         onClick={() => toggleProductSelection(product.id)}
                         className={`flex items-center justify-between p-2.5 rounded-xl cursor-pointer transition-colors ${
-                          isSelected ? 'bg-primary/20 border border-primary/30' : 'hover:bg-white/[0.03]'
+                          isSelected ? 'bg-[#101613]' : 'hover:bg-[#101613]/50'
                         }`}
                       >
                         <div className="flex items-center gap-3">
@@ -493,20 +539,20 @@ export default function CouponsPage() {
                             type="checkbox"
                             checked={isSelected}
                             onChange={() => {}}
-                            className="h-4 w-4 rounded border-white/20 bg-white/5 text-primary accent-primary"
+                            className="h-4 w-4 rounded border-[#242D28] bg-[#101613] text-[#8B4DFF] accent-[#8B4DFF]"
                           />
                           <img
                             src={product.thumbnail || '/assets/images/og-icon-editz.png'}
                             alt=""
-                            className="h-9 w-9 rounded-lg object-cover border border-white/10"
+                            className="h-9 w-9 rounded-lg object-cover border border-[#242D28]"
                           />
                           <div>
-                            <p className="font-bold text-white text-xs">{product.title}</p>
-                            <p className="text-[10px] text-text-muted">{product.category || 'General'}</p>
+                            <p className="font-bold text-[#F5F5F7] text-xs">{product.title}</p>
+                            <p className="text-[10px] text-[#707873]">{product.category || 'General'}</p>
                           </div>
                         </div>
 
-                        <span className="font-bold text-emerald-400 text-xs">
+                        <span className="font-bold text-[#22C55E] text-xs">
                           ₹{product.discountPrice || product.price || 0}
                         </span>
                       </div>
@@ -519,25 +565,22 @@ export default function CouponsPage() {
 
           {/* DYNAMIC CATEGORY SELECTION BOX */}
           {formData.applies_to === 'specific_categories' && (
-            <div className="rounded-2xl border border-white/10 bg-[#0a0518]/90 p-4 space-y-3 backdrop-blur-xl">
+            <div className="rounded-2xl border border-[#242D28] bg-[#151C18] p-4 space-y-3">
               {/* Header & Quick Actions */}
               <div className="flex items-center justify-between">
-                <h4 className="text-xs font-bold text-white flex items-center gap-1.5">
-                  <FiLayers className="text-primary" /> Select categories
-                </h4>
-                <div className="flex items-center gap-3 text-[11px] font-semibold text-purple-400">
+                <h4 className="text-xs font-bold text-[#F5F5F7]">Select categories</h4>
+                <div className="flex items-center gap-3 text-[11px] font-semibold text-[#8B4DFF]">
                   <button
                     type="button"
                     onClick={selectAllVisibleCategories}
-                    className="hover:text-purple-300 transition-colors"
+                    className="hover:text-[#A66BFF] transition-colors"
                   >
                     Select all visible
                   </button>
-                  <span>•</span>
                   <button
                     type="button"
                     onClick={clearCategorySelection}
-                    className="hover:text-purple-300 transition-colors"
+                    className="hover:text-[#A66BFF] transition-colors"
                   >
                     Clear selection
                   </button>
@@ -551,14 +594,14 @@ export default function CouponsPage() {
                   placeholder="Search categories..."
                   value={categorySearch}
                   onChange={(e) => setCategorySearch(e.target.value)}
-                  className="w-full rounded-2xl border border-white/10 bg-[#120a26]/90 px-4 py-2.5 text-xs text-white outline-none placeholder:text-text-muted/60 focus:border-primary/50"
+                  className="w-full rounded-xl border border-[#242D28] bg-[#101613] px-4 py-2 text-xs text-[#F5F5F7] outline-none placeholder:text-[#707873] focus:border-[#8B4DFF]"
                 />
               </div>
 
               {/* Scrollable List */}
-              <div className="max-h-52 overflow-y-auto space-y-1.5 pr-1 divide-y divide-white/5">
+              <div className="max-h-52 overflow-y-auto space-y-1 pr-1 divide-y divide-[#242D28]">
                 {filteredCategoriesSelection.length === 0 ? (
-                  <div className="py-6 text-center text-xs text-text-muted">No categories available.</div>
+                  <div className="py-6 text-center text-xs text-[#707873]">No categories available.</div>
                 ) : (
                   filteredCategoriesSelection.map((cat) => {
                     const isSelected = (formData.applicable_categories || []).includes(cat)
@@ -568,7 +611,7 @@ export default function CouponsPage() {
                         key={cat}
                         onClick={() => toggleCategorySelection(cat)}
                         className={`flex items-center justify-between p-2.5 rounded-xl cursor-pointer transition-colors ${
-                          isSelected ? 'bg-primary/20 border border-primary/30' : 'hover:bg-white/[0.03]'
+                          isSelected ? 'bg-[#101613]' : 'hover:bg-[#101613]/50'
                         }`}
                       >
                         <div className="flex items-center gap-3">
@@ -576,9 +619,9 @@ export default function CouponsPage() {
                             type="checkbox"
                             checked={isSelected}
                             onChange={() => {}}
-                            className="h-4 w-4 rounded border-white/20 bg-white/5 text-primary accent-primary"
+                            className="h-4 w-4 rounded border-[#242D28] bg-[#101613] text-[#8B4DFF] accent-[#8B4DFF]"
                           />
-                          <span className="font-bold text-white text-xs">{cat}</span>
+                          <span className="font-bold text-[#F5F5F7] text-xs">{cat}</span>
                         </div>
                       </div>
                     )
@@ -588,91 +631,80 @@ export default function CouponsPage() {
             </div>
           )}
 
-          {/* Checkboxes Row 1 */}
+          {/* Checkboxes Grid (Matches Reference Image) */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 pt-2">
-            <label className="flex items-center gap-2.5 cursor-pointer text-xs font-semibold text-white select-none">
+            <label className="flex items-center gap-2.5 cursor-pointer text-xs font-semibold text-[#F5F5F7] select-none">
               <input
                 type="checkbox"
                 checked={formData.active_immediately}
                 onChange={(e) => handleChange('active_immediately', e.target.checked)}
-                className="h-4 w-4 rounded border-white/20 bg-white/5 text-primary focus:ring-primary/20 accent-primary"
+                className="h-4 w-4 rounded border-[#242D28] bg-[#151C18] text-[#8B4DFF] accent-[#8B4DFF]"
               />
               Active immediately
             </label>
 
-            <label className="flex items-center gap-2.5 cursor-pointer text-xs font-semibold text-white select-none">
+            <label className="flex items-center gap-2.5 cursor-pointer text-xs font-semibold text-[#F5F5F7] select-none">
               <input
                 type="checkbox"
                 checked={formData.first_purchase_only}
                 onChange={(e) => handleChange('first_purchase_only', e.target.checked)}
-                className="h-4 w-4 rounded border-white/20 bg-white/5 text-primary focus:ring-primary/20 accent-primary"
+                className="h-4 w-4 rounded border-[#242D28] bg-[#151C18] text-[#8B4DFF] accent-[#8B4DFF]"
               />
               First purchase only
             </label>
 
-            <label className="flex items-center gap-2.5 cursor-pointer text-xs font-semibold text-white select-none">
+            <label className="flex items-center gap-2.5 cursor-pointer text-xs font-semibold text-[#F5F5F7] select-none">
               <input
                 type="checkbox"
                 checked={formData.new_customers_only}
                 onChange={(e) => handleChange('new_customers_only', e.target.checked)}
-                className="h-4 w-4 rounded border-white/20 bg-white/5 text-primary focus:ring-primary/20 accent-primary"
+                className="h-4 w-4 rounded border-[#242D28] bg-[#151C18] text-[#8B4DFF] accent-[#8B4DFF]"
               />
               New customers only
             </label>
           </div>
 
-          {/* Checkboxes Row 2 */}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 pt-1 border-t border-white/5">
-            <label className="flex items-center gap-2.5 cursor-pointer text-xs font-semibold text-white select-none">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 pt-2 border-t border-[#242D28]">
+            <label className="flex items-center gap-2.5 cursor-pointer text-xs font-semibold text-[#F5F5F7] select-none">
               <input
                 type="checkbox"
                 checked={formData.exclude_free_products}
                 onChange={(e) => handleChange('exclude_free_products', e.target.checked)}
-                className="h-4 w-4 rounded border-white/20 bg-white/5 text-primary focus:ring-primary/20 accent-primary"
+                className="h-4 w-4 rounded border-[#242D28] bg-[#151C18] text-[#8B4DFF] accent-[#8B4DFF]"
               />
               Exclude free products
             </label>
 
-            <label className="flex items-center gap-2.5 cursor-pointer text-xs font-semibold text-white select-none">
+            <label className="flex items-center gap-2.5 cursor-pointer text-xs font-semibold text-[#F5F5F7] select-none">
               <input
                 type="checkbox"
                 checked={formData.exclude_sale_products}
                 onChange={(e) => handleChange('exclude_sale_products', e.target.checked)}
-                className="h-4 w-4 rounded border-white/20 bg-white/5 text-primary focus:ring-primary/20 accent-primary"
+                className="h-4 w-4 rounded border-[#242D28] bg-[#151C18] text-[#8B4DFF] accent-[#8B4DFF]"
               />
               Exclude sale products
             </label>
 
-            <label className="flex items-center gap-2.5 cursor-pointer text-xs font-semibold text-white select-none">
+            <label className="flex items-center gap-2.5 cursor-pointer text-xs font-semibold text-[#F5F5F7] select-none">
               <input
                 type="checkbox"
                 checked={formData.allow_stacking}
                 onChange={(e) => handleChange('allow_stacking', e.target.checked)}
-                className="h-4 w-4 rounded border-white/20 bg-white/5 text-primary focus:ring-primary/20 accent-primary"
+                className="h-4 w-4 rounded border-[#242D28] bg-[#151C18] text-[#8B4DFF] accent-[#8B4DFF]"
               />
               Allow coupon stacking
             </label>
           </div>
 
-          {/* Form Action Buttons */}
-          <div className="flex items-center justify-end gap-3 pt-4 border-t border-white/10">
-            <button
-              type="button"
-              onClick={() => {
-                setEditingId(null)
-                setFormData(initialForm)
-              }}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 font-bold text-text-muted hover:text-white hover:bg-white/10 transition-all"
-            >
-              <FiRotateCcw /> Reset Form
-            </button>
-
+          {/* Save Button (Matches Reference Image) */}
+          <div className="pt-4 border-t border-[#242D28]">
             <button
               type="submit"
               disabled={isSubmitting}
-              className="inline-flex items-center gap-2 rounded-xl bg-primary px-6 py-2.5 font-bold text-white shadow-lg shadow-primary/25 hover:bg-primary-hover hover:scale-[1.01] transition-all disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#22C55E] hover:bg-[#22C55E]/90 px-6 py-2.5 text-xs font-bold text-white shadow-md transition-all disabled:opacity-50"
             >
-              <FiSave /> {isSubmitting ? 'Saving Offer...' : editingId ? 'Update Offer' : 'Save Coupon'}
+              <FiCheck className="text-base" />
+              <span>{isSubmitting ? 'Saving Coupon...' : 'Save Coupon'}</span>
             </button>
           </div>
         </form>
@@ -693,38 +725,38 @@ export default function CouponsPage() {
             }}
           />
 
-          <div className="rounded-2xl border border-white/10 bg-[#120c24]/90 p-6 shadow-xl backdrop-blur-xl">
+          <div className="rounded-2xl border border-[#242D28] bg-[#101613] p-6 shadow-sm">
             <div className="flex items-center justify-between mb-4">
               <div>
-                <h3 className="text-base font-bold text-white">Active & Promotional Discount Coupons</h3>
-                <p className="text-xs text-text-muted">Manage active discount rules, usage logs, and status triggers</p>
+                <h3 className="text-base font-bold text-[#F5F5F7]">Active & Promotional Discount Coupons</h3>
+                <p className="text-xs text-[#707873]">Manage active discount rules, usage logs, and status triggers</p>
               </div>
             </div>
 
             {isLoading ? (
               <div className="space-y-3 py-8">
                 {Array.from({ length: 3 }).map((_, i) => (
-                  <div key={i} className="h-14 w-full animate-pulse rounded-xl bg-white/5" />
+                  <div key={i} className="h-14 w-full animate-pulse rounded-xl bg-[#151C18]" />
                 ))}
               </div>
             ) : filteredCoupons.length === 0 ? (
-              <div className="py-12 text-center text-xs text-text-muted">
+              <div className="py-12 text-center text-xs text-[#707873]">
                 {'No discount coupons found. Click "Create Offer" above to create your first coupon!'}
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead>
-                    <tr className="border-b border-white/10 text-text-muted uppercase tracking-wider">
-                      <th className="py-3.5 px-4">Offer / Code</th>
+                    <tr className="border-b border-[#242D28] bg-[#151C18] text-[#A6ADA8] uppercase text-[10px] tracking-wider">
+                      <th className="py-3.5 px-4 rounded-l-lg">Offer / Code</th>
                       <th className="py-3.5 px-4">Type</th>
                       <th className="py-3.5 px-4">Value</th>
                       <th className="py-3.5 px-4">Applies To</th>
                       <th className="py-3.5 px-4">Status</th>
-                      <th className="py-3.5 px-4 text-right">Actions</th>
+                      <th className="py-3.5 px-4 text-right rounded-r-lg">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-white/5">
+                  <tbody className="divide-y divide-[#242D28]">
                     {filteredCoupons.map((coupon) => {
                       const isPct = (coupon.discount_type || 'percentage') === 'percentage'
                       const valStr = isPct
@@ -739,22 +771,22 @@ export default function CouponsPage() {
                           : 'All Products'
 
                       return (
-                        <tr key={coupon.id || coupon.code} className="hover:bg-white/[0.02] transition-colors">
+                        <tr key={coupon.id || coupon.code} className="hover:bg-[#151C18] transition-colors">
                           <td className="py-3.5 px-4">
                             <div>
-                              <p className="font-mono font-bold text-emerald-400 text-sm">{coupon.code}</p>
-                              <p className="text-text-muted text-[11px] font-semibold">{coupon.offer_name || 'General Offer'}</p>
+                              <p className="font-mono font-bold text-[#22C55E] text-sm">{coupon.code}</p>
+                              <p className="text-[#707873] text-[11px] font-semibold">{coupon.offer_name || 'General Offer'}</p>
                             </div>
                           </td>
 
-                          <td className="py-3.5 px-4 text-text-muted uppercase font-medium">
+                          <td className="py-3.5 px-4 text-[#A6ADA8] uppercase font-medium">
                             {coupon.discount_type || 'percentage'}
                           </td>
 
-                          <td className="py-3.5 px-4 font-bold text-white">{valStr}</td>
+                          <td className="py-3.5 px-4 font-bold text-[#F5F5F7]">{valStr}</td>
 
-                          <td className="py-3.5 px-4 text-text-muted font-semibold text-[11px]">
-                            <span className="rounded-lg bg-white/5 border border-white/10 px-2.5 py-1">
+                          <td className="py-3.5 px-4 text-[#A6ADA8] font-semibold text-[11px]">
+                            <span className="rounded-lg bg-[#151C18] border border-[#242D28] px-2.5 py-1">
                               {appliesText}
                             </span>
                           </td>
@@ -763,8 +795,8 @@ export default function CouponsPage() {
                             <span
                               className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-semibold text-[10px] ${
                                 coupon.active_immediately !== false && coupon.status !== 'draft'
-                                  ? 'bg-emerald-500/10 border border-emerald-500/20 text-emerald-400'
-                                  : 'bg-amber-500/10 border border-amber-500/20 text-amber-400'
+                                  ? 'bg-[#22C55E]/15 border border-[#22C55E]/30 text-[#22C55E]'
+                                  : 'bg-[#F59E0B]/15 border border-[#F59E0B]/30 text-[#F59E0B]'
                               }`}
                             >
                               <FiCheckCircle className="text-[10px]" />{' '}
@@ -777,7 +809,7 @@ export default function CouponsPage() {
                               <button
                                 type="button"
                                 onClick={() => handleEdit(coupon)}
-                                className="p-1.5 rounded-lg bg-primary/20 text-primary border border-primary/30 hover:bg-primary/30"
+                                className="p-1.5 rounded-lg bg-[#151C18] border border-[#242D28] text-[#F5F5F7] hover:border-[#8B4DFF]/40"
                                 title="Edit Offer"
                               >
                                 <FiEdit />
@@ -786,7 +818,7 @@ export default function CouponsPage() {
                               <button
                                 type="button"
                                 onClick={() => setDeleteTarget(coupon)}
-                                className="p-1.5 rounded-lg bg-rose-500/10 text-rose-400 border border-rose-500/20 hover:bg-rose-500/20"
+                                className="p-1.5 rounded-lg bg-[#EF4444]/10 border border-[#EF4444]/30 text-[#EF4444] hover:bg-[#EF4444]/20"
                                 title="Delete Offer"
                               >
                                 <FiTrash2 />
