@@ -9,6 +9,7 @@ import {
   FiLink,
   FiBox,
   FiExternalLink,
+  FiImage,
 } from 'react-icons/fi'
 import ConfirmDialog from '../../../components/admin/ConfirmDialog'
 import { useProducts } from '../../../hooks/useProducts'
@@ -209,7 +210,8 @@ export default function ProductList() {
             <table className="w-full text-left text-xs">
               <thead>
                 <tr className="border-b border-[#292033] bg-[#171021] text-[#B8B2C2] uppercase text-[10px] tracking-wider font-bold">
-                  <th className="py-3.5 px-4 rounded-l-lg">PRODUCT TITLE</th>
+                  <th className="py-3.5 px-4 rounded-l-lg">THUMBNAIL</th>
+                  <th className="py-3.5 px-4">PRODUCT TITLE</th>
                   <th className="py-3.5 px-4">PRICE</th>
                   <th className="py-3.5 px-4">SALE PRICE</th>
                   <th className="py-3.5 px-4">STATUS</th>
@@ -223,10 +225,29 @@ export default function ProductList() {
                   const isPublished = product.published || product.status === 'published'
                   const rzpUrl = product.paymentLinkUrl || product.paymentLink || product.payment_link || product.razorpay_payment_link_url
                   const isLinkCreated = Boolean(rzpUrl)
+                  const thumbUrl = product.thumbnailUrl || product.thumbnail || product.mainImage || product.image
 
                   return (
                     <tr key={product.id} className="hover:bg-[#171021] transition-colors">
-                      {/* Column 1: PRODUCT TITLE */}
+                      {/* Column 1: THUMBNAIL */}
+                      <td className="py-3.5 px-4">
+                        <div className="h-10 w-10 shrink-0 overflow-hidden rounded-lg border border-[#292033] bg-[#171021] flex items-center justify-center">
+                          {thumbUrl ? (
+                            <img
+                              src={thumbUrl}
+                              alt={product.title}
+                              className="h-full w-full object-cover"
+                              onError={(e) => {
+                                e.target.style.display = 'none'
+                              }}
+                            />
+                          ) : (
+                            <FiImage className="text-sm text-[#777080]" />
+                          )}
+                        </div>
+                      </td>
+
+                      {/* Column 2: PRODUCT TITLE */}
                       <td className="py-3.5 px-4">
                         <div>
                           <p className="font-bold text-[#FFFFFF] text-xs">{product.title}</p>
@@ -234,15 +255,15 @@ export default function ProductList() {
                         </div>
                       </td>
 
-                      {/* Column 2: PRICE */}
+                      {/* Column 3: PRICE */}
                       <td className="py-3.5 px-4 font-bold text-[#FFFFFF]">₹{product.price || 0}</td>
 
-                      {/* Column 3: SALE PRICE */}
+                      {/* Column 4: SALE PRICE */}
                       <td className="py-3.5 px-4 font-bold text-[#22C55E]">
                         ₹{product.discountPrice || product.salePrice || product.price || 0}
                       </td>
 
-                      {/* Column 4: STATUS */}
+                      {/* Column 5: STATUS */}
                       <td className="py-3.5 px-4">
                         <span
                           className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
@@ -255,7 +276,7 @@ export default function ProductList() {
                         </span>
                       </td>
 
-                      {/* Column 5: PAYMENT LINK */}
+                      {/* Column 6: PAYMENT LINK */}
                       <td className="py-3.5 px-4 max-w-xs">
                         {isLinkCreated ? (
                           <div>
@@ -267,14 +288,14 @@ export default function ProductList() {
                             >
                               {rzpUrl}
                             </a>
-                            <span className="text-[10px] text-[#22C55E] font-medium">Created</span>
+                            <span className="text-[10px] text-[#22C55E] font-medium">created</span>
                           </div>
                         ) : (
                           <span className="text-[11px] text-[#777080] italic">Not created</span>
                         )}
                       </td>
 
-                      {/* Column 6: CREATED/UPDATED */}
+                      {/* Column 7: CREATED/UPDATED */}
                       <td className="py-3.5 px-4 text-[#777080] text-[11px]">
                         {product.created_at
                           ? new Date(product.created_at).toLocaleDateString('en-IN', {
@@ -285,7 +306,7 @@ export default function ProductList() {
                           : '13 Aug 2026'}
                       </td>
 
-                      {/* Column 7: ACTIONS */}
+                      {/* Column 8: ACTIONS */}
                       <td className="py-3.5 px-4 text-right">
                         <div className="flex flex-col gap-1.5 items-end">
                           {/* Row 1 Actions */}
