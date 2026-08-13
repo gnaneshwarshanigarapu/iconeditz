@@ -57,7 +57,7 @@ export default function ProductList() {
   }
 
   const handleCopyLink = (product) => {
-    const url = product.paymentLinkUrl || product.paymentLink || product.payment_link || product.razorpay_payment_link_url || `${window.location.origin}/store/${product.slug || product.id}`
+    const url = product.payment_link_url || product.paymentLinkUrl || product.payment_link || product.razorpay_payment_link_url || `${window.location.origin}/store/${product.slug || product.id}`
     navigator.clipboard.writeText(url)
     setMessage(`✅ Copied link to clipboard: ${url}`)
   }
@@ -65,7 +65,7 @@ export default function ProductList() {
   const handleCreateRazorpayLink = async (product) => {
     if (creatingLinkId === product.id) return
 
-    const existingUrl = product.paymentLinkUrl || product.paymentLink || product.payment_link || product.razorpay_payment_link_url
+    const existingUrl = product.payment_link_url || product.paymentLinkUrl || product.payment_link || product.razorpay_payment_link_url
     if (existingUrl) {
       setMessage(`ℹ️ Payment Link Already Exists for "${product.title}": ${existingUrl}`)
       return
@@ -75,23 +75,31 @@ export default function ProductList() {
     setMessage('')
     try {
       const res = await createPaymentLink(product.id)
-      const linkUrl = res.paymentLinkUrl || res.payment_link || res.paymentLink
+      const linkUrl = res.payment_link_url || res.paymentLinkUrl || res.payment_link || res.paymentLink
 
       setItems((prev) =>
         prev.map((item) =>
           item.id === product.id
-            ? { ...item, paymentLinkUrl: linkUrl, paymentLink: linkUrl, payment_link: linkUrl, razorpay_payment_link_url: linkUrl }
+            ? {
+                ...item,
+                payment_link_url: linkUrl,
+                paymentLinkUrl: linkUrl,
+                payment_link: linkUrl,
+                paymentLink: linkUrl,
+                razorpay_payment_link_url: linkUrl,
+              }
             : item,
         ),
       )
 
-      if (res.existing) {
+      if (res.existing || res.reused) {
         setMessage(`ℹ️ Payment Link Already Exists for "${product.title}": ${linkUrl}`)
       } else {
         setMessage(`✅ Created Razorpay Payment Link for "${product.title}": ${linkUrl}`)
       }
     } catch (err) {
-      setMessage(`🔴 Failed to create Razorpay link: ${err.message}`)
+      console.error('[Products UI] Failed to create Razorpay link:', err)
+      setMessage(`🔴 Payment link could not be created: ${err.message || 'Server error'}`)
     } finally {
       setCreatingLinkId(null)
     }
@@ -223,7 +231,7 @@ export default function ProductList() {
               <tbody className="divide-y divide-[#292033]">
                 {filteredProducts.map((product) => {
                   const isPublished = product.published || product.status === 'published'
-                  const rzpUrl = product.paymentLinkUrl || product.paymentLink || product.payment_link || product.razorpay_payment_link_url
+                  const rzpUrl = product.payment_link_url || product.paymentLinkUrl || product.payment_link || product.razorpay_payment_link_url
                   const isLinkCreated = Boolean(rzpUrl)
                   const thumbUrl = product.thumbnailUrl || product.thumbnail || product.mainImage || product.image
 

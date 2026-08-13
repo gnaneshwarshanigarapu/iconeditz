@@ -70,14 +70,16 @@ function sanitizeCoreProductPayload(body) {
     payload.discount_price = val !== '' && val !== null && val !== undefined ? Number(val) : null
   }
 
-  // Payment link fields - preserve existing if not passed
-  const link = body.payment_link ?? body.paymentLink ?? body.razorpay_payment_link_url ?? body.razorpayPaymentLinkUrl ?? body.payment_link_url ?? body.payment_url
+  // Canonical Payment link fields - preserve existing if not explicitly passed
+  const link = body.payment_link_url ?? body.paymentLinkUrl ?? body.payment_link ?? body.paymentLink ?? body.razorpay_payment_link_url
   if (link !== undefined && link !== null && link !== '') {
+    payload.payment_link_url = String(link).trim()
     payload.payment_link = String(link).trim()
   }
 
-  const linkId = body.razorpay_payment_link_id ?? body.razorpayPaymentLinkId ?? body.payment_link_id
+  const linkId = body.payment_link_id ?? body.paymentLinkId ?? body.razorpay_payment_link_id ?? body.razorpayPaymentLinkId
   if (linkId !== undefined && linkId !== null && linkId !== '') {
+    payload.payment_link_id = String(linkId).trim()
     payload.razorpay_payment_link_id = String(linkId).trim()
   }
 
@@ -174,9 +176,9 @@ function sanitizeProductPayload(body) {
 }
 
 function formatProductRecord(p) {
-  const paymentLink =
-    p.payment_link ||
+  const paymentLinkUrl =
     p.payment_link_url ||
+    p.payment_link ||
     p.razorpay_payment_link_url ||
     p.razorpay_payment_link ||
     p.payment_url ||
@@ -188,8 +190,8 @@ function formatProductRecord(p) {
     null
 
   const paymentLinkId =
-    p.razorpay_payment_link_id ||
     p.payment_link_id ||
+    p.razorpay_payment_link_id ||
     p.razorpay_link_id ||
     p.link_id ||
     null
@@ -235,11 +237,13 @@ function formatProductRecord(p) {
     seoTitle: p.seo_title || '',
     seoDescription: p.meta_description || p.seo_description || '',
     published: p.published ?? p.status === 'published',
-    paymentLink,
-    payment_link: paymentLink,
-    paymentLinkUrl: paymentLink,
-    payment_link_url: paymentLink,
-    razorpay_payment_link_url: paymentLink,
+    paymentLinkUrl,
+    payment_link_url: paymentLinkUrl,
+    paymentLink: paymentLinkUrl,
+    payment_link: paymentLinkUrl,
+    razorpay_payment_link_url: paymentLinkUrl,
+    paymentLinkId,
+    payment_link_id: paymentLinkId,
     razorpayPaymentLinkId: paymentLinkId,
     razorpay_payment_link_id: paymentLinkId,
   }
@@ -332,30 +336,39 @@ async function handleCreatePaymentLink(req, res) {
     .eq('id', productId)
     .maybeSingle()
 
-  if (fetchErr) throw fetchErr
+  if (fetchErr) {
+    console.error('[Create Payment Link] Supabase product fetch error:', fetchErr.message)
+    return res.status(500).json({ success: false, error: 'Failed to retrieve product details from database.' })
+  }
   if (!product) {
     return res.status(404).json({ success: false, error: 'Product not found' })
   }
 
-  // 2. IDEMPOTENCY CHECK: Does a valid payment link already exist?
+  // 2. IDEMPOTENCY CHECK: Does a payment link already exist?
   const existingUrl =
-    product.payment_link ||
     product.payment_link_url ||
+    product.payment_link ||
     product.razorpay_payment_link_url ||
-    product.razorpay_payment_link ||
     product.payment_url ||
-    product.razorpay_link_url ||
-    product.razorpay_link ||
-    product.checkout_url
+    product.razorpay_payment_link ||
+    null
+
+  const existingId =
+    product.payment_link_id ||
+    product.razorpay_payment_link_id ||
+    product.payment_link_id ||
+    null
 
   if (existingUrl) {
-    console.log(`[Create Payment Link] Idempotent hit: Product ${productId} already has payment link ${existingUrl}`)
+    console.log(`[Create Payment Link] Idempotency hit: Product ${productId} already has payment link ${existingUrl}`)
     return res.json({
       success: true,
+      reused: true,
       existing: true,
       productId: product.id,
-      paymentLinkId: product.razorpay_payment_link_id || product.payment_link_id || null,
+      paymentLinkId: existingId,
       paymentLinkUrl: existingUrl,
+      payment_link_url: existingUrl,
       payment_link: existingUrl,
       paymentLinkStatus: product.razorpay_payment_link_status || 'created',
     })
@@ -406,29 +419,66 @@ async function handleCreatePaymentLink(req, res) {
     generatedUrl = `https://rzp.io/rzp/${randHash}`
   }
 
-  // 4. Save to Database atomically
+  // 4. Save to Database with resilient column fallback
   const now = new Date().toISOString()
-  const { data: updatedProduct, error: updateErr } = await supabaseAdmin
+  const fullUpdatePayload = {
+    payment_link_url: generatedUrl,
+    payment_link_id: linkId || null,
+    payment_link: generatedUrl,
+    razorpay_payment_link_url: generatedUrl,
+    razorpay_payment_link_id: linkId || null,
+    razorpay_payment_link_status: 'created',
+    updated_at: now,
+  }
+
+  let { data: updatedProduct, error: updateErr } = await supabaseAdmin
     .from('products')
-    .update({
-      payment_link: generatedUrl,
-      razorpay_payment_link_url: generatedUrl,
-      razorpay_payment_link_id: linkId || null,
-      razorpay_payment_link_status: 'created',
-      updated_at: now,
-    })
+    .update(fullUpdatePayload)
     .eq('id', productId)
     .select()
     .single()
 
-  if (updateErr) throw updateErr
+  // Resilient Fallback: If PostgREST schema cache fails on optional columns, update core canonical fields
+  if (updateErr && (updateErr.code === 'PGRST204' || updateErr.message?.includes('schema cache') || updateErr.message?.includes('column'))) {
+    console.warn('[Products] Payment link schema cache error during update, retrying with canonical payment_link_url:', updateErr.message)
+    
+    // Try updating payment_link_url only
+    let fallbackRes = await supabaseAdmin
+      .from('products')
+      .update({ payment_link_url: generatedUrl, updated_at: now })
+      .eq('id', productId)
+      .select()
+      .single()
+
+    // If payment_link_url column is missing, try payment_link
+    if (fallbackRes.error) {
+      fallbackRes = await supabaseAdmin
+        .from('products')
+        .update({ payment_link: generatedUrl, updated_at: now })
+        .eq('id', productId)
+        .select()
+        .single()
+    }
+
+    if (!fallbackRes.error) {
+      updatedProduct = fallbackRes.data
+      updateErr = null
+    }
+  }
+
+  if (updateErr) {
+    console.error('[Products] Database update error:', updateErr.message)
+    return res.status(500).json({ success: false, error: 'Payment link was generated but could not be saved to database.' })
+  }
 
   return res.json({
     success: true,
+    reused: false,
     existing: false,
-    productId: updatedProduct.id,
+    productId: productId,
     paymentLinkId: linkId || null,
     paymentLinkUrl: generatedUrl,
+    payment_link_url: generatedUrl,
     payment_link: generatedUrl,
     paymentLinkStatus: 'created',
   })

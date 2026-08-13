@@ -12,16 +12,20 @@ export function ProductsProvider({ children }) {
     const downloadKey = product.download_key || product.r2_object_key || product.downloadKey || null
     const downloadUrl = rawZip.includes('drive.google.com') ? '' : rawZip
     const paymentLinkUrl =
-      product.paymentLinkUrl ||
-      product.paymentLink ||
-      product.payment_link ||
       product.payment_link_url ||
+      product.paymentLinkUrl ||
+      product.payment_link ||
+      product.paymentLink ||
       product.razorpay_payment_link_url ||
       product.razorpay_payment_link ||
       product.payment_url ||
-      product.razorpay_link_url ||
-      product.razorpay_link ||
-      product.checkout_url ||
+      null
+
+    const paymentLinkId =
+      product.payment_link_id ||
+      product.paymentLinkId ||
+      product.razorpay_payment_link_id ||
+      product.razorpayPaymentLinkId ||
       null
 
     return {
@@ -47,11 +51,14 @@ export function ProductsProvider({ children }) {
       download_key: downloadKey,
       r2_object_key: downloadKey,
       paymentLinkUrl,
+      payment_link_url: paymentLinkUrl,
       paymentLink: paymentLinkUrl,
       payment_link: paymentLinkUrl,
-      payment_link_url: paymentLinkUrl,
       razorpay_payment_link_url: paymentLinkUrl,
-      razorpayPaymentLinkId: product.razorpay_payment_link_id || product.razorpayPaymentLinkId || product.payment_link_id || null,
+      paymentLinkId,
+      payment_link_id: paymentLinkId,
+      razorpayPaymentLinkId: paymentLinkId,
+      razorpay_payment_link_id: paymentLinkId,
       published: Boolean(product.published ?? (product.status === 'published')),
     }
   }
@@ -76,8 +83,10 @@ export function ProductsProvider({ children }) {
     drive_url: product.driveUrl || product.drive_url || product.google_drive_url || (product.downloadUrl?.includes('drive.google.com') ? product.downloadUrl : null),
     zip_path: (product.downloadUrl || product.zip_path || '').includes('drive.google.com') ? null : (product.downloadUrl || product.zip_path || null),
     download_key: product.downloadKey || product.download_key || product.r2_object_key || null,
-    payment_link: product.paymentLinkUrl || product.paymentLink || product.payment_link || product.razorpay_payment_link_url || undefined,
-    razorpay_payment_link_id: product.razorpayPaymentLinkId || product.razorpay_payment_link_id || undefined,
+    payment_link_url: product.paymentLinkUrl || product.payment_link_url || product.payment_link || undefined,
+    payment_link_id: product.paymentLinkId || product.payment_link_id || product.razorpay_payment_link_id || undefined,
+    payment_link: product.paymentLinkUrl || product.payment_link_url || product.payment_link || undefined,
+    razorpay_payment_link_id: product.paymentLinkId || product.payment_link_id || product.razorpay_payment_link_id || undefined,
     demo_video: product.demoVideo || product.videoUrl || null,
     discount_price: product.discountPrice == null || product.discountPrice === '' ? null : Number(product.discountPrice),
     published: product.status ? product.status === 'published' : Boolean(product.published),
