@@ -261,8 +261,8 @@ export default function CouponsPage() {
       : 0
 
   const inputClass =
-    'w-full rounded-xl border border-[#242D28] bg-[#151C18] px-4 py-2.5 text-xs text-[#F5F5F7] outline-none transition-all placeholder:text-[#707873] focus:border-[#8B4DFF]'
-  const labelClass = 'mb-1.5 block text-xs font-semibold text-[#A6ADA8]'
+    'w-full rounded-xl border border-[#292033] bg-[#110D18] px-4 py-2.5 text-xs text-[#FFFFFF] outline-none transition-all placeholder:text-[#777080] focus:border-[#8B4DFF]'
+  const labelClass = 'mb-1.5 block text-xs font-semibold text-[#B8B2C2]'
 
   return (
     <div className="flex flex-col gap-6 max-w-5xl mx-auto pb-12">
@@ -302,7 +302,7 @@ export default function CouponsPage() {
       {activeView === 'create' && (
         <form
           onSubmit={handleSaveCoupon}
-          className="rounded-2xl border border-[#242D28] bg-[#101613] p-6 shadow-sm space-y-5 text-xs"
+          className="rounded-2xl border border-[#292033] bg-[#110D18] p-6 shadow-sm space-y-5 text-xs"
         >
           {/* Row 1: Offer name & Coupon code */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -455,10 +455,10 @@ export default function CouponsPage() {
 
           {/* DYNAMIC PRODUCT SELECTION BOX (Matches Reference Image Exactly) */}
           {formData.applies_to === 'specific_products' && (
-            <div className="rounded-2xl border border-[#242D28] bg-[#151C18] p-4 space-y-3">
+            <div className="rounded-2xl border border-[#292033] bg-[#171021] p-4 space-y-3">
               {/* Header & Quick Action Links */}
               <div className="flex items-center justify-between">
-                <h4 className="text-xs font-bold text-[#F5F5F7]">Select products</h4>
+                <h4 className="text-xs font-bold text-[#FFFFFF]">Select products</h4>
                 <div className="flex items-center gap-3 text-[11px] font-semibold text-[#8B4DFF]">
                   <button
                     type="button"
@@ -484,14 +484,14 @@ export default function CouponsPage() {
                   placeholder="Search products by title..."
                   value={productSearch}
                   onChange={(e) => setProductSearch(e.target.value)}
-                  className="w-full rounded-xl border border-[#242D28] bg-[#101613] px-4 py-2 text-xs text-[#F5F5F7] outline-none placeholder:text-[#707873] focus:border-[#8B4DFF]"
+                  className="w-full rounded-xl border border-[#292033] bg-[#110D18] px-4 py-2 text-xs text-[#FFFFFF] outline-none placeholder:text-[#777080] focus:border-[#8B4DFF]"
                 />
               </div>
 
               {/* Selected Pills */}
               {(formData.applicable_product_ids || []).length > 0 && (
                 <div className="space-y-1.5">
-                  <p className="text-[10px] font-semibold text-[#A6ADA8]">
+                  <p className="text-[10px] font-semibold text-[#B8B2C2]">
                     Selected products ({(formData.applicable_product_ids || []).length})
                   </p>
                   <div className="flex flex-wrap gap-1.5">
@@ -501,13 +501,13 @@ export default function CouponsPage() {
                       return (
                         <span
                           key={id}
-                          className="inline-flex items-center gap-1 rounded-lg border border-[#8B4DFF]/30 bg-[#8B4DFF]/15 px-2.5 py-0.5 text-[11px] font-semibold text-[#F5F5F7]"
+                          className="inline-flex items-center gap-1 rounded-lg border border-[#8B4DFF]/30 bg-[#8B4DFF]/15 px-2.5 py-0.5 text-[11px] font-semibold text-[#FFFFFF]"
                         >
                           {title}
                           <button
                             type="button"
                             onClick={() => toggleProductSelection(id)}
-                            className="text-[#A6ADA8] hover:text-[#EF4444]"
+                            className="text-[#B8B2C2] hover:text-[#EF4444]"
                           >
                             <FiX className="text-[10px]" />
                           </button>
@@ -519,9 +519,9 @@ export default function CouponsPage() {
               )}
 
               {/* Scrollable Product List */}
-              <div className="max-h-60 overflow-y-auto space-y-1 pr-1 divide-y divide-[#242D28]">
+              <div className="max-h-60 overflow-y-auto space-y-1 pr-1 divide-y divide-[#292033]">
                 {filteredProductsSelection.length === 0 ? (
-                  <div className="py-6 text-center text-xs text-[#707873]">No products found matching query.</div>
+                  <div className="py-6 text-center text-xs text-[#777080]">No products found matching query.</div>
                 ) : (
                   filteredProductsSelection.map((product) => {
                     const isSelected = (formData.applicable_product_ids || []).includes(product.id)
@@ -531,7 +531,7 @@ export default function CouponsPage() {
                         key={product.id}
                         onClick={() => toggleProductSelection(product.id)}
                         className={`flex items-center justify-between p-2.5 rounded-xl cursor-pointer transition-colors ${
-                          isSelected ? 'bg-[#101613]' : 'hover:bg-[#101613]/50'
+                          isSelected ? 'bg-[#110D18]' : 'hover:bg-[#110D18]/50'
                         }`}
                       >
                         <div className="flex items-center gap-3">
@@ -539,12 +539,12 @@ export default function CouponsPage() {
                             type="checkbox"
                             checked={isSelected}
                             onChange={() => {}}
-                            className="h-4 w-4 rounded border-[#242D28] bg-[#101613] text-[#8B4DFF] accent-[#8B4DFF]"
+                            className="h-4 w-4 rounded border-[#292033] bg-[#110D18] text-[#8B4DFF] accent-[#8B4DFF]"
                           />
                           <img
                             src={product.thumbnail || '/assets/images/og-icon-editz.png'}
                             alt=""
-                            className="h-9 w-9 rounded-lg object-cover border border-[#242D28]"
+                            className="h-9 w-9 rounded-lg object-cover border border-[#292033]"
                           />
                           <div>
                             <p className="font-bold text-[#F5F5F7] text-xs">{product.title}</p>
@@ -565,10 +565,10 @@ export default function CouponsPage() {
 
           {/* DYNAMIC CATEGORY SELECTION BOX */}
           {formData.applies_to === 'specific_categories' && (
-            <div className="rounded-2xl border border-[#242D28] bg-[#151C18] p-4 space-y-3">
+            <div className="rounded-2xl border border-[#292033] bg-[#171021] p-4 space-y-3">
               {/* Header & Quick Actions */}
               <div className="flex items-center justify-between">
-                <h4 className="text-xs font-bold text-[#F5F5F7]">Select categories</h4>
+                <h4 className="text-xs font-bold text-[#FFFFFF]">Select categories</h4>
                 <div className="flex items-center gap-3 text-[11px] font-semibold text-[#8B4DFF]">
                   <button
                     type="button"
@@ -594,14 +594,14 @@ export default function CouponsPage() {
                   placeholder="Search categories..."
                   value={categorySearch}
                   onChange={(e) => setCategorySearch(e.target.value)}
-                  className="w-full rounded-xl border border-[#242D28] bg-[#101613] px-4 py-2 text-xs text-[#F5F5F7] outline-none placeholder:text-[#707873] focus:border-[#8B4DFF]"
+                  className="w-full rounded-xl border border-[#292033] bg-[#110D18] px-4 py-2 text-xs text-[#FFFFFF] outline-none placeholder:text-[#777080] focus:border-[#8B4DFF]"
                 />
               </div>
 
               {/* Scrollable List */}
-              <div className="max-h-52 overflow-y-auto space-y-1 pr-1 divide-y divide-[#242D28]">
+              <div className="max-h-52 overflow-y-auto space-y-1 pr-1 divide-y divide-[#292033]">
                 {filteredCategoriesSelection.length === 0 ? (
-                  <div className="py-6 text-center text-xs text-[#707873]">No categories available.</div>
+                  <div className="py-6 text-center text-xs text-[#777080]">No categories available.</div>
                 ) : (
                   filteredCategoriesSelection.map((cat) => {
                     const isSelected = (formData.applicable_categories || []).includes(cat)
@@ -611,7 +611,7 @@ export default function CouponsPage() {
                         key={cat}
                         onClick={() => toggleCategorySelection(cat)}
                         className={`flex items-center justify-between p-2.5 rounded-xl cursor-pointer transition-colors ${
-                          isSelected ? 'bg-[#101613]' : 'hover:bg-[#101613]/50'
+                          isSelected ? 'bg-[#110D18]' : 'hover:bg-[#110D18]/50'
                         }`}
                       >
                         <div className="flex items-center gap-3">
@@ -619,9 +619,9 @@ export default function CouponsPage() {
                             type="checkbox"
                             checked={isSelected}
                             onChange={() => {}}
-                            className="h-4 w-4 rounded border-[#242D28] bg-[#101613] text-[#8B4DFF] accent-[#8B4DFF]"
+                            className="h-4 w-4 rounded border-[#292033] bg-[#110D18] text-[#8B4DFF] accent-[#8B4DFF]"
                           />
-                          <span className="font-bold text-[#F5F5F7] text-xs">{cat}</span>
+                          <span className="font-bold text-[#FFFFFF] text-xs">{cat}</span>
                         </div>
                       </div>
                     )
@@ -633,71 +633,71 @@ export default function CouponsPage() {
 
           {/* Checkboxes Grid (Matches Reference Image) */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 pt-2">
-            <label className="flex items-center gap-2.5 cursor-pointer text-xs font-semibold text-[#F5F5F7] select-none">
+            <label className="flex items-center gap-2.5 cursor-pointer text-xs font-semibold text-[#FFFFFF] select-none">
               <input
                 type="checkbox"
                 checked={formData.active_immediately}
                 onChange={(e) => handleChange('active_immediately', e.target.checked)}
-                className="h-4 w-4 rounded border-[#242D28] bg-[#151C18] text-[#8B4DFF] accent-[#8B4DFF]"
+                className="h-4 w-4 rounded border-[#292033] bg-[#110D18] text-[#8B4DFF] accent-[#8B4DFF]"
               />
               Active immediately
             </label>
 
-            <label className="flex items-center gap-2.5 cursor-pointer text-xs font-semibold text-[#F5F5F7] select-none">
+            <label className="flex items-center gap-2.5 cursor-pointer text-xs font-semibold text-[#FFFFFF] select-none">
               <input
                 type="checkbox"
                 checked={formData.first_purchase_only}
                 onChange={(e) => handleChange('first_purchase_only', e.target.checked)}
-                className="h-4 w-4 rounded border-[#242D28] bg-[#151C18] text-[#8B4DFF] accent-[#8B4DFF]"
+                className="h-4 w-4 rounded border-[#292033] bg-[#110D18] text-[#8B4DFF] accent-[#8B4DFF]"
               />
               First purchase only
             </label>
 
-            <label className="flex items-center gap-2.5 cursor-pointer text-xs font-semibold text-[#F5F5F7] select-none">
+            <label className="flex items-center gap-2.5 cursor-pointer text-xs font-semibold text-[#FFFFFF] select-none">
               <input
                 type="checkbox"
                 checked={formData.new_customers_only}
                 onChange={(e) => handleChange('new_customers_only', e.target.checked)}
-                className="h-4 w-4 rounded border-[#242D28] bg-[#151C18] text-[#8B4DFF] accent-[#8B4DFF]"
+                className="h-4 w-4 rounded border-[#292033] bg-[#110D18] text-[#8B4DFF] accent-[#8B4DFF]"
               />
               New customers only
             </label>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 pt-2 border-t border-[#242D28]">
-            <label className="flex items-center gap-2.5 cursor-pointer text-xs font-semibold text-[#F5F5F7] select-none">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 pt-2 border-t border-[#292033]">
+            <label className="flex items-center gap-2.5 cursor-pointer text-xs font-semibold text-[#FFFFFF] select-none">
               <input
                 type="checkbox"
                 checked={formData.exclude_free_products}
                 onChange={(e) => handleChange('exclude_free_products', e.target.checked)}
-                className="h-4 w-4 rounded border-[#242D28] bg-[#151C18] text-[#8B4DFF] accent-[#8B4DFF]"
+                className="h-4 w-4 rounded border-[#292033] bg-[#110D18] text-[#8B4DFF] accent-[#8B4DFF]"
               />
               Exclude free products
             </label>
 
-            <label className="flex items-center gap-2.5 cursor-pointer text-xs font-semibold text-[#F5F5F7] select-none">
+            <label className="flex items-center gap-2.5 cursor-pointer text-xs font-semibold text-[#FFFFFF] select-none">
               <input
                 type="checkbox"
                 checked={formData.exclude_sale_products}
                 onChange={(e) => handleChange('exclude_sale_products', e.target.checked)}
-                className="h-4 w-4 rounded border-[#242D28] bg-[#151C18] text-[#8B4DFF] accent-[#8B4DFF]"
+                className="h-4 w-4 rounded border-[#292033] bg-[#110D18] text-[#8B4DFF] accent-[#8B4DFF]"
               />
               Exclude sale products
             </label>
 
-            <label className="flex items-center gap-2.5 cursor-pointer text-xs font-semibold text-[#F5F5F7] select-none">
+            <label className="flex items-center gap-2.5 cursor-pointer text-xs font-semibold text-[#FFFFFF] select-none">
               <input
                 type="checkbox"
                 checked={formData.allow_stacking}
                 onChange={(e) => handleChange('allow_stacking', e.target.checked)}
-                className="h-4 w-4 rounded border-[#242D28] bg-[#151C18] text-[#8B4DFF] accent-[#8B4DFF]"
+                className="h-4 w-4 rounded border-[#292033] bg-[#110D18] text-[#8B4DFF] accent-[#8B4DFF]"
               />
               Allow coupon stacking
             </label>
           </div>
 
           {/* Save Button (Matches Reference Image) */}
-          <div className="pt-4 border-t border-[#242D28]">
+          <div className="pt-4 border-t border-[#292033]">
             <button
               type="submit"
               disabled={isSubmitting}
@@ -725,29 +725,29 @@ export default function CouponsPage() {
             }}
           />
 
-          <div className="rounded-2xl border border-[#242D28] bg-[#101613] p-6 shadow-sm">
+          <div className="rounded-2xl border border-[#292033] bg-[#110D18] p-6 shadow-sm">
             <div className="flex items-center justify-between mb-4">
               <div>
-                <h3 className="text-base font-bold text-[#F5F5F7]">Active & Promotional Discount Coupons</h3>
-                <p className="text-xs text-[#707873]">Manage active discount rules, usage logs, and status triggers</p>
+                <h3 className="text-base font-bold text-[#FFFFFF]">Active & Promotional Discount Coupons</h3>
+                <p className="text-xs text-[#777080]">Manage active discount rules, usage logs, and status triggers</p>
               </div>
             </div>
 
             {isLoading ? (
               <div className="space-y-3 py-8">
                 {Array.from({ length: 3 }).map((_, i) => (
-                  <div key={i} className="h-14 w-full animate-pulse rounded-xl bg-[#151C18]" />
+                  <div key={i} className="h-14 w-full animate-pulse rounded-xl bg-[#171021]" />
                 ))}
               </div>
             ) : filteredCoupons.length === 0 ? (
-              <div className="py-12 text-center text-xs text-[#707873]">
+              <div className="py-12 text-center text-xs text-[#777080]">
                 {'No discount coupons found. Click "Create Offer" above to create your first coupon!'}
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead>
-                    <tr className="border-b border-[#242D28] bg-[#151C18] text-[#A6ADA8] uppercase text-[10px] tracking-wider">
+                    <tr className="border-b border-[#292033] bg-[#171021] text-[#B8B2C2] uppercase text-[10px] tracking-wider">
                       <th className="py-3.5 px-4 rounded-l-lg">Offer / Code</th>
                       <th className="py-3.5 px-4">Type</th>
                       <th className="py-3.5 px-4">Value</th>
@@ -756,7 +756,7 @@ export default function CouponsPage() {
                       <th className="py-3.5 px-4 text-right rounded-r-lg">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#242D28]">
+                  <tbody className="divide-y divide-[#292033]">
                     {filteredCoupons.map((coupon) => {
                       const isPct = (coupon.discount_type || 'percentage') === 'percentage'
                       const valStr = isPct
@@ -771,22 +771,22 @@ export default function CouponsPage() {
                           : 'All Products'
 
                       return (
-                        <tr key={coupon.id || coupon.code} className="hover:bg-[#151C18] transition-colors">
+                        <tr key={coupon.id || coupon.code} className="hover:bg-[#171021] transition-colors">
                           <td className="py-3.5 px-4">
                             <div>
                               <p className="font-mono font-bold text-[#22C55E] text-sm">{coupon.code}</p>
-                              <p className="text-[#707873] text-[11px] font-semibold">{coupon.offer_name || 'General Offer'}</p>
+                              <p className="text-[#777080] text-[11px] font-semibold">{coupon.offer_name || 'General Offer'}</p>
                             </div>
                           </td>
 
-                          <td className="py-3.5 px-4 text-[#A6ADA8] uppercase font-medium">
+                          <td className="py-3.5 px-4 text-[#B8B2C2] uppercase font-medium">
                             {coupon.discount_type || 'percentage'}
                           </td>
 
-                          <td className="py-3.5 px-4 font-bold text-[#F5F5F7]">{valStr}</td>
+                          <td className="py-3.5 px-4 font-bold text-[#FFFFFF]">{valStr}</td>
 
-                          <td className="py-3.5 px-4 text-[#A6ADA8] font-semibold text-[11px]">
-                            <span className="rounded-lg bg-[#151C18] border border-[#242D28] px-2.5 py-1">
+                          <td className="py-3.5 px-4 text-[#B8B2C2] font-semibold text-[11px]">
+                            <span className="rounded-lg bg-[#171021] border border-[#292033] px-2.5 py-1">
                               {appliesText}
                             </span>
                           </td>
@@ -809,7 +809,7 @@ export default function CouponsPage() {
                               <button
                                 type="button"
                                 onClick={() => handleEdit(coupon)}
-                                className="p-1.5 rounded-lg bg-[#151C18] border border-[#242D28] text-[#F5F5F7] hover:border-[#8B4DFF]/40"
+                                className="p-1.5 rounded-lg bg-[#171021] border border-[#292033] text-[#FFFFFF] hover:border-[#8B4DFF]/40"
                                 title="Edit Offer"
                               >
                                 <FiEdit />

@@ -35,7 +35,7 @@ const InstagramFollowSection = memo(function InstagramFollowSection({ content: c
   if (cmsData.visible === false) return null
 
   return (
-    <section id="instagram-follow" className="relative py-20 overflow-hidden bg-[#080D0B]">
+    <section id="instagram-follow" className="relative py-20 overflow-hidden bg-[#070509]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-12">
         <div className="grid items-center gap-12 lg:grid-cols-12">
           <motion.div initial={{ opacity: 0, x: -20 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ duration: 0.5, ease: 'easeOut' }} className="lg:col-span-7 space-y-6 text-left">
@@ -48,37 +48,37 @@ const InstagramFollowSection = memo(function InstagramFollowSection({ content: c
               <a href={instagramUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2.5 rounded-full bg-[#8B4DFF] hover:bg-[#A66BFF] px-7 py-3.5 text-sm font-semibold text-white shadow-md transition-all duration-200">
                 <FiInstagram className="text-base" /><span>{instagramButton.text || cmsData.primaryLabel || 'Follow on Instagram'}</span><span className="flex h-5 w-5 items-center justify-center rounded-full bg-white/20 text-xs">→</span>
               </a>
-              <a href={telegramUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2.5 rounded-full border border-[#242D28] bg-transparent hover:bg-[#151C18] hover:border-[#8B4DFF] px-6 py-3.5 text-sm font-semibold text-[#F5F5F7] transition-all duration-200">
+              <a href={telegramUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2.5 rounded-full border border-[#292033] bg-transparent hover:bg-[#171021] hover:border-[#8B4DFF] px-6 py-3.5 text-sm font-semibold text-[#FFFFFF] transition-all duration-200">
                 <FiSend className="text-base text-[#8B4DFF]" /><span>{telegramButton.text || cmsData.secondaryLabel || 'Join Telegram'}</span>
               </a>
             </div>
           </motion.div>
 
           <motion.div initial={{ opacity: 0, scale: 0.95 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }} transition={{ duration: 0.6, delay: 0.1 }} className="lg:col-span-5 relative flex justify-center lg:justify-end">
-            <div className="relative w-[320px] sm:w-[340px] rounded-[36px] border border-[#242D28] bg-[#101613] p-4 shadow-xl">
-              <div className="mx-auto mb-3 h-3.5 w-24 rounded-full bg-[#080D0B] flex items-center justify-center"><div className="h-1 w-8 rounded-full bg-white/10" /></div>
-              <div className="text-center border-b border-[#242D28] pb-3"><p className="text-xs font-bold text-[#F5F5F7] tracking-wide">{profileHandle}</p></div>
+            <div className="relative w-[320px] sm:w-[340px] rounded-[36px] border border-[#292033] bg-[#110D18] p-4 shadow-xl">
+              <div className="mx-auto mb-3 h-3.5 w-24 rounded-full bg-[#070509] flex items-center justify-center"><div className="h-1 w-8 rounded-full bg-white/10" /></div>
+              <div className="text-center border-b border-[#292033] pb-3"><p className="text-xs font-bold text-[#FFFFFF] tracking-wide">{profileHandle}</p></div>
               <div className="space-y-4 px-2 pt-3">
                 <div className="flex items-center justify-between gap-2">
                   <div className="relative h-14 w-14 rounded-full overflow-hidden border border-[#8B4DFF]/40 p-0.5 shrink-0"><img src={profileImage} alt={`${profileName} profile`} onError={(event) => { event.currentTarget.src = '/assets/logos/icon-editz.jpg' }} className="h-full w-full rounded-full object-cover" /></div>
                   <div className="flex flex-1 justify-around text-center">
-                    <div><p className="text-sm font-extrabold text-[#F5F5F7]">{followersCount}</p><p className="text-[10px] text-[#707873]">followers</p></div>
-                    <div><p className="text-sm font-extrabold text-[#F5F5F7]">{followingCount}</p><p className="text-[10px] text-[#707873]">following</p></div>
+                    <div><p className="text-sm font-extrabold text-[#FFFFFF]">{followersCount}</p><p className="text-[10px] text-[#777080]">followers</p></div>
+                    <div><p className="text-sm font-extrabold text-[#FFFFFF]">{followingCount}</p><p className="text-[10px] text-[#777080]">following</p></div>
                   </div>
                 </div>
-                <div className="space-y-1 text-xs text-[#A6ADA8]">
-                  <h3 className="font-bold text-[#F5F5F7] text-sm">{profileName}</h3>
-                  <p className="text-[11px] leading-tight text-[#707873]">{profileBio}<br />{secondaryBio}</p>
+                <div className="space-y-1 text-xs text-[#B8B2C2]">
+                  <h3 className="font-bold text-[#FFFFFF] text-sm">{profileName}</h3>
+                  <p className="text-[11px] leading-tight text-[#777080]">{profileBio}<br />{secondaryBio}</p>
                   <p className="text-[10px] text-[#8B4DFF] font-medium pt-0.5">{profileUrlLabel}</p>
                 </div>
                 <a href={followButtonUrl} target="_blank" rel="noopener noreferrer" className="block w-full text-center py-2.5 rounded-xl bg-[#8B4DFF] hover:bg-[#A66BFF] text-xs font-bold text-white transition-colors">{followButtonText}</a>
                 <div className="grid grid-cols-3 gap-2 pt-1">
                   {visibleCards.map((card, index) => {
-                    const className = `relative aspect-[3/4] rounded-lg overflow-hidden bg-[#151C18] border border-[#242D28] p-2 flex flex-col justify-between`
+                    const className = `relative aspect-[3/4] rounded-lg overflow-hidden bg-[#171021] border border-[#292033] p-2 flex flex-col justify-between`
                     const body = <>
-                      {(card.image || card.videoUrl) && <div className="absolute inset-0">{card.videoUrl ? <video src={card.videoUrl} poster={card.image} muted loop playsInline autoPlay className="h-full w-full object-cover opacity-60" /> : <img src={card.image} alt="" className="h-full w-full object-cover opacity-60" />}<div className="absolute inset-0 bg-gradient-to-t from-[#101613]/90 via-[#101613]/30 to-transparent" /></div>}
-                      <span className="relative rounded bg-[#080D0B]/80 px-1 py-0.5 text-[7px] font-bold text-[#F5F5F7] uppercase self-start">{card.type || 'POST'}</span>
-                      <div className="relative"><p className="text-[9px] font-bold text-[#F5F5F7] uppercase">{card.title || 'Untitled'}</p><p className="text-[7px] text-[#707873] line-clamp-1">{card.description || ''}</p></div>
+                      {(card.image || card.videoUrl) && <div className="absolute inset-0">{card.videoUrl ? <video src={card.videoUrl} poster={card.image} muted loop playsInline autoPlay className="h-full w-full object-cover opacity-60" /> : <img src={card.image} alt="" className="h-full w-full object-cover opacity-60" />}<div className="absolute inset-0 bg-gradient-to-t from-[#110D18]/90 via-[#110D18]/30 to-transparent" /></div>}
+                      <span className="relative rounded bg-[#070509]/80 px-1 py-0.5 text-[7px] font-bold text-[#FFFFFF] uppercase self-start">{card.type || 'POST'}</span>
+                      <div className="relative"><p className="text-[9px] font-bold text-[#FFFFFF] uppercase">{card.title || 'Untitled'}</p><p className="text-[7px] text-[#777080] line-clamp-1">{card.description || ''}</p></div>
                     </>
                     return card.link ? <a key={`${card.title || 'card'}-${index}`} href={card.link} target="_blank" rel="noopener noreferrer" className={className}>{body}</a> : <div key={`${card.title || 'card'}-${index}`} className={className}>{body}</div>
                   })}

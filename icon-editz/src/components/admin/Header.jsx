@@ -85,45 +85,57 @@ export default function Header({ title = 'Dashboard', eyebrow = 'Enterprise CMS'
   const userRole = user?.app_metadata?.role || user?.user_metadata?.role || 'super_admin'
 
   return (
-    <header className="sticky top-0 z-30 border-b border-[#242D28] bg-[#080D0B]/95 backdrop-blur-xl px-4 py-3.5 sm:px-6 xl:px-8">
+    <header className="sticky top-0 z-30 border-b border-[#292033] bg-[#070509]/95 backdrop-blur-xl px-4 py-3.5 sm:px-6 xl:px-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         {/* Left: Mobile Toggle + Breadcrumb & Title */}
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={onMobileMenuClick}
-            className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#242D28] bg-[#101613] text-[#F5F5F7] lg:hidden hover:bg-[#151C18]"
+            className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#292033] bg-[#110D18] text-[#FFFFFF] lg:hidden hover:bg-[#171021]"
           >
             <FiMenu className="text-xl" />
           </button>
 
           <div>
-            <div className="flex items-center gap-2 text-xs text-[#707873]">
+            <div className="flex items-center gap-2 text-xs text-[#777080]">
               <span className="font-semibold uppercase tracking-wider text-[#8B4DFF]">{eyebrow}</span>
               <span>/</span>
               <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 capitalize">
                 {crumbs.map((crumb, idx) => (
                   <React.Fragment key={`${crumb}-${idx}`}>
-                    <span className={idx === crumbs.length - 1 ? 'font-semibold text-[#F5F5F7]' : 'text-[#707873]'}>
+                    <span className={idx === crumbs.length - 1 ? 'font-semibold text-[#FFFFFF]' : 'text-[#777080]'}>
                       {crumb}
                     </span>
-                    {idx < crumbs.length - 1 && <span className="text-[#242D28]">›</span>}
+                    {idx < crumbs.length - 1 && <span className="text-[#292033]">›</span>}
                   </React.Fragment>
                 ))}
               </nav>
             </div>
-            <h1 className="mt-0.5 text-xl font-bold text-[#F5F5F7] sm:text-2xl">{title}</h1>
+            <h1 className="mt-0.5 text-xl font-bold text-[#FFFFFF] sm:text-2xl">{title}</h1>
           </div>
         </div>
 
         {/* Right: Search + Notifications + Profile + Logout / Store Link */}
         <div className="flex items-center gap-2.5 sm:gap-3">
+          {/* Search Box (Matches Rules) */}
+          <div className="relative hidden w-56 md:block">
+            <FiSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#777080] text-sm" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search everywhere..."
+              className="w-full rounded-xl border border-[#292033] bg-[#110D18] pl-9 pr-4 py-2 text-xs text-[#FFFFFF] placeholder:text-[#777080] outline-none focus:border-[#8B4DFF] transition-all"
+            />
+          </div>
+
           {/* Notifications Button */}
           <div className="relative" ref={notifRef}>
             <button
               type="button"
               onClick={() => setShowNotifications(!showNotifications)}
-              className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-[#242D28] bg-[#101613] text-[#A6ADA8] transition-colors hover:text-[#F5F5F7] hover:bg-[#151C18]"
+              className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-[#292033] bg-[#110D18] text-[#B8B2C2] transition-colors hover:text-[#FFFFFF] hover:bg-[#171021]"
               title="Notifications"
             >
               <FiBell className="text-base" />
@@ -133,10 +145,10 @@ export default function Header({ title = 'Dashboard', eyebrow = 'Enterprise CMS'
             </button>
 
             {showNotifications && (
-              <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl border border-[#242D28] bg-[#101613] p-4 shadow-2xl backdrop-blur-xl z-50">
-                <div className="flex items-center justify-between pb-3 border-b border-[#242D28]">
+              <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl border border-[#292033] bg-[#110D18] p-4 shadow-2xl backdrop-blur-xl z-50">
+                <div className="flex items-center justify-between pb-3 border-b border-[#292033]">
                   <div className="flex items-center gap-2">
-                    <h4 className="font-bold text-[#F5F5F7] text-sm">Notifications</h4>
+                    <h4 className="font-bold text-[#FFFFFF] text-sm">Notifications</h4>
                     {unreadCount > 0 && (
                       <span className="rounded-full bg-[#8B4DFF]/15 px-2 py-0.5 text-[10px] font-semibold text-[#8B4DFF]">
                         {unreadCount} new
@@ -157,16 +169,16 @@ export default function Header({ title = 'Dashboard', eyebrow = 'Enterprise CMS'
                     <div
                       key={n.id}
                       className={`p-3 rounded-xl border transition-all ${
-                        n.unread ? 'bg-[#8B4DFF]/10 border-[#8B4DFF]/30' : 'bg-[#151C18] border-[#242D28]'
+                        n.unread ? 'bg-[#8B4DFF]/10 border-[#8B4DFF]/30' : 'bg-[#171021] border-[#292033]'
                       }`}
                     >
-                      <div className="flex items-center justify-between text-xs font-semibold text-[#F5F5F7] mb-1">
+                      <div className="flex items-center justify-between text-xs font-semibold text-[#FFFFFF] mb-1">
                         <span>{n.title}</span>
-                        <span className="text-[10px] text-[#707873] flex items-center gap-1">
+                        <span className="text-[10px] text-[#777080] flex items-center gap-1">
                           <FiClock /> {n.time}
                         </span>
                       </div>
-                      <p className="text-xs text-[#A6ADA8]">{n.desc}</p>
+                      <p className="text-xs text-[#B8B2C2]">{n.desc}</p>
                     </div>
                   ))}
                 </div>
@@ -179,34 +191,34 @@ export default function Header({ title = 'Dashboard', eyebrow = 'Enterprise CMS'
             <button
               type="button"
               onClick={() => setShowProfileMenu(!showProfileMenu)}
-              className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#242D28] bg-[#101613] text-[#A6ADA8] hover:text-[#F5F5F7] hover:bg-[#151C18] transition-all"
+              className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#292033] bg-[#110D18] text-[#B8B2C2] hover:text-[#FFFFFF] hover:bg-[#171021] transition-all"
               title="Admin Profile Menu"
             >
               <FiUser className="text-lg" />
             </button>
 
-            {/* Profile Popover / Dropdown (Matches Reference Image 2) */}
+            {/* Profile Popover / Dropdown */}
             {showProfileMenu && (
-              <div className="absolute right-0 mt-2 w-72 rounded-2xl border border-[#242D28] bg-[#101613] p-4 shadow-2xl backdrop-blur-2xl z-50 space-y-4">
+              <div className="absolute right-0 mt-2 w-72 rounded-2xl border border-[#292033] bg-[#110D18] p-4 shadow-2xl backdrop-blur-2xl z-50 space-y-4">
                 {/* Popover Header with Shield Icon */}
                 <div className="flex items-start gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#242D28] bg-[#151C18] text-[#8B4DFF] shrink-0">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#292033] bg-[#171021] text-[#8B4DFF] shrink-0">
                     <FiShield className="text-lg" />
                   </div>
                   <div className="overflow-hidden">
-                    <p className="text-sm font-bold text-[#F5F5F7] leading-tight">{userName}</p>
-                    <p className="text-xs text-[#707873] truncate mt-0.5 font-mono">{userEmail}</p>
+                    <p className="text-sm font-bold text-[#FFFFFF] leading-tight">{userName}</p>
+                    <p className="text-xs text-[#777080] truncate mt-0.5 font-mono">{userEmail}</p>
                   </div>
                 </div>
 
                 {/* Role & Status Card Box */}
-                <div className="rounded-xl border border-[#242D28] bg-[#151C18] p-3 space-y-2 text-xs">
+                <div className="rounded-xl border border-[#292033] bg-[#171021] p-3 space-y-2 text-xs">
                   <div className="flex items-center justify-between">
-                    <span className="text-[#707873]">Role</span>
-                    <span className="font-mono text-[#F5F5F7] font-semibold">{userRole}</span>
+                    <span className="text-[#777080]">Role</span>
+                    <span className="font-mono text-[#FFFFFF] font-semibold">{userRole}</span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-[#707873]">Status</span>
+                    <span className="text-[#777080]">Status</span>
                     <span className="font-bold text-[#22C55E]">Active</span>
                   </div>
                 </div>
@@ -216,7 +228,7 @@ export default function Header({ title = 'Dashboard', eyebrow = 'Enterprise CMS'
                   <Link
                     to="/admin/profile"
                     onClick={() => setShowProfileMenu(false)}
-                    className="flex items-center gap-2.5 rounded-xl border border-[#242D28] bg-[#151C18] px-3.5 py-2.5 text-[#F5F5F7] hover:border-[#8B4DFF]/40 transition-colors font-medium"
+                    className="flex items-center gap-2.5 rounded-xl border border-[#292033] bg-[#171021] px-3.5 py-2.5 text-[#FFFFFF] hover:border-[#8B4DFF]/40 transition-colors font-medium"
                   >
                     <FiKey className="text-[#8B4DFF]" />
                     <span>Change Password</span>
@@ -225,7 +237,7 @@ export default function Header({ title = 'Dashboard', eyebrow = 'Enterprise CMS'
                   <Link
                     to="/admin/admins"
                     onClick={() => setShowProfileMenu(false)}
-                    className="flex items-center gap-2.5 rounded-xl border border-[#242D28] bg-[#151C18] px-3.5 py-2.5 text-[#F5F5F7] hover:border-[#8B4DFF]/40 transition-colors font-medium"
+                    className="flex items-center gap-2.5 rounded-xl border border-[#292033] bg-[#171021] px-3.5 py-2.5 text-[#FFFFFF] hover:border-[#8B4DFF]/40 transition-colors font-medium"
                   >
                     <FiUsers className="text-[#8B4DFF]" />
                     <span>Manage Admins</span>
@@ -247,7 +259,7 @@ export default function Header({ title = 'Dashboard', eyebrow = 'Enterprise CMS'
             )}
           </div>
 
-          {/* Logout Top Right Button (Matches Reference Header) */}
+          {/* Logout Top Right Button */}
           <button
             type="button"
             onClick={logout}

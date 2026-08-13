@@ -16,7 +16,7 @@ export default function Tools() {
   }
 
   return (
-    <section id="tools" className="relative py-20 md:py-32">
+    <section id="tools" className="relative py-20 md:py-28 bg-[#070509]">
       <div className="container-custom">
         <motion.div
           variants={staggerContainer}
@@ -25,14 +25,17 @@ export default function Tools() {
           viewport={{ once: true, amount: 0.3 }}
         >
           {/* Section Title */}
-          <motion.div variants={fadeInUp} className="mb-16">
-            <h2 className="text-4xl md:text-5xl font-bold">
-              <span className="text-gradient">Tools & Software</span>
+          <motion.div variants={fadeInUp} className="mb-12">
+            <span className="text-xs font-semibold uppercase tracking-[0.3em] text-[#8B4DFF]">
+              SOFTWARE & TOOLS
+            </span>
+            <h2 className="text-4xl md:text-5xl font-bold text-[#FFFFFF] mt-1">
+              Production Stack
             </h2>
-            <div className="w-20 h-1 bg-gradient-purple mt-4 rounded-full" />
+            <div className="w-16 h-1 bg-[#8B4DFF] mt-4 rounded-full" />
           </motion.div>
 
-          {/* Tools Grid */}
+          {/* Tools Grid (Matches Rules: Cards #110D18, icons #8B4DFF, progress track #292033, progress #8B4DFF) */}
           <motion.div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             {toolsData.map((tool, index) => {
               const IconComponent = iconMap[tool.name] || BsStars
@@ -42,58 +45,51 @@ export default function Tools() {
                   key={tool.id}
                   variants={scaleIn}
                   custom={index}
-                  whileHover={{
-                    y: -10,
-                    boxShadow: '0 0 40px rgba(157, 92, 255, 0.6)',
-                  }}
-                  className="glass-effect relative p-8 rounded-xl text-center group cursor-pointer border border-primary/20 hover:border-primary/50 transition-all"
+                  whileHover={{ y: -6 }}
+                  className="rounded-2xl border border-[#292033] bg-[#110D18] p-8 text-center group cursor-pointer hover:border-[#46315C] transition-all shadow-sm flex flex-col justify-between"
                 >
-                  {/* Icon */}
-                  <div className="mb-6 flex justify-center">
-                    <motion.div
-                      whileHover={{ scale: 1.2, rotate: 10 }}
-                      className="text-5xl text-primary group-hover:text-primary-light transition-colors"
-                    >
-                      <IconComponent />
-                    </motion.div>
+                  <div>
+                    {/* Icon (#8B4DFF) */}
+                    <div className="mb-6 flex justify-center">
+                      <div className="text-5xl text-[#8B4DFF] group-hover:scale-110 transition-transform">
+                        <IconComponent />
+                      </div>
+                    </div>
+
+                    {/* Name */}
+                    <h3 className="text-xl font-bold text-[#FFFFFF] mb-2">{tool.name}</h3>
+
+                    {/* Description */}
+                    <p className="text-[#B8B2C2] text-xs leading-relaxed mb-6">{tool.description}</p>
                   </div>
 
-                  {/* Name */}
-                  <h3 className="text-xl font-bold text-text mb-3">{tool.name}</h3>
-
-                  {/* Description */}
-                  <p className="text-text-muted text-sm mb-6">{tool.description}</p>
-
-                  {/* Proficiency Bar */}
-                  <div className="mb-4">
-                    <div className="flex justify-between items-center mb-2">
-                      <span className="text-xs text-text-muted">Proficiency</span>
-                      <span className="text-sm font-bold text-primary">
+                  {/* Proficiency Bar (Track #292033, Bar #8B4DFF) */}
+                  <div className="pt-2">
+                    <div className="flex justify-between items-center mb-1.5 text-xs">
+                      <span className="text-[#777080]">Proficiency</span>
+                      <span className="font-bold text-[#8B4DFF]">
                         {tool.proficiency}%
                       </span>
                     </div>
-                    <div className="w-full bg-surface rounded-full h-2 overflow-hidden">
+                    <div className="w-full bg-[#292033] rounded-full h-2 overflow-hidden">
                       <motion.div
                         initial={{ width: 0 }}
                         whileInView={{ width: `${tool.proficiency}%` }}
                         transition={{ duration: 0.8, delay: index * 0.1 }}
                         viewport={{ once: true }}
-                        className="h-full bg-gradient-purple rounded-full"
+                        className="h-full bg-[#8B4DFF] rounded-full"
                       />
                     </div>
                   </div>
-
-                  {/* Glow Effect */}
-                  <div className="absolute inset-0 rounded-xl bg-gradient-purple opacity-0 group-hover:opacity-5 transition-opacity blur-xl -z-10" />
                 </motion.div>
               )
             })}
           </motion.div>
 
-          {/* Additional Software */}
-          <motion.div variants={fadeInUp} className="mt-16 p-8 glass-effect rounded-xl">
-            <h3 className="text-2xl font-bold mb-6">Additional Software Experience</h3>
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+          {/* Additional Software Container */}
+          <motion.div variants={fadeInUp} className="mt-12 p-8 rounded-2xl border border-[#292033] bg-[#110D18] shadow-sm">
+            <h3 className="text-xl font-bold text-[#FFFFFF] mb-6">Additional Software Experience</h3>
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
               {[
                 'Filmora',
                 'HitFilm Express',
@@ -104,13 +100,12 @@ export default function Tools() {
                 'Blender',
                 'Cinema 4D',
               ].map((software) => (
-                <motion.div
+                <div
                   key={software}
-                  whileHover={{ scale: 1.05 }}
-                  className="px-4 py-3 bg-surface rounded-lg text-center text-text-muted hover:text-primary transition-colors"
+                  className="px-4 py-3 bg-[#171021] border border-[#292033] rounded-xl text-center text-xs font-semibold text-[#B8B2C2] hover:text-[#FFFFFF] hover:border-[#8B4DFF]/40 transition-colors"
                 >
                   {software}
-                </motion.div>
+                </div>
               ))}
             </div>
           </motion.div>

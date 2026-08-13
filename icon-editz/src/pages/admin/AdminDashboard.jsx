@@ -49,20 +49,20 @@ function getStatusKey(order) {
 
 function StatCard({ icon: Icon, label, value, subLabel, subValue, subColor }) {
   return (
-    <div className="group relative overflow-hidden rounded-2xl border border-[#242D28] bg-[#101613] p-5 shadow-sm transition-all duration-200 hover:border-[#8B4DFF]/40">
+    <div className="group relative overflow-hidden rounded-2xl border border-[#292033] bg-[#110D18] p-5 shadow-sm transition-all duration-200 hover:border-[#46315C]">
       <div className="flex items-start justify-between">
         <div>
-          <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#A6ADA8]">
+          <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#B8B2C2]">
             {label}
           </span>
-          <p className="mt-1.5 text-2xl font-black text-[#F5F5F7] lg:text-3xl">{value}</p>
+          <p className="mt-1.5 text-2xl font-black text-[#FFFFFF] lg:text-3xl">{value}</p>
           {subLabel && (
-            <p className={`mt-1 text-[11px] font-semibold ${subColor || 'text-[#707873]'}`}>
+            <p className={`mt-1 text-[11px] font-semibold ${subColor || 'text-[#777080]'}`}>
               {subLabel}: {subValue}
             </p>
           )}
         </div>
-        <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#242D28] bg-[#151C18] text-[#8B4DFF]">
+        <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#292033] bg-[#171021] text-[#8B4DFF]">
           <Icon className="text-base" />
         </div>
       </div>
@@ -177,7 +177,7 @@ export default function AdminDashboard() {
   return (
     <div className="flex flex-col gap-6 max-w-7xl mx-auto space-y-2">
       {/* Control Center Panel */}
-      <div className="relative overflow-hidden rounded-2xl border border-[#242D28] bg-[#101613] p-6 shadow-md">
+      <div className="relative overflow-hidden rounded-2xl border border-[#292033] bg-[#110D18] p-6 shadow-md">
         <div className="relative flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
             <div className="flex items-center gap-2">
@@ -199,7 +199,7 @@ export default function AdminDashboard() {
             <button
               onClick={handleRefresh}
               disabled={isLoading}
-              className="inline-flex items-center gap-2 rounded-xl border border-[#242D28] bg-transparent px-4 py-2.5 text-xs font-bold text-[#F5F5F7] hover:bg-[#151C18] transition-all disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-xl border border-[#292033] bg-transparent px-4 py-2.5 text-xs font-bold text-[#FFFFFF] hover:bg-[#171021] transition-all disabled:opacity-50"
             >
               <FiRefreshCw className={isLoading ? 'animate-spin' : ''} />
               <span>Refresh</span>
@@ -217,7 +217,7 @@ export default function AdminDashboard() {
         </div>
 
         {lastSyncTime && (
-          <p className="mt-3 text-[10px] text-[#707873] font-mono">
+          <p className="mt-3 text-[10px] text-[#777080] font-mono">
             Live auto-refreshed: {lastSyncTime}
           </p>
         )}
@@ -233,7 +233,7 @@ export default function AdminDashboard() {
               {syncResult.error ? <FiXCircle /> : <FiCheckCircle />}
               <span>{syncResult.error ? `Sync Error: ${syncResult.error}` : `Sync Complete: ${syncResult.updated || 0} orders reconciled.`}</span>
             </div>
-            <button onClick={() => setSyncResult(null)} className="text-[#F5F5F7]/50 hover:text-white">✕</button>
+            <button onClick={() => setSyncResult(null)} className="text-[#FFFFFF]/50 hover:text-white">✕</button>
           </div>
         </div>
       )}
@@ -281,47 +281,47 @@ export default function AdminDashboard() {
 
       {/* Callout Cards: Today's Sales, Pending Orders, Failed Payments, Active Coupons */}
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        <div className="rounded-2xl border border-[#242D28] bg-[#101613] p-4 shadow-sm">
-          <div className="flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-widest text-[#A6ADA8]">
+        <div className="rounded-2xl border border-[#292033] bg-[#110D18] p-4 shadow-sm">
+          <div className="flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-widest text-[#B8B2C2]">
             <FiTrendingUp className="text-[#8B4DFF]" /> {"TODAY'S SALES"}
           </div>
-          <p className="mt-1 text-xl font-black text-[#F5F5F7]">{isLoading ? '...' : metrics?.todayOrders || 0} orders</p>
+          <p className="mt-1 text-xl font-black text-[#FFFFFF]">{isLoading ? '...' : metrics?.todayOrders || 0} orders</p>
           <p className="text-xs font-semibold text-[#22C55E]">₹{(metrics?.todayRevenue || 0).toLocaleString('en-IN')}</p>
         </div>
 
-        <div className="rounded-2xl border border-[#242D28] bg-[#101613] p-4 shadow-sm">
-          <div className="flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-widest text-[#A6ADA8]">
+        <div className="rounded-2xl border border-[#292033] bg-[#110D18] p-4 shadow-sm">
+          <div className="flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-widest text-[#B8B2C2]">
             <FiClock className="text-[#F59E0B]" /> PENDING ORDERS
           </div>
           <p className="mt-1 text-xl font-black text-[#F59E0B]">{isLoading ? '...' : metrics?.pendingOrders || 0}</p>
-          <p className="text-xs font-semibold text-[#707873]">awaiting payment</p>
+          <p className="text-xs font-semibold text-[#777080]">awaiting payment</p>
         </div>
 
-        <div className="rounded-2xl border border-[#242D28] bg-[#101613] p-4 shadow-sm">
-          <div className="flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-widest text-[#A6ADA8]">
+        <div className="rounded-2xl border border-[#292033] bg-[#110D18] p-4 shadow-sm">
+          <div className="flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-widest text-[#B8B2C2]">
             <FiXCircle className="text-[#EF4444]" /> FAILED PAYMENTS
           </div>
           <p className="mt-1 text-xl font-black text-[#EF4444]">{isLoading ? '...' : metrics?.failedOrders || 0}</p>
-          <p className="text-xs font-semibold text-[#707873]">checkout drop-off</p>
+          <p className="text-xs font-semibold text-[#777080]">checkout drop-off</p>
         </div>
 
-        <div className="rounded-2xl border border-[#242D28] bg-[#101613] p-4 shadow-sm">
-          <div className="flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-widest text-[#A6ADA8]">
+        <div className="rounded-2xl border border-[#292033] bg-[#110D18] p-4 shadow-sm">
+          <div className="flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-widest text-[#B8B2C2]">
             <FiTag className="text-[#8B4DFF]" /> ACTIVE COUPONS
           </div>
           <p className="mt-1 text-xl font-black text-[#8B4DFF]">{isLoading ? '...' : metrics?.activeCoupons || 4}</p>
-          <p className="text-xs font-semibold text-[#707873]">promotions running</p>
+          <p className="text-xs font-semibold text-[#777080]">promotions running</p>
         </div>
       </div>
 
       {/* Main Grid: Recent Orders & System Sidebars */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Latest Recent Orders Table */}
-        <div className="lg:col-span-2 rounded-2xl border border-[#242D28] bg-[#101613] p-6 shadow-sm">
+        <div className="lg:col-span-2 rounded-2xl border border-[#292033] bg-[#110D18] p-6 shadow-sm">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h3 className="text-base font-bold text-[#F5F5F7]">Live Razorpay Order Transactions</h3>
-              <p className="text-xs text-[#707873]">Real-time payment logs synced with Razorpay gateway</p>
+              <h3 className="text-base font-bold text-[#FFFFFF]">Live Razorpay Order Transactions</h3>
+              <p className="text-xs text-[#777080]">Real-time payment logs synced with Razorpay gateway</p>
             </div>
             <Link
               to="/admin/orders"
@@ -334,16 +334,16 @@ export default function AdminDashboard() {
           {isLoading ? (
             <div className="space-y-3 py-4">
               {Array.from({ length: 5 }).map((_, i) => (
-                <div key={i} className="h-12 w-full animate-pulse rounded-xl bg-[#151C18]" />
+                <div key={i} className="h-12 w-full animate-pulse rounded-xl bg-[#171021]" />
               ))}
             </div>
           ) : !metrics?.latestOrders || metrics.latestOrders.length === 0 ? (
-            <div className="py-8 text-center text-xs text-[#707873]">No order transactions found.</div>
+            <div className="py-8 text-center text-xs text-[#777080]">No order transactions found.</div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-[#242D28] bg-[#151C18] text-[#A6ADA8] uppercase tracking-wider text-[10px]">
+                  <tr className="border-b border-[#292033] bg-[#171021] text-[#B8B2C2] uppercase tracking-wider text-[10px]">
                     <th className="py-3 px-4 rounded-l-lg">Order ID</th>
                     <th className="py-3 px-4">Customer</th>
                     <th className="py-3 px-4">Amount</th>
@@ -352,19 +352,19 @@ export default function AdminDashboard() {
                     <th className="py-3 px-4 rounded-r-lg">Date</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#242D28]">
+                <tbody className="divide-y divide-[#292033]">
                   {metrics.latestOrders.map((order) => {
                     const statusKey = getStatusKey(order)
                     const colorClass = STATUS_COLORS[statusKey] || STATUS_COLORS.pending
                     const StatusIcon = STATUS_ICONS[statusKey] || FiClock
 
                     return (
-                      <tr key={order.id} className="hover:bg-[#151C18] transition-colors">
-                        <td className="py-3 px-4 font-mono font-bold text-[#F5F5F7]">#{order.order_id || order.razorpay_order_id || order.id}</td>
+                      <tr key={order.id} className="hover:bg-[#171021] transition-colors">
+                        <td className="py-3 px-4 font-mono font-bold text-[#FFFFFF]">#{order.order_id || order.razorpay_order_id || order.id}</td>
                         <td className="py-3 px-4">
                           <div>
-                            <p className="font-semibold text-[#F5F5F7]">{order.customer_name || 'Customer'}</p>
-                            <p className="text-[10px] text-[#707873]">{order.customer_email || order.user_email || order.email || ''}</p>
+                            <p className="font-semibold text-[#FFFFFF]">{order.customer_name || 'Customer'}</p>
+                            <p className="text-[10px] text-[#777080]">{order.customer_email || order.user_email || order.email || ''}</p>
                           </div>
                         </td>
                         <td className="py-3 px-4 font-bold text-[#22C55E]">₹{order.amount || order.total_amount || 0}</td>
@@ -392,32 +392,32 @@ export default function AdminDashboard() {
         {/* Quick Actions & System Status */}
         <div className="space-y-6">
           {/* Quick Actions */}
-          <div className="rounded-2xl border border-[#242D28] bg-[#101613] p-5 shadow-sm space-y-3">
-            <h3 className="text-sm font-bold text-[#F5F5F7] flex items-center gap-2">
+          <div className="rounded-2xl border border-[#292033] bg-[#110D18] p-5 shadow-sm space-y-3">
+            <h3 className="text-sm font-bold text-[#FFFFFF] flex items-center gap-2">
               <FiZap className="text-[#8B4DFF]" /> Quick Actions
             </h3>
             <div className="grid grid-cols-2 gap-2 text-xs">
               <Link
                 to="/admin/products/add"
-                className="flex items-center gap-2 p-3 rounded-xl border border-[#242D28] bg-[#151C18] hover:border-[#8B4DFF]/40 text-[#F5F5F7] font-medium transition-all"
+                className="flex items-center gap-2 p-3 rounded-xl border border-[#292033] bg-[#171021] hover:border-[#46315C] text-[#FFFFFF] font-medium transition-all"
               >
                 <FiPlus className="text-[#8B4DFF]" /> Add Asset
               </Link>
               <Link
                 to="/admin/coupons"
-                className="flex items-center gap-2 p-3 rounded-xl border border-[#242D28] bg-[#151C18] hover:border-[#8B4DFF]/40 text-[#F5F5F7] font-medium transition-all"
+                className="flex items-center gap-2 p-3 rounded-xl border border-[#292033] bg-[#171021] hover:border-[#46315C] text-[#FFFFFF] font-medium transition-all"
               >
                 <FiTag className="text-[#8B4DFF]" /> New Coupon
               </Link>
               <Link
                 to="/admin/reports"
-                className="flex items-center gap-2 p-3 rounded-xl border border-[#242D28] bg-[#151C18] hover:border-[#8B4DFF]/40 text-[#F5F5F7] font-medium transition-all"
+                className="flex items-center gap-2 p-3 rounded-xl border border-[#292033] bg-[#171021] hover:border-[#46315C] text-[#FFFFFF] font-medium transition-all"
               >
                 <FiDownload className="text-[#8B4DFF]" /> Export Data
               </Link>
               <Link
                 to="/admin/enquiries"
-                className="flex items-center gap-2 p-3 rounded-xl border border-[#242D28] bg-[#151C18] hover:border-[#8B4DFF]/40 text-[#F5F5F7] font-medium transition-all"
+                className="flex items-center gap-2 p-3 rounded-xl border border-[#292033] bg-[#171021] hover:border-[#46315C] text-[#FFFFFF] font-medium transition-all"
               >
                 <FiMail className="text-[#8B4DFF]" /> Enquiries
               </Link>
@@ -425,21 +425,21 @@ export default function AdminDashboard() {
           </div>
 
           {/* System Integration Status */}
-          <div className="rounded-2xl border border-[#242D28] bg-[#101613] p-5 shadow-sm space-y-3 text-xs">
-            <h3 className="text-sm font-bold text-[#F5F5F7] flex items-center gap-2">
+          <div className="rounded-2xl border border-[#292033] bg-[#110D18] p-5 shadow-sm space-y-3 text-xs">
+            <h3 className="text-sm font-bold text-[#FFFFFF] flex items-center gap-2">
               <FiServer className="text-[#22C55E]" /> Integration Status
             </h3>
             <div className="space-y-2">
-              <div className="flex items-center justify-between p-2.5 rounded-xl bg-[#151C18] border border-[#242D28]">
-                <span className="text-[#A6ADA8]">Supabase DB</span>
+              <div className="flex items-center justify-between p-2.5 rounded-xl bg-[#171021] border border-[#292033]">
+                <span className="text-[#B8B2C2]">Supabase DB</span>
                 <span className="inline-flex items-center gap-1 text-[#22C55E] font-bold"><FiCheck /> Operational</span>
               </div>
-              <div className="flex items-center justify-between p-2.5 rounded-xl bg-[#151C18] border border-[#242D28]">
-                <span className="text-[#A6ADA8]">Razorpay Gateway</span>
+              <div className="flex items-center justify-between p-2.5 rounded-xl bg-[#171021] border border-[#292033]">
+                <span className="text-[#B8B2C2]">Razorpay Gateway</span>
                 <span className="inline-flex items-center gap-1 text-[#22C55E] font-bold"><FiCheck /> Active</span>
               </div>
-              <div className="flex items-center justify-between p-2.5 rounded-xl bg-[#151C18] border border-[#242D28]">
-                <span className="text-[#A6ADA8]">Resend Email API</span>
+              <div className="flex items-center justify-between p-2.5 rounded-xl bg-[#171021] border border-[#292033]">
+                <span className="text-[#B8B2C2]">Resend Email API</span>
                 <span className="inline-flex items-center gap-1 text-[#22C55E] font-bold"><FiCheck /> Connected</span>
               </div>
             </div>

@@ -18,8 +18,7 @@ function ProjectPreview({ project }) {
 
   return (
     <div
-      className="relative h-full w-full overflow-hidden"
-      style={{ background: project.accent || 'linear-gradient(135deg, rgba(157,92,255,.95), rgba(179,136,255,.45))' }}
+      className="relative h-full w-full overflow-hidden bg-[#110D18]"
       onMouseEnter={playPreview}
       onMouseLeave={stopPreview}
     >
@@ -35,7 +34,7 @@ function ProjectPreview({ project }) {
           className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-90 transition-opacity duration-300 group-hover:opacity-100"
         />
       ) : (
-        <div className="flex h-full w-full items-center justify-center text-xs font-semibold text-white/50">
+        <div className="flex h-full w-full items-center justify-center text-xs font-semibold text-[#777080]">
           Video Preview
         </div>
       )}
@@ -59,43 +58,44 @@ export default function Projects() {
   const [selectedCategory, setSelectedCategory] = useState('All')
   const [selectedProject, setSelectedProject] = useState(null)
 
-  const filteredProjects =
-    selectedCategory === 'All'
-      ? projectsData
-      : projectsData.filter((p) => p.category === selectedCategory)
+  const filteredProjects = selectedCategory === 'All'
+    ? projectsData
+    : projectsData.filter((p) => p.category === selectedCategory)
 
   return (
-    <section id="projects" className="relative py-20 md:py-32">
+    <section id="projects" className="relative py-20 md:py-28 bg-[#070509]">
       <div className="container-custom">
         <motion.div
           variants={staggerContainer}
           initial="hidden"
           whileInView="visible"
-          viewport={{ once: true, amount: 0.3 }}
+          viewport={{ once: true, amount: 0.1 }}
         >
-          {/* Section Title */}
-          <motion.div variants={fadeInUp} className="mb-16">
-            <h2 className="text-4xl md:text-5xl font-bold">
-              <span className="text-gradient">{hero.heading || hero.title || 'Featured Projects'}</span>
+          {/* Section Header */}
+          <motion.div variants={fadeInUp} className="mb-12 text-center">
+            <span className="text-xs font-semibold uppercase tracking-[0.3em] text-[#8B4DFF]">
+              PORTFOLIO
+            </span>
+            <h2 className="text-4xl md:text-5xl font-bold text-[#FFFFFF] mt-1">
+              Featured Work
             </h2>
-            {hero.description && (
-              <p className="mt-4 text-base text-text-muted max-w-2xl">{hero.description}</p>
-            )}
-            <div className="w-20 h-1 bg-gradient-purple mt-4 rounded-full" />
+            <p className="text-sm text-[#B8B2C2] max-w-xl mx-auto mt-2">
+              Explore recent motion graphics, color grading, and editorial projects crafted for creators and brands.
+            </p>
           </motion.div>
 
-          {/* Category Filter */}
-          <motion.div variants={fadeInUp} className="flex flex-wrap gap-3 mb-12">
+          {/* Category Filter Pills */}
+          <motion.div variants={fadeInUp} className="flex flex-wrap justify-center gap-2 mb-12">
             {categories.map((category) => (
               <motion.button
                 key={category}
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
                 onClick={() => setSelectedCategory(category)}
-                className={`px-6 py-2 rounded-full font-semibold transition-all ${
+                className={`px-5 py-2 rounded-full text-xs font-semibold transition-all ${
                   selectedCategory === category
-                    ? 'bg-gradient-purple text-text shadow-glow-purple-lg'
-                    : 'glass-effect text-text-muted hover:text-text border border-primary/20'
+                    ? 'bg-[#171021] text-[#8B4DFF] border border-[#8B4DFF]/40'
+                    : 'bg-[#110D18] text-[#B8B2C2] border border-[#292033] hover:text-[#FFFFFF] hover:border-[#46315C]'
                 }`}
               >
                 {category}
@@ -118,40 +118,41 @@ export default function Projects() {
                   onClick={() => setSelectedProject(project)}
                   className="group cursor-pointer"
                 >
-                  <div className="glass-effect rounded-xl overflow-hidden hover:border-primary/50 transition-all h-full flex flex-col">
-                    {/* Image / Video Container */}
-                    <div className="relative overflow-hidden h-48 md:h-56 bg-surface">
+                  {/* Card Panel (Matches Rules: #110D18, border #292033, hover border #46315C) */}
+                  <div className="rounded-2xl border border-[#292033] bg-[#110D18] overflow-hidden hover:border-[#46315C] transition-all h-full flex flex-col shadow-sm">
+                    {/* Media Container */}
+                    <div className="relative overflow-hidden h-48 md:h-56 bg-[#110D18]">
                       <div className="h-full w-full transition-transform duration-300 group-hover:scale-105">
                         <ProjectPreview project={project} />
                       </div>
-                      <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
+                      <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
                         <motion.div
                           whileHover={{ scale: 1.15 }}
-                          className="bg-primary rounded-full p-4 shadow-glow-purple-lg"
+                          className="bg-[#8B4DFF] hover:bg-[#A66BFF] text-white rounded-full p-4 shadow-md"
                         >
-                          <FiPlay className="text-2xl text-text" />
+                          <FiPlay className="text-xl ml-0.5" />
                         </motion.div>
                       </div>
                     </div>
 
-                    {/* Content */}
+                    {/* Content (Category: #8B4DFF, Title: #FFFFFF, Description: #B8B2C2) */}
                     <div className="p-6 flex-1 flex flex-col">
-                      <p className="text-primary text-sm font-semibold mb-2">
+                      <p className="text-[#8B4DFF] text-xs font-semibold mb-1.5 uppercase tracking-wider">
                         {project.category}
                       </p>
-                      <h3 className="text-lg font-bold text-text mb-2">
+                      <h3 className="text-lg font-bold text-[#FFFFFF] mb-2">
                         {project.title}
                       </h3>
-                      <p className="text-text-muted text-sm mb-4">
+                      <p className="text-[#B8B2C2] text-xs leading-relaxed mb-4">
                         {project.description}
                       </p>
 
                       {/* Tags */}
-                      <div className="flex flex-wrap gap-2 mt-auto">
+                      <div className="flex flex-wrap gap-2 mt-auto pt-2">
                         {(project.tags || []).map((tag) => (
                           <span
                             key={tag}
-                            className="text-xs px-3 py-1 bg-primary/20 text-primary rounded-full"
+                            className="text-[11px] px-2.5 py-0.5 bg-[#8B4DFF]/15 border border-[#8B4DFF]/30 text-[#FFFFFF] rounded-full font-medium"
                           >
                             {tag}
                           </span>
@@ -166,7 +167,7 @@ export default function Projects() {
         </motion.div>
       </div>
 
-      {/* Project Modal */}
+      {/* Project Video Modal */}
       <AnimatePresence>
         {selectedProject && (
           <motion.div
@@ -174,17 +175,16 @@ export default function Projects() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setSelectedProject(null)}
-            className="fixed inset-0 bg-background/80 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+            className="fixed inset-0 bg-black/90 backdrop-blur-md z-50 flex items-center justify-center p-4"
           >
             <motion.div
-              initial={{ opacity: 0, scale: 0.8 }}
+              initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.8 }}
+              exit={{ opacity: 0, scale: 0.95 }}
               onClick={(e) => e.stopPropagation()}
-              className="glass-panel rounded-xl max-w-3xl w-full max-h-[90vh] overflow-y-auto"
+              className="rounded-2xl border border-[#292033] bg-[#110D18] max-w-3xl w-full max-h-[90vh] overflow-y-auto shadow-2xl"
             >
-              {/* Modal Content */}
-              <div className="aspect-video bg-surface relative">
+              <div className="aspect-video bg-[#110D18] relative">
                 {selectedProject.videoUrl ? (
                   <video
                     src={resolveVideoUrl(selectedProject.videoUrl)}
@@ -199,38 +199,38 @@ export default function Projects() {
                 <button
                   type="button"
                   onClick={() => setSelectedProject(null)}
-                  className="absolute right-4 top-4 rounded-lg border border-primary/30 bg-background/70 p-2 text-text hover:text-primary"
+                  className="absolute right-4 top-4 rounded-full border border-[#292033] bg-[#070509]/80 p-2 text-white hover:bg-[#8B4DFF]"
                   aria-label="Close project preview"
                 >
                   <FiX />
                 </button>
               </div>
 
-              <div className="p-8">
-                <p className="text-primary text-sm font-semibold mb-2">
+              <div className="p-6 md:p-8">
+                <p className="text-[#8B4DFF] text-xs font-semibold uppercase tracking-wider mb-1">
                   {selectedProject.category}
                 </p>
-                <h2 className="text-3xl font-bold mb-4">{selectedProject.title}</h2>
-                <p className="text-text-muted mb-6">{selectedProject.description}</p>
+                <h2 className="text-2xl font-bold text-[#FFFFFF] mb-3">{selectedProject.title}</h2>
+                <p className="text-[#B8B2C2] text-sm leading-relaxed mb-6">{selectedProject.description}</p>
 
                 <div className="flex flex-wrap gap-2 mb-6">
                   {(selectedProject.tags || []).map((tag) => (
                     <span
                       key={tag}
-                      className="text-sm px-4 py-2 bg-primary/20 text-primary rounded-full"
+                      className="text-xs px-3 py-1 bg-[#8B4DFF]/15 border border-[#8B4DFF]/30 text-[#FFFFFF] rounded-full"
                     >
                       {tag}
                     </span>
                   ))}
                 </div>
 
-                <motion.button
-                  whileHover={{ scale: 1.05 }}
+                <button
+                  type="button"
                   onClick={() => setSelectedProject(null)}
-                  className="px-6 py-3 bg-gradient-purple rounded-lg text-text font-semibold"
+                  className="px-6 py-2.5 bg-[#8B4DFF] hover:bg-[#A66BFF] rounded-xl text-white font-bold text-xs shadow-md transition-all"
                 >
                   Close
-                </motion.button>
+                </button>
               </div>
             </motion.div>
           </motion.div>

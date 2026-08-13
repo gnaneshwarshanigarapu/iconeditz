@@ -26,9 +26,9 @@ const ShowreelSection = memo(function ShowreelSection({ showreel }) {
         <motion.div
           variants={cardMotion}
           transition={{ duration: 0.4 }}
-          className="overflow-hidden rounded-2xl border border-[#242D28] bg-[#101613] shadow-xl"
+          className="overflow-hidden rounded-2xl border border-[#292033] bg-[#110D18] shadow-xl"
         >
-          <div className="relative aspect-video bg-black">
+          <div className="relative aspect-video bg-[#110D18]">
             <VideoWithPlaceholder
               src={videoSrc}
               poster={showreel.thumbnail}
@@ -40,18 +40,18 @@ const ShowreelSection = memo(function ShowreelSection({ showreel }) {
         <motion.div
           variants={cardMotion}
           transition={{ duration: 0.5 }}
-          className="rounded-2xl border border-[#242D28] bg-[#101613] p-8 flex flex-col justify-between"
+          className="rounded-2xl border border-[#292033] bg-[#110D18] p-8 flex flex-col justify-between"
         >
           <div>
             <div className="inline-flex rounded-xl border border-[#8B4DFF]/30 bg-[#8B4DFF]/10 p-3 text-[#8B4DFF]">
               <Play className="h-5 w-5 fill-[#8B4DFF]" />
             </div>
-            <h3 className="mt-5 text-2xl font-bold text-[#F5F5F7]">{showreel.title}</h3>
-            <p className="mt-3 text-sm leading-relaxed text-[#707873]">{showreel.description}</p>
+            <h3 className="mt-5 text-2xl font-bold text-[#FFFFFF]">{showreel.title}</h3>
+            <p className="mt-3 text-sm leading-relaxed text-[#777080]">{showreel.description}</p>
           </div>
           <a
             href={showreel.buttonUrl || '/projects'}
-            className="mt-6 inline-flex items-center gap-2 rounded-full border border-[#242D28] bg-transparent px-5 py-3 text-sm font-semibold text-[#F5F5F7] transition-colors hover:bg-[#151C18] hover:border-[#8B4DFF] self-start"
+            className="mt-6 inline-flex items-center gap-2 rounded-full border border-[#292033] bg-transparent px-5 py-3 text-sm font-semibold text-[#FFFFFF] transition-colors hover:bg-[#171021] hover:border-[#8B4DFF] self-start"
           >
             {showreel.buttonText || 'View Projects'} <ArrowRight className="h-4 w-4 text-[#8B4DFF]" />
           </a>

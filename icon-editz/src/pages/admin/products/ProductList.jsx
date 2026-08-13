@@ -117,11 +117,11 @@ export default function ProductList() {
   return (
     <div className="flex flex-col gap-6 max-w-6xl mx-auto pb-12">
       {/* Top Banner Box (Matches Reference Image) */}
-      <div className="flex flex-col gap-4 rounded-2xl border border-[#242D28] bg-[#101613] p-6 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-4 rounded-2xl border border-[#292033] bg-[#110D18] p-6 shadow-sm sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-[#F5F5F7] sm:text-3xl">Products</h1>
-          <p className="mt-1 text-xs text-[#707873] font-medium">Manage your product catalog.</p>
-          <p className="mt-1 text-xs text-[#707873] leading-relaxed">
+          <h1 className="text-2xl font-bold text-[#FFFFFF] sm:text-3xl">Products</h1>
+          <p className="mt-1 text-xs text-[#777080] font-medium">Manage your product catalog.</p>
+          <p className="mt-1 text-xs text-[#777080] leading-relaxed">
             Products are stored in website CMS. Razorpay Orders are created automatically during checkout.
             <br className="hidden sm:inline" />
             Website checkout uses Razorpay Orders automatically. Payment Links are optional for manual sharing.
@@ -139,14 +139,14 @@ export default function ProductList() {
       </div>
 
       {message && (
-        <div className="rounded-2xl border border-[#8B4DFF]/30 bg-[#8B4DFF]/10 p-4 text-xs font-semibold text-[#F5F5F7] flex items-center justify-between">
+        <div className="rounded-2xl border border-[#8B4DFF]/30 bg-[#8B4DFF]/10 p-4 text-xs font-semibold text-[#FFFFFF] flex items-center justify-between">
           <span>{message}</span>
-          <button onClick={() => setMessage('')} className="text-[#707873] hover:text-white">✕</button>
+          <button onClick={() => setMessage('')} className="text-[#777080] hover:text-white">✕</button>
         </div>
       )}
 
       {/* Search & Filter Bar Container */}
-      <div className="rounded-2xl border border-[#242D28] bg-[#101613] p-6 shadow-sm space-y-4">
+      <div className="rounded-2xl border border-[#292033] bg-[#110D18] p-6 shadow-sm space-y-4">
         {/* Search & Filter Inputs */}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
           <div className="sm:col-span-2">
@@ -155,7 +155,7 @@ export default function ProductList() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search products by title, slug, category..."
-              className="w-full rounded-xl border border-[#242D28] bg-[#151C18] px-4 py-2.5 text-xs text-[#F5F5F7] outline-none transition-all placeholder:text-[#707873] focus:border-[#8B4DFF]"
+              className="w-full rounded-xl border border-[#292033] bg-[#110D18] px-4 py-2.5 text-xs text-[#FFFFFF] outline-none transition-all placeholder:text-[#777080] focus:border-[#8B4DFF]"
             />
           </div>
 
@@ -163,7 +163,7 @@ export default function ProductList() {
             <select
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
-              className="w-full rounded-xl border border-[#242D28] bg-[#151C18] px-4 py-2.5 text-xs text-[#F5F5F7] outline-none focus:border-[#8B4DFF]"
+              className="w-full rounded-xl border border-[#292033] bg-[#110D18] px-4 py-2.5 text-xs text-[#FFFFFF] outline-none focus:border-[#8B4DFF]"
             >
               {categories.map((c) => (
                 <option key={c} value={c}>
@@ -177,7 +177,7 @@ export default function ProductList() {
             <select
               value={sortOrder}
               onChange={(e) => setSortOrder(e.target.value)}
-              className="w-full rounded-xl border border-[#242D28] bg-[#151C18] px-4 py-2.5 text-xs text-[#F5F5F7] outline-none focus:border-[#8B4DFF]"
+              className="w-full rounded-xl border border-[#292033] bg-[#110D18] px-4 py-2.5 text-xs text-[#FFFFFF] outline-none focus:border-[#8B4DFF]"
             >
               <option value="newest">Newest first</option>
               <option value="price_asc">Price: Low to High</option>
@@ -186,27 +186,27 @@ export default function ProductList() {
           </div>
         </div>
 
-        <p className="text-[11px] font-semibold text-[#707873]">
+        <p className="text-[11px] font-semibold text-[#777080]">
           Showing {filteredProducts.length} of {items.length} products
         </p>
 
         {loading ? (
           <div className="space-y-3 py-8">
             {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="h-16 w-full animate-pulse rounded-2xl bg-[#151C18]" />
+              <div key={i} className="h-16 w-full animate-pulse rounded-2xl bg-[#171021]" />
             ))}
           </div>
         ) : filteredProducts.length === 0 ? (
-          <div className="py-12 text-center text-xs text-[#707873]">
-            <FiBox className="mx-auto text-4xl text-[#707873]/30 mb-2" />
-            <p className="font-bold text-[#F5F5F7] text-sm">No Products Found</p>
+          <div className="py-12 text-center text-xs text-[#777080]">
+            <FiBox className="mx-auto text-4xl text-[#777080]/30 mb-2" />
+            <p className="font-bold text-[#FFFFFF] text-sm">No Products Found</p>
             <p className="mt-1">Add your first product or adjust search filters above.</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-[#242D28] bg-[#151C18] text-[#A6ADA8] uppercase text-[10px] tracking-wider font-bold">
+                <tr className="border-b border-[#292033] bg-[#171021] text-[#B8B2C2] uppercase text-[10px] tracking-wider font-bold">
                   <th className="py-3.5 px-4 rounded-l-lg">PRODUCT TITLE</th>
                   <th className="py-3.5 px-4">PRICE</th>
                   <th className="py-3.5 px-4">SALE PRICE</th>
@@ -216,24 +216,24 @@ export default function ProductList() {
                   <th className="py-3.5 px-4 text-right rounded-r-lg">ACTIONS</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#242D28]">
+              <tbody className="divide-y divide-[#292033]">
                 {filteredProducts.map((product) => {
                   const isPublished = product.published || product.status === 'published'
                   const rzpUrl = product.paymentLink || product.payment_link
                   const isLinkCreated = Boolean(rzpUrl)
 
                   return (
-                    <tr key={product.id} className="hover:bg-[#151C18] transition-colors">
+                    <tr key={product.id} className="hover:bg-[#171021] transition-colors">
                       {/* Column 1: PRODUCT TITLE */}
                       <td className="py-3.5 px-4">
                         <div>
-                          <p className="font-bold text-[#F5F5F7] text-xs">{product.title}</p>
-                          <p className="text-[10px] text-[#707873] font-mono mt-0.5">{product.slug || product.id}</p>
+                          <p className="font-bold text-[#FFFFFF] text-xs">{product.title}</p>
+                          <p className="text-[10px] text-[#777080] font-mono mt-0.5">{product.slug || product.id}</p>
                         </div>
                       </td>
 
                       {/* Column 2: PRICE */}
-                      <td className="py-3.5 px-4 font-bold text-[#F5F5F7]">₹{product.price || 0}</td>
+                      <td className="py-3.5 px-4 font-bold text-[#FFFFFF]">₹{product.price || 0}</td>
 
                       {/* Column 3: SALE PRICE */}
                       <td className="py-3.5 px-4 font-bold text-[#22C55E]">
@@ -265,15 +265,15 @@ export default function ProductList() {
                             >
                               {rzpUrl}
                             </a>
-                            <span className="text-[10px] text-[#707873]">created</span>
+                            <span className="text-[10px] text-[#777080]">created</span>
                           </div>
                         ) : (
-                          <span className="text-[11px] text-[#707873] italic">Not created</span>
+                          <span className="text-[11px] text-[#777080] italic">Not created</span>
                         )}
                       </td>
 
                       {/* Column 6: CREATED/UPDATED */}
-                      <td className="py-3.5 px-4 text-[#707873] text-[11px]">
+                      <td className="py-3.5 px-4 text-[#777080] text-[11px]">
                         {product.created_at
                           ? new Date(product.created_at).toLocaleDateString('en-IN', {
                               day: '2-digit',
@@ -290,7 +290,7 @@ export default function ProductList() {
                           <div className="flex items-center gap-1.5">
                             <Link
                               to={`/admin/products/${product.id}/edit`}
-                              className="inline-flex items-center gap-1 rounded-lg border border-[#242D28] bg-[#151C18] px-2.5 py-1 text-[11px] font-semibold text-[#F5F5F7] hover:border-[#8B4DFF]/40 transition-all"
+                              className="inline-flex items-center gap-1 rounded-lg border border-[#292033] bg-[#171021] px-2.5 py-1 text-[11px] font-semibold text-[#FFFFFF] hover:border-[#8B4DFF]/40 transition-all"
                             >
                               <FiEdit className="text-[10px]" /> Edit
                             </Link>
@@ -298,7 +298,7 @@ export default function ProductList() {
                             <button
                               type="button"
                               onClick={() => setDeleteTarget(product)}
-                              className="inline-flex items-center gap-1 rounded-lg border border-[#242D28] bg-[#151C18] px-2.5 py-1 text-[11px] font-semibold text-[#F5F5F7] hover:border-[#EF4444]/40 transition-all"
+                              className="inline-flex items-center gap-1 rounded-lg border border-[#292033] bg-[#171021] px-2.5 py-1 text-[11px] font-semibold text-[#FFFFFF] hover:border-[#EF4444]/40 transition-all"
                             >
                               <FiTrash2 className="text-[10px]" /> Delete
                             </button>
@@ -306,7 +306,7 @@ export default function ProductList() {
                             <button
                               type="button"
                               onClick={() => handleCopyLink(product)}
-                              className="inline-flex items-center gap-1 rounded-lg border border-[#242D28] bg-[#151C18] px-2.5 py-1 text-[11px] font-semibold text-[#F5F5F7] hover:border-[#8B4DFF]/40 transition-all"
+                              className="inline-flex items-center gap-1 rounded-lg border border-[#292033] bg-[#171021] px-2.5 py-1 text-[11px] font-semibold text-[#FFFFFF] hover:border-[#8B4DFF]/40 transition-all"
                             >
                               <FiCopy className="text-[10px]" /> Copy
                             </button>
@@ -318,7 +318,7 @@ export default function ProductList() {
                               type="button"
                               onClick={() => handleCreateRazorpayLink(product)}
                               disabled={creatingLinkId === product.id}
-                              className="inline-flex items-center gap-1 rounded-lg border border-[#242D28] bg-[#151C18] px-2.5 py-1 text-[11px] font-semibold text-[#707873] hover:text-[#F5F5F7] hover:border-[#8B4DFF]/40 transition-all disabled:opacity-50"
+                              className="inline-flex items-center gap-1 rounded-lg border border-[#292033] bg-[#171021] px-2.5 py-1 text-[11px] font-semibold text-[#777080] hover:text-[#FFFFFF] hover:border-[#8B4DFF]/40 transition-all disabled:opacity-50"
                             >
                               <FiLink className="text-[10px]" />
                               <span>{creatingLinkId === product.id ? 'Creating...' : 'Create Link'}</span>
@@ -327,7 +327,7 @@ export default function ProductList() {
                             <button
                               type="button"
                               onClick={load}
-                              className="inline-flex items-center gap-1 rounded-lg border border-[#242D28] bg-[#151C18] px-2.5 py-1 text-[11px] font-semibold text-[#707873] hover:text-[#F5F5F7] transition-all"
+                              className="inline-flex items-center gap-1 rounded-lg border border-[#292033] bg-[#171021] px-2.5 py-1 text-[11px] font-semibold text-[#777080] hover:text-[#FFFFFF] transition-all"
                               title="Refresh"
                             >
                               <FiRefreshCw className="text-[10px]" /> Refresh

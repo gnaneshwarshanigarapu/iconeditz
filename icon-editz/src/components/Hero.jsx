@@ -15,7 +15,7 @@ export default function Hero({ content: suppliedContent }) {
 
   if (hero.visible === false) return null
   return (
-    <section id="hero" className="relative min-h-[85vh] pt-32 sm:pt-40 pb-20 overflow-hidden bg-[#080D0B]">
+    <section id="hero" className="relative min-h-[85vh] pt-32 sm:pt-40 pb-20 overflow-hidden bg-[#070509]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-12">
         <div className="grid items-center gap-12 lg:grid-cols-12">
           {/* Left Column: Eyebrow, Headline, Copy & Buttons */}
@@ -33,19 +33,19 @@ export default function Hero({ content: suppliedContent }) {
             </div>
 
             {/* Main Title */}
-            <h1 className="text-4xl sm:text-5xl lg:text-7xl font-bold tracking-tight text-[#F5F5F7] leading-[1.08]">
+            <h1 className="text-4xl sm:text-5xl lg:text-7xl font-bold tracking-tight text-[#FFFFFF] leading-[1.08]">
               {hero.heading || 'ICON EDITZ'}
             </h1>
 
             {/* Subtitle */}
             {(hero.subtitle || hero.titleLine2) && (
-              <p className="text-base sm:text-lg font-medium text-[#A6ADA8]">
+              <p className="text-base sm:text-lg font-medium text-[#B8B2C2]">
                 {hero.subtitle || hero.titleLine2 || 'Crafting High-Impact Video Edits & Motion Graphics'}
               </p>
             )}
 
             {/* Description */}
-            <p className="text-sm sm:text-base leading-relaxed text-[#707873] max-w-xl font-normal">
+            <p className="text-sm sm:text-base leading-relaxed text-[#B8B2C2] max-w-xl font-normal">
               {hero.description ||
                 'Specializing in Instagram Reels, Wedding Highlights, 3D Lyric Videos, and YouTube Motion Graphics.'}
             </p>
@@ -64,7 +64,7 @@ export default function Hero({ content: suppliedContent }) {
 
               <Link
                 to={hero.secondaryUrl || hero.secondaryHref || hero.secondaryCtaLink || '/hire'}
-                className="inline-flex items-center gap-2 rounded-full border border-[#242D28] bg-transparent hover:bg-[#151C18] hover:border-[#8B4DFF] px-7 py-3.5 text-sm font-semibold text-[#F5F5F7] transition-all duration-200"
+                className="inline-flex items-center gap-2 rounded-full border border-[#292033] bg-transparent hover:bg-[#110D18] hover:border-[#46315C] px-7 py-3.5 text-sm font-semibold text-[#FFFFFF] transition-all duration-200"
               >
                 <span>{hero.secondaryCtaText || hero.secondaryLabel || 'Hire Me'}</span>
               </Link>
@@ -75,7 +75,7 @@ export default function Hero({ content: suppliedContent }) {
               {badges.map((badge, idx) => (
                 <span
                   key={idx}
-                  className="rounded-full border border-[#242D28] bg-[#101613] px-3.5 py-1 text-xs font-medium text-[#A6ADA8]"
+                  className="rounded-full border border-[#292033] bg-[#110D18] px-3.5 py-1 text-xs font-medium text-[#B8B2C2]"
                 >
                   {badge}
                 </span>
@@ -92,9 +92,10 @@ export default function Hero({ content: suppliedContent }) {
           >
             <div
               onClick={() => setShowreelModalOpen(true)}
-              className="group relative flex h-[min(380px,calc(100vw-3rem))] w-[min(380px,calc(100vw-3rem))] items-center justify-center rounded-2xl border border-[#242D28] bg-[#101613] p-8 shadow-xl cursor-pointer hover:border-[#8B4DFF]/50 transition-colors"
+              className="group relative flex h-[min(380px,calc(100vw-3rem))] w-[min(380px,calc(100vw-3rem))] items-center justify-center rounded-2xl border border-[#292033] bg-[#110D18] p-8 shadow-xl cursor-pointer hover:border-[#46315C] transition-colors"
             >
-              <div className="relative overflow-hidden rounded-xl border border-[#242D28] bg-[#080D0B] p-4 shadow-lg transition-transform duration-300 group-hover:scale-105">
+              {/* Original Logo Displayed Purely */}
+              <div className="relative overflow-hidden rounded-xl border border-[#292033] bg-[#070509] p-4 shadow-lg transition-transform duration-300 group-hover:scale-105">
                 <img
                   src="/assets/logos/icon-editz.jpg"
                   alt="ICON EDITZ ALL ROUNDER"
@@ -103,9 +104,9 @@ export default function Hero({ content: suppliedContent }) {
                   className="h-48 sm:h-56 w-auto object-contain rounded-lg"
                 />
 
-                {/* Play Icon Overlay for Showreel */}
+                {/* Play Icon Overlay */}
                 <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-90 group-hover:opacity-100 transition-opacity">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#8B4DFF] text-white shadow-lg transition-transform duration-300 group-hover:scale-110">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#8B4DFF] hover:bg-[#A66BFF] text-white shadow-lg transition-transform duration-300 group-hover:scale-110">
                     <FiPlay className="text-xl ml-1" />
                   </div>
                 </div>
@@ -128,11 +129,11 @@ export default function Hero({ content: suppliedContent }) {
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
-              className="relative w-full max-w-5xl aspect-video bg-black rounded-2xl overflow-hidden border border-purple-500/40 shadow-2xl shadow-purple-900/60"
+              className="relative w-full max-w-5xl aspect-video bg-[#110D18] rounded-2xl overflow-hidden border border-[#292033] shadow-2xl"
             >
               <button
                 onClick={() => setShowreelModalOpen(false)}
-                className="absolute top-4 right-4 z-10 p-3 bg-black/60 text-white rounded-full hover:bg-purple-600 transition-colors"
+                className="absolute top-4 right-4 z-10 p-3 bg-[#070509]/80 text-white rounded-full hover:bg-[#8B4DFF] transition-colors"
                 aria-label="Close Showreel"
               >
                 <FiX className="text-xl" />

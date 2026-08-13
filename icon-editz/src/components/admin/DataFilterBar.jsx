@@ -18,16 +18,16 @@ export default function DataFilterBar({
   onActionClick,
 }) {
   return (
-    <div className="flex flex-col gap-4 rounded-2xl border border-[#242D28] bg-[#101613] p-4 shadow-sm md:flex-row md:items-center md:justify-between">
+    <div className="flex flex-col gap-4 rounded-2xl border border-[#292033] bg-[#110D18] p-4 shadow-sm md:flex-row md:items-center md:justify-between">
       {/* Search Input */}
       <div className="relative flex-1 max-w-md">
-        <FiSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#707873]" />
+        <FiSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#777080]" />
         <input
           type="text"
           value={search}
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder={searchPlaceholder}
-          className="w-full rounded-xl border border-[#242D28] bg-[#151C18] pl-10 pr-4 py-2.5 text-xs text-[#F5F5F7] placeholder:text-[#707873] outline-none focus:border-[#8B4DFF] transition-all"
+          className="w-full rounded-xl border border-[#292033] bg-[#110D18] pl-10 pr-4 py-2.5 text-xs text-[#FFFFFF] placeholder:text-[#777080] outline-none focus:border-[#8B4DFF] transition-all"
         />
       </div>
 
@@ -38,7 +38,7 @@ export default function DataFilterBar({
           <select
             value={selectedCategory || ''}
             onChange={(e) => onCategoryChange(e.target.value)}
-            className="rounded-xl border border-[#242D28] bg-[#151C18] px-3 py-2.5 text-xs font-medium text-[#F5F5F7] outline-none focus:border-[#8B4DFF] transition-all cursor-pointer"
+            className="rounded-xl border border-[#292033] bg-[#110D18] px-3 py-2.5 text-xs font-medium text-[#FFFFFF] outline-none focus:border-[#8B4DFF] transition-all cursor-pointer"
           >
             <option value="">All Categories</option>
             {categories.map((cat) => (
@@ -54,7 +54,7 @@ export default function DataFilterBar({
           <select
             value={selectedStatus || ''}
             onChange={(e) => onStatusChange(e.target.value)}
-            className="rounded-xl border border-[#242D28] bg-[#151C18] px-3 py-2.5 text-xs font-medium text-[#F5F5F7] outline-none focus:border-[#8B4DFF] transition-all cursor-pointer"
+            className="rounded-xl border border-[#292033] bg-[#110D18] px-3 py-2.5 text-xs font-medium text-[#FFFFFF] outline-none focus:border-[#8B4DFF] transition-all cursor-pointer"
           >
             <option value="">All Statuses</option>
             {statusOptions.map((st) => (
@@ -70,7 +70,7 @@ export default function DataFilterBar({
           <button
             type="button"
             onClick={onExportCSV}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#242D28] bg-[#151C18] px-3 py-2 text-xs font-semibold text-[#A6ADA8] hover:text-[#F5F5F7] transition-all"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#292033] bg-[#171021] px-3 py-2 text-xs font-semibold text-[#B8B2C2] hover:text-[#FFFFFF] hover:border-[#8B4DFF]/40 transition-all"
             title="Export CSV"
           >
             <FiDownload /> CSV

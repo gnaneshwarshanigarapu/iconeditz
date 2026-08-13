@@ -26,7 +26,7 @@ export default function FAQ() {
   const [openIndex, setOpenIndex] = useState(0)
 
   return (
-    <section id="faq" className="relative py-20 md:py-32">
+    <section id="faq" className="relative py-20 md:py-28 bg-[#070509]">
       <div className="container-custom">
         <motion.div
           variants={staggerContainer}
@@ -34,27 +34,43 @@ export default function FAQ() {
           whileInView="visible"
           viewport={{ once: true, amount: 0.25 }}
         >
-          <motion.div variants={fadeInUp} className="mb-16">
-            <h2 className="text-4xl md:text-5xl font-bold">
-              <span className="text-gradient">FAQ</span>
+          <motion.div variants={fadeInUp} className="mb-12">
+            <span className="text-xs font-semibold uppercase tracking-[0.3em] text-[#8B4DFF]">
+              FREQUENTLY ASKED QUESTIONS
+            </span>
+            <h2 className="text-4xl md:text-5xl font-bold text-[#FFFFFF] mt-1">
+              Need Help?
             </h2>
-            <div className="w-20 h-1 bg-gradient-purple mt-4 rounded-full" />
+            <div className="w-16 h-1 bg-[#8B4DFF] mt-4 rounded-full" />
           </motion.div>
 
           <motion.div variants={fadeInUp} className="mx-auto max-w-3xl space-y-4">
             {faqs.map((faq, index) => {
               const isOpen = openIndex === index
               return (
-                <div key={faq.question} className="glass-effect rounded-xl border border-primary/10">
+                <div
+                  key={faq.question}
+                  className={`rounded-2xl border border-[#292033] transition-colors shadow-sm ${
+                    isOpen ? 'bg-[#171021]' : 'bg-[#110D18]'
+                  }`}
+                >
                   <button
                     type="button"
                     onClick={() => setOpenIndex(isOpen ? -1 : index)}
-                    className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left font-semibold"
+                    className="flex w-full items-center justify-between gap-4 p-5 text-left font-bold text-[#FFFFFF] text-sm sm:text-base"
                   >
                     <span>{faq.question}</span>
-                    <FiChevronDown className={`shrink-0 transition-transform ${isOpen ? 'rotate-180 text-primary' : ''}`} />
+                    <FiChevronDown
+                      className={`shrink-0 text-lg transition-transform text-[#8B4DFF] ${
+                        isOpen ? 'rotate-180' : ''
+                      }`}
+                    />
                   </button>
-                  {isOpen && <p className="px-5 pb-5 text-text-muted leading-relaxed">{faq.answer}</p>}
+                  {isOpen && (
+                    <div className="px-5 pb-5 pt-1 text-xs sm:text-sm text-[#B8B2C2] leading-relaxed border-t border-[#292033]/50">
+                      {faq.answer}
+                    </div>
+                  )}
                 </div>
               )
             })}

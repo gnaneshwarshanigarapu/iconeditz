@@ -137,3 +137,17 @@ export function exportOrdersExcel(orders = []) {
   const dateStr = new Date().toISOString().split('T')[0]
   XLSX.writeFile(wb, `IconEditz_Orders_${dateStr}.xlsx`)
 }
+
+/**
+ * Generic Excel Export Utility
+ * Converts any array of objects into an XLSX spreadsheet file
+ */
+export function exportToExcel(data = [], filename = 'Export') {
+  if (!data || !data.length) return
+  const wb = XLSX.utils.book_new()
+  const ws = XLSX.utils.json_to_sheet(data)
+  XLSX.utils.book_append_sheet(wb, ws, 'Sheet1')
+  const dateStr = new Date().toISOString().split('T')[0]
+  XLSX.writeFile(wb, `${filename}_${dateStr}.xlsx`)
+}
+

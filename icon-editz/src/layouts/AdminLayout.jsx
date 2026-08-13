@@ -9,7 +9,7 @@ export default function AdminLayout({ children, title = 'Dashboard', eyebrow = '
 
   return (
     <ToastProvider>
-      <div className="min-h-screen bg-[#080D0B] text-[#F5F5F7] font-sans selection:bg-[#8B4DFF] selection:text-white">
+      <div className="min-h-screen bg-[#070509] text-[#FFFFFF] font-sans selection:bg-[#8B4DFF] selection:text-white">
         {/* Sidebar */}
         <Sidebar
           mobileOpen={mobileOpen}

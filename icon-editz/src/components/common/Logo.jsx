@@ -8,7 +8,7 @@ const Logo = ({ size = 'w-9 h-9', variant = 'light', showText = true, className 
         <img
           src="/assets/logos/icon-editz.jpg"
           alt="Icon Editz Logo"
-          className={`${size} rounded-full object-cover border border-[#242D28] group-hover:border-[#8B4DFF] transition-colors duration-300`}
+          className={`${size} rounded-full object-cover border border-[#292033] group-hover:border-[#8B4DFF] transition-colors duration-300`}
         />
       </div>
       {showText && (

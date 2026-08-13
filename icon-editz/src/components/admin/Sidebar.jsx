@@ -54,19 +54,19 @@ export default function Sidebar({ mobileOpen = false, onMobileClose, collapsed =
   const navClass = ({ isActive }) =>
     `flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-all duration-200 ${
       isActive
-        ? 'bg-[#211638] text-[#8B4DFF] border-l-2 border-[#8B4DFF]'
-        : 'text-[#A6ADA8] hover:bg-[#151C18] hover:text-[#F5F5F7]'
+        ? 'bg-[#171021] text-[#FFFFFF] border-l-2 border-[#8B4DFF]'
+        : 'text-[#B8B2C2] hover:bg-[#110D18] hover:text-[#FFFFFF]'
     }`
 
   const subNavClass = ({ isActive }) =>
     `flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium transition-all duration-200 ${
       isActive
-        ? 'bg-[#211638] text-[#8B4DFF] border-l-2 border-[#8B4DFF] font-semibold pl-2.5'
-        : 'text-[#A6ADA8] hover:bg-[#151C18] hover:text-[#F5F5F7]'
+        ? 'bg-[#171021] text-[#FFFFFF] border-l-2 border-[#8B4DFF] font-semibold pl-2.5'
+        : 'text-[#B8B2C2] hover:bg-[#110D18] hover:text-[#FFFFFF]'
     }`
 
   const content = (
-    <div className="flex h-full flex-col px-3 py-5 text-[#F5F5F7]">
+    <div className="flex h-full flex-col px-3 py-5 text-[#FFFFFF]">
       {/* Brand Header */}
       <div className="mb-6 flex items-center justify-between px-1 shrink-0">
         {!collapsed ? (
@@ -85,7 +85,7 @@ export default function Sidebar({ mobileOpen = false, onMobileClose, collapsed =
           <button
             type="button"
             onClick={onMobileClose}
-            className="text-[#707873] hover:text-[#F5F5F7] lg:hidden"
+            className="text-[#777080] hover:text-[#FFFFFF] lg:hidden"
           >
             <FiX className="text-xl" />
           </button>
@@ -96,7 +96,7 @@ export default function Sidebar({ mobileOpen = false, onMobileClose, collapsed =
       <nav className="custom-scrollbar flex flex-1 flex-col gap-1 overflow-y-auto pr-1">
         {/* 1. Dashboard */}
         <NavLink to="/admin/dashboard" className={navClass} title="Dashboard">
-          <FiGrid className="text-base shrink-0" />
+          <FiGrid className="text-base shrink-0 text-[#8B4DFF]" />
           {!collapsed && <span>Dashboard</span>}
         </NavLink>
 
@@ -107,24 +107,24 @@ export default function Sidebar({ mobileOpen = false, onMobileClose, collapsed =
             onClick={() => setWebsiteOpen(!websiteOpen)}
             className={`flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-all duration-200 ${
               isWebsiteActive
-                ? 'bg-[#211638] text-[#8B4DFF] border-l-2 border-[#8B4DFF]'
-                : 'text-[#A6ADA8] hover:bg-[#151C18] hover:text-[#F5F5F7]'
+                ? 'bg-[#171021] text-[#FFFFFF] border-l-2 border-[#8B4DFF]'
+                : 'text-[#B8B2C2] hover:bg-[#110D18] hover:text-[#FFFFFF]'
             }`}
             title="Website CMS"
           >
             <div className="flex items-center gap-3">
-              <FiGlobe className="text-base shrink-0" />
+              <FiGlobe className="text-base shrink-0 text-[#8B4DFF]" />
               {!collapsed && <span>Website</span>}
             </div>
             {!collapsed && (
               <FiChevronDown
-                className={`text-xs transition-transform duration-200 ${websiteOpen ? 'rotate-180 text-[#F5F5F7]' : 'text-[#707873]'}`}
+                className={`text-xs transition-transform duration-200 ${websiteOpen ? 'rotate-180 text-[#FFFFFF]' : 'text-[#777080]'}`}
               />
             )}
           </button>
 
           {!collapsed && websiteOpen && (
-            <div className="mt-1 ml-4 flex flex-col gap-1 border-l border-[#242D28] pl-3">
+            <div className="mt-1 ml-4 flex flex-col gap-1 border-l border-[#292033] pl-3">
               {websiteSubmenu.map((sub) => (
                 <NavLink key={sub.to} to={sub.to} className={subNavClass}>
                   <span>{sub.label}</span>
@@ -136,67 +136,67 @@ export default function Sidebar({ mobileOpen = false, onMobileClose, collapsed =
 
         {/* 3. Products / Assets */}
         <NavLink to="/admin/products" className={navClass} title="Products / Assets">
-          <FiBox className="text-base shrink-0" />
+          <FiBox className="text-base shrink-0 text-[#8B4DFF]" />
           {!collapsed && <span>Products / Assets</span>}
         </NavLink>
 
         {/* 4. Coupons & Offers */}
         <NavLink to="/admin/coupons" className={navClass} title="Coupons & Offers">
-          <FiTag className="text-base shrink-0" />
+          <FiTag className="text-base shrink-0 text-[#8B4DFF]" />
           {!collapsed && <span>Coupons & Offers</span>}
         </NavLink>
 
         {/* 5. Orders */}
         <NavLink to="/admin/orders" className={navClass} title="Orders">
-          <FiShoppingBag className="text-base shrink-0" />
+          <FiShoppingBag className="text-base shrink-0 text-[#8B4DFF]" />
           {!collapsed && <span>Orders</span>}
         </NavLink>
 
         {/* 6. Payment Attempts */}
         <NavLink to="/admin/payment-attempts" className={navClass} title="Payment Attempts">
-          <FiCreditCard className="text-base shrink-0" />
+          <FiCreditCard className="text-base shrink-0 text-[#8B4DFF]" />
           {!collapsed && <span>Payment Attempts</span>}
         </NavLink>
 
         {/* 7. Customers */}
         <NavLink to="/admin/customers" className={navClass} title="Customers">
-          <FiUsers className="text-base shrink-0" />
+          <FiUsers className="text-base shrink-0 text-[#8B4DFF]" />
           {!collapsed && <span>Customers</span>}
         </NavLink>
 
         {/* 8. Reports */}
         <NavLink to="/admin/reports" className={navClass} title="Reports">
-          <FiBarChart2 className="text-base shrink-0" />
+          <FiBarChart2 className="text-base shrink-0 text-[#8B4DFF]" />
           {!collapsed && <span>Reports</span>}
         </NavLink>
 
         {/* 9. Enquiries */}
         <NavLink to="/admin/enquiries" className={navClass} title="Enquiries">
-          <FiMessageSquare className="text-base shrink-0" />
+          <FiMessageSquare className="text-base shrink-0 text-[#8B4DFF]" />
           {!collapsed && <span>Enquiries</span>}
         </NavLink>
 
         {/* 10. AI Assistant & FAQs */}
         <NavLink to="/admin/ai" className={navClass} title="AI Assistant & FAQs">
-          <FiCpu className="text-base shrink-0" />
+          <FiCpu className="text-base shrink-0 text-[#8B4DFF]" />
           {!collapsed && <span>AI Assistant & FAQs</span>}
         </NavLink>
 
         {/* 11. Media Library */}
         <NavLink to="/admin/media" className={navClass} title="Media Library">
-          <FiFolder className="text-base shrink-0" />
+          <FiFolder className="text-base shrink-0 text-[#8B4DFF]" />
           {!collapsed && <span>Media Library</span>}
         </NavLink>
 
         {/* 11b. Admins Management */}
         <NavLink to="/admin/admins" className={navClass} title="Admins Management">
-          <FiShield className="text-base shrink-0" />
+          <FiShield className="text-base shrink-0 text-[#8B4DFF]" />
           {!collapsed && <span>Admins Management</span>}
         </NavLink>
 
         {/* 12. Settings */}
         <NavLink to="/admin/settings" className={navClass} title="Settings">
-          <FiSettings className="text-base shrink-0" />
+          <FiSettings className="text-base shrink-0 text-[#8B4DFF]" />
           {!collapsed && <span>Settings</span>}
         </NavLink>
       </nav>
@@ -205,22 +205,22 @@ export default function Sidebar({ mobileOpen = false, onMobileClose, collapsed =
       <button
         type="button"
         onClick={onToggleCollapse}
-        className="hidden lg:flex items-center justify-center gap-2 my-2 py-1.5 rounded-xl border border-[#242D28] bg-[#101613] text-xs text-[#707873] hover:text-[#F5F5F7] transition-all"
+        className="hidden lg:flex items-center justify-center gap-2 my-2 py-1.5 rounded-xl border border-[#292033] bg-[#110D18] text-xs text-[#777080] hover:text-[#FFFFFF] transition-all"
         title={collapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
       >
         {collapsed ? <FiChevronRight /> : <><FiChevronLeft /> <span>Collapse Menu</span></>}
       </button>
 
       {/* User Footer & Logout */}
-      <div className="mt-2 pt-3 border-t border-[#242D28] shrink-0 flex flex-col gap-2">
-        <NavLink to="/admin/profile" className="flex items-center gap-3 px-1 py-1 rounded-xl hover:bg-[#151C18] transition" title="View Profile & Security">
+      <div className="mt-2 pt-3 border-t border-[#292033] shrink-0 flex flex-col gap-2">
+        <NavLink to="/admin/profile" className="flex items-center gap-3 px-1 py-1 rounded-xl hover:bg-[#110D18] transition" title="View Profile & Security">
           <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#8B4DFF]/20 text-xs font-bold text-[#8B4DFF] border border-[#8B4DFF]/30 shrink-0">
             {user?.email?.[0]?.toUpperCase() || 'A'}
           </div>
           {!collapsed && (
             <div className="flex flex-col min-w-0 flex-1">
-              <span className="truncate text-xs font-semibold text-[#F5F5F7]">{user?.email || 'admin@iconeditz.com'}</span>
-              <span className="text-[10px] text-[#707873] uppercase tracking-wider">{userRoleLabel}</span>
+              <span className="truncate text-xs font-semibold text-[#FFFFFF]">{user?.email || 'admin@iconeditz.com'}</span>
+              <span className="text-[10px] text-[#777080] uppercase tracking-wider">{userRoleLabel}</span>
             </div>
           )}
         </NavLink>
@@ -242,7 +242,7 @@ export default function Sidebar({ mobileOpen = false, onMobileClose, collapsed =
     <>
       {/* Desktop Fixed Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 hidden h-screen border-r border-[#242D28] bg-[#080D0B] backdrop-blur-xl transition-all duration-300 lg:block ${
+        className={`fixed inset-y-0 left-0 z-40 hidden h-screen border-r border-[#292033] bg-[#070509] backdrop-blur-xl transition-all duration-300 lg:block ${
           collapsed ? 'w-20' : 'w-64'
         }`}
       >
@@ -256,7 +256,7 @@ export default function Sidebar({ mobileOpen = false, onMobileClose, collapsed =
           onClick={onMobileClose}
         >
           <div
-            className="h-full w-72 bg-[#080D0B] border-r border-[#242D28]"
+            className="h-full w-72 bg-[#070509] border-r border-[#292033]"
             onClick={(e) => e.stopPropagation()}
           >
             {content}

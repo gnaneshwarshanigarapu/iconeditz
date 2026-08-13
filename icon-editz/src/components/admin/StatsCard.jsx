@@ -11,18 +11,18 @@ export default function StatsCard({
   const isPositive = changeType === 'positive'
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-[#242D28] bg-[#101613] p-5 shadow-sm transition-all duration-200 hover:border-[#8B4DFF]/40">
+    <div className="relative overflow-hidden rounded-2xl border border-[#292033] bg-[#110D18] p-5 shadow-sm transition-all duration-200 hover:border-[#46315C]">
       <div className="flex items-center justify-between">
-        <span className="text-[11px] font-bold text-[#A6ADA8] uppercase tracking-wider">{title}</span>
+        <span className="text-[11px] font-bold text-[#B8B2C2] uppercase tracking-wider">{title}</span>
         {Icon && (
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#242D28] bg-[#151C18] text-[#8B4DFF]">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#292033] bg-[#171021] text-[#8B4DFF]">
             <Icon className="text-base" />
           </div>
         )}
       </div>
 
       <div className="mt-3 flex items-baseline justify-between">
-        <span className="text-2xl font-black text-[#F5F5F7] tracking-tight sm:text-3xl">{value}</span>
+        <span className="text-2xl font-black text-[#FFFFFF] tracking-tight sm:text-3xl">{value}</span>
         {change && (
           <span
             className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold ${
@@ -34,7 +34,7 @@ export default function StatsCard({
         )}
       </div>
 
-      {subtitle && <p className="mt-2 text-xs text-[#707873]">{subtitle}</p>}
+      {subtitle && <p className="mt-2 text-xs text-[#777080]">{subtitle}</p>}
     </div>
   )
 }

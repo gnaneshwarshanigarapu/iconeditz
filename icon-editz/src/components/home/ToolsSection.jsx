@@ -21,7 +21,7 @@ const ToolsSection = memo(function ToolsSection({ visibleTools, content = {} }) 
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ delay: index * 0.05, duration: 0.35 }}
-            className="rounded-2xl border border-[#242D28] bg-[#101613] p-6 transition-colors hover:border-[#8B4DFF]/40"
+            className="rounded-2xl border border-[#292033] bg-[#110D18] p-6 transition-colors hover:border-[#46315C]"
           >
             <div className="inline-flex rounded-xl border border-[#8B4DFF]/30 bg-[#8B4DFF]/10 p-3 text-[#8B4DFF]">
               <Sparkles className="h-5 w-5" />
@@ -33,7 +33,7 @@ const ToolsSection = memo(function ToolsSection({ visibleTools, content = {} }) 
                 <span>Proficiency</span>
                 <span className="font-semibold text-[#8B4DFF]">{tool.percentage || 95}%</span>
               </div>
-              <div className="h-2 overflow-hidden rounded-full bg-[#242D28]">
+              <div className="h-2 overflow-hidden rounded-full bg-[#292033]">
                 <div
                   className="h-full rounded-full bg-[#8B4DFF]"
                   style={{ width: `${tool.percentage || 95}%` }}

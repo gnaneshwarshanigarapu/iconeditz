@@ -173,7 +173,7 @@ export default function AdminManagementPage() {
   return (
     <div className="flex flex-col gap-6 max-w-6xl mx-auto pb-12">
       {/* Top Banner Box (Matches Reference Image 1) */}
-      <div className="rounded-2xl border border-[#242D28] bg-[#101613] p-6 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="rounded-2xl border border-[#292033] bg-[#110D18] p-6 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <div className="inline-flex items-center gap-1.5 rounded-full bg-[#8B4DFF]/15 border border-[#8B4DFF]/30 px-3 py-0.5 text-[10px] font-bold text-[#8B4DFF] uppercase tracking-wider mb-2">
             <FiShield size={12} /> SUPER ADMIN
@@ -187,7 +187,7 @@ export default function AdminManagementPage() {
             type="button"
             onClick={fetchAdmins}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#242D28] bg-[#151C18] px-4 py-2.5 text-xs font-bold text-[#F5F5F7] hover:border-[#8B4DFF]/50 transition-all disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#292033] bg-[#171021] px-4 py-2.5 text-xs font-bold text-[#FFFFFF] hover:border-[#8B4DFF]/50 transition-all disabled:opacity-50"
           >
             <FiRefreshCw className={loading ? 'animate-spin' : ''} />
             <span>Refresh</span>
@@ -220,11 +220,11 @@ export default function AdminManagementPage() {
       )}
 
       {/* Main Admin Directory Table (Matches Reference Image 1) */}
-      <div className="rounded-2xl border border-[#242D28] bg-[#101613] p-6 shadow-sm">
+      <div className="rounded-2xl border border-[#292033] bg-[#110D18] p-6 shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-[#242D28] bg-[#151C18] text-[#A6ADA8] uppercase text-[10px] tracking-wider font-bold">
+              <tr className="border-b border-[#292033] bg-[#171021] text-[#B8B2C2] uppercase text-[10px] tracking-wider font-bold">
                 <th className="py-3.5 px-4 rounded-l-lg">Admin</th>
                 <th className="py-3.5 px-4">Role</th>
                 <th className="py-3.5 px-4">Status</th>
@@ -233,16 +233,16 @@ export default function AdminManagementPage() {
                 <th className="py-3.5 px-4 text-right rounded-r-lg">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#242D28]">
+            <tbody className="divide-y divide-[#292033]">
               {loading ? (
                 <tr>
-                  <td colSpan={6} className="py-12 text-center text-[#707873]">
+                  <td colSpan={6} className="py-12 text-center text-[#777080]">
                     Loading admin user directory...
                   </td>
                 </tr>
               ) : admins.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-12 text-center text-[#707873]">
+                  <td colSpan={6} className="py-12 text-center text-[#777080]">
                     No admin users found.
                   </td>
                 </tr>
@@ -252,11 +252,11 @@ export default function AdminManagementPage() {
                   const isActive = statusStr.toLowerCase() === 'active'
 
                   return (
-                    <tr key={adm.id} className="hover:bg-[#151C18] transition-colors">
+                    <tr key={adm.id} className="hover:bg-[#171021] transition-colors">
                       <td className="py-4 px-4">
                         <div>
-                          <p className="font-bold text-[#F5F5F7] text-xs">{adm.full_name || 'Admin'}</p>
-                          <p className="text-[11px] text-[#707873] font-mono">{adm.email}</p>
+                          <p className="font-bold text-[#FFFFFF] text-xs">{adm.full_name || 'Admin'}</p>
+                          <p className="text-[11px] text-[#777080] font-mono">{adm.email}</p>
                         </div>
                       </td>
 
@@ -307,7 +307,7 @@ export default function AdminManagementPage() {
                           <button
                             type="button"
                             onClick={() => setIsAddModalOpen(true)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-[#242D28] bg-[#151C18] px-2.5 py-1 text-[11px] font-semibold text-[#F5F5F7] hover:border-[#8B4DFF]/40 transition-all"
+                            className="inline-flex items-center gap-1 rounded-lg border border-[#292033] bg-[#171021] px-2.5 py-1 text-[11px] font-semibold text-[#FFFFFF] hover:border-[#8B4DFF]/40 transition-all"
                           >
                             <FiEdit className="text-[10px]" /> Edit
                           </button>
@@ -315,7 +315,7 @@ export default function AdminManagementPage() {
                           <button
                             type="button"
                             onClick={() => resetPassword(adm.email)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-[#242D28] bg-[#151C18] px-2.5 py-1 text-[11px] font-semibold text-[#F5F5F7] hover:border-[#8B4DFF]/40 transition-all"
+                            className="inline-flex items-center gap-1 rounded-lg border border-[#292033] bg-[#171021] px-2.5 py-1 text-[11px] font-semibold text-[#FFFFFF] hover:border-[#8B4DFF]/40 transition-all"
                           >
                             <FiKey className="text-[10px]" /> Reset
                           </button>
@@ -361,15 +361,15 @@ export default function AdminManagementPage() {
       {/* Add Admin Modal */}
       {isAddModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4">
-          <div className="w-full max-w-md rounded-2xl border border-[#242D28] bg-[#101613] p-6 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between border-b border-[#242D28] pb-3">
-              <h3 className="text-base font-bold text-[#F5F5F7] flex items-center gap-2">
+          <div className="w-full max-w-md rounded-2xl border border-[#292033] bg-[#110D18] p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between border-b border-[#292033] pb-3">
+              <h3 className="text-base font-bold text-[#FFFFFF] flex items-center gap-2">
                 <FiUserPlus className="text-[#8B4DFF]" /> Add New Administrator
               </h3>
               <button
                 type="button"
                 onClick={() => setIsAddModalOpen(false)}
-                className="text-[#707873] hover:text-[#F5F5F7]"
+                className="text-[#777080] hover:text-[#FFFFFF]"
               >
                 <FiX className="text-lg" />
               </button>
@@ -377,34 +377,34 @@ export default function AdminManagementPage() {
 
             <form onSubmit={handleAddAdmin} className="space-y-4 text-xs">
               <div>
-                <label className="block text-[#A6ADA8] mb-1.5 font-semibold">Email Address *</label>
+                <label className="block text-[#B8B2C2] mb-1.5 font-semibold">Email Address *</label>
                 <input
                   type="email"
                   required
                   placeholder="admin@example.com"
                   value={newEmail}
                   onChange={(e) => setNewEmail(e.target.value)}
-                  className="w-full rounded-xl border border-[#242D28] bg-[#151C18] px-4 py-2.5 text-[#F5F5F7] outline-none focus:border-[#8B4DFF]"
+                  className="w-full rounded-xl border border-[#292033] bg-[#110D18] px-4 py-2.5 text-[#FFFFFF] outline-none focus:border-[#8B4DFF]"
                 />
               </div>
 
               <div>
-                <label className="block text-[#A6ADA8] mb-1.5 font-semibold">Full Name</label>
+                <label className="block text-[#B8B2C2] mb-1.5 font-semibold">Full Name</label>
                 <input
                   type="text"
                   placeholder="John Doe"
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
-                  className="w-full rounded-xl border border-[#242D28] bg-[#151C18] px-4 py-2.5 text-[#F5F5F7] outline-none focus:border-[#8B4DFF]"
+                  className="w-full rounded-xl border border-[#292033] bg-[#110D18] px-4 py-2.5 text-[#FFFFFF] outline-none focus:border-[#8B4DFF]"
                 />
               </div>
 
               <div>
-                <label className="block text-[#A6ADA8] mb-1.5 font-semibold">Admin Role *</label>
+                <label className="block text-[#B8B2C2] mb-1.5 font-semibold">Admin Role *</label>
                 <select
                   value={newRole}
                   onChange={(e) => setNewRole(e.target.value)}
-                  className="w-full rounded-xl border border-[#242D28] bg-[#151C18] px-4 py-2.5 text-[#F5F5F7] outline-none focus:border-[#8B4DFF]"
+                  className="w-full rounded-xl border border-[#292033] bg-[#110D18] px-4 py-2.5 text-[#FFFFFF] outline-none focus:border-[#8B4DFF]"
                 >
                   <option value="super_admin">Super Admin</option>
                   <option value="admin">Administrator</option>
@@ -413,11 +413,11 @@ export default function AdminManagementPage() {
                 </select>
               </div>
 
-              <div className="pt-2 flex items-center justify-end gap-3 border-t border-[#242D28]">
+              <div className="pt-2 flex items-center justify-end gap-3 border-t border-[#292033]">
                 <button
                   type="button"
                   onClick={() => setIsAddModalOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-[#242D28] bg-[#151C18] text-[#A6ADA8] hover:text-[#F5F5F7] font-semibold"
+                  className="px-4 py-2 rounded-xl border border-[#292033] bg-[#171021] text-[#B8B2C2] hover:text-[#FFFFFF] font-semibold"
                 >
                   Cancel
                 </button>

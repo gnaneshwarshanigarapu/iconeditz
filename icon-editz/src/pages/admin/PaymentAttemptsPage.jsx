@@ -159,36 +159,36 @@ export default function PaymentAttemptsPage() {
 
       {/* 4 Stats Cards Grid (Matches Reference Image) */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <div className="rounded-2xl border border-[#242D28] bg-[#101613] p-4 shadow-sm">
+        <div className="rounded-2xl border border-[#292033] bg-[#110D18] p-4 shadow-sm">
           <p className="text-[10px] font-bold uppercase text-[#707873]">PENDING ATTEMPTS</p>
           <p className="text-2xl font-bold text-[#F5F5F7] mt-1">{pendingCount}</p>
         </div>
 
-        <div className="rounded-2xl border border-[#242D28] bg-[#101613] p-4 shadow-sm">
+        <div className="rounded-2xl border border-[#292033] bg-[#110D18] p-4 shadow-sm">
           <p className="text-[10px] font-bold uppercase text-[#707873]">FAILED PAYMENTS</p>
           <p className="text-2xl font-bold text-[#F5F5F7] mt-1">{failedCount}</p>
         </div>
 
-        <div className="rounded-2xl border border-[#242D28] bg-[#101613] p-4 shadow-sm">
+        <div className="rounded-2xl border border-[#292033] bg-[#110D18] p-4 shadow-sm">
           <p className="text-[10px] font-bold uppercase text-[#707873]">CANCELLED / EXPIRED SESSIONS</p>
           <p className="text-2xl font-bold text-[#F5F5F7] mt-1">{cancelledCount}</p>
         </div>
 
-        <div className="rounded-2xl border border-[#242D28] bg-[#101613] p-4 shadow-sm">
+        <div className="rounded-2xl border border-[#292033] bg-[#110D18] p-4 shadow-sm">
           <p className="text-[10px] font-bold uppercase text-[#707873]">SUCCESS RECOVERY RATE</p>
           <p className="text-2xl font-bold text-[#F5F5F7] mt-1">{recoveryRate}%</p>
         </div>
       </div>
 
       {/* Search & Filter Controls Bar */}
-      <div className="flex flex-col gap-3 rounded-2xl border border-[#242D28] bg-[#101613] p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 rounded-2xl border border-[#292033] bg-[#110D18] p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
         <div className="relative flex-1">
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search by customer, email, phone, product title or payment ID"
-            className="w-full rounded-xl border border-[#242D28] bg-[#151C18] px-4 py-2.5 text-xs text-[#F5F5F7] placeholder:text-[#707873] outline-none focus:border-[#8B4DFF]"
+            className="w-full rounded-xl border border-[#292033] bg-[#110D18] px-4 py-2.5 text-xs text-[#FFFFFF] placeholder:text-[#777080] outline-none focus:border-[#8B4DFF]"
           />
         </div>
 
@@ -196,7 +196,7 @@ export default function PaymentAttemptsPage() {
           <select
             value={selectedStatus}
             onChange={(e) => setSelectedStatus(e.target.value)}
-            className="rounded-xl border border-[#242D28] bg-[#151C18] px-4 py-2.5 text-xs font-semibold text-[#F5F5F7] outline-none focus:border-[#8B4DFF]"
+            className="rounded-xl border border-[#292033] bg-[#110D18] px-4 py-2.5 text-xs font-semibold text-[#FFFFFF] outline-none focus:border-[#8B4DFF]"
           >
             <option value="">All Statuses</option>
             <option value="pending">Pending</option>
@@ -228,11 +228,11 @@ export default function PaymentAttemptsPage() {
         {isLoading ? (
           <div className="space-y-3">
             {Array.from({ length: 3 }).map((_, i) => (
-              <div key={i} className="h-44 w-full animate-pulse rounded-2xl bg-[#101613]" />
+              <div key={i} className="h-44 w-full animate-pulse rounded-2xl bg-[#171021]" />
             ))}
           </div>
         ) : filteredAttempts.length === 0 ? (
-          <div className="rounded-2xl border border-[#242D28] bg-[#101613] p-12 text-center text-xs text-[#707873]">
+          <div className="rounded-2xl border border-[#292033] bg-[#110D18] p-12 text-center text-xs text-[#777080]">
             No payment attempts found matching filters.
           </div>
         ) : (
@@ -251,10 +251,10 @@ export default function PaymentAttemptsPage() {
             return (
               <div
                 key={item.id}
-                className="rounded-2xl border border-[#242D28] bg-[#101613] p-5 shadow-sm space-y-4"
+                className="rounded-2xl border border-[#292033] bg-[#110D18] p-5 shadow-sm space-y-4"
               >
                 {/* Top Card Header */}
-                <div className="flex items-center justify-between border-b border-[#242D28] pb-3">
+                <div className="flex items-center justify-between border-b border-[#292033] pb-3">
                   <div>
                     <span className="text-[10px] font-bold text-[#707873] uppercase tracking-wider">ATTEMPT ID</span>
                     <p className="font-mono text-xs font-bold text-[#F5F5F7] mt-0.5">{item.id}</p>
@@ -319,7 +319,7 @@ export default function PaymentAttemptsPage() {
                 </div>
 
                 {/* Bottom Radio Timeline Bar (Matches Reference Image) */}
-                <div className="flex flex-wrap items-center gap-4 pt-3 border-t border-[#242D28] text-[11px]">
+                <div className="flex flex-wrap items-center gap-4 pt-3 border-t border-[#292033] text-[11px]">
                   <label className="inline-flex items-center gap-1.5 text-[#F5F5F7] font-medium">
                     <input
                       type="radio"

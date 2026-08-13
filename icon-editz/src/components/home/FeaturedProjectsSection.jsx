@@ -22,7 +22,7 @@ const FeaturedProjectsSection = memo(function FeaturedProjectsSection({ visibleP
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ delay: index * 0.05, duration: 0.35 }}
-            className="group overflow-hidden rounded-2xl border border-[#242D28] bg-[#101613] shadow-md transition-all duration-200 hover:border-[#8B4DFF]/45 hover:bg-[#151C18]"
+            className="group overflow-hidden rounded-2xl border border-[#292033] bg-[#110D18] shadow-md transition-all duration-200 hover:border-[#46315C] hover:bg-[#171021]"
           >
             <div className="relative aspect-video overflow-hidden bg-black">
               {project.videoUrl ? (

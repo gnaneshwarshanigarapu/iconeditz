@@ -23,7 +23,7 @@ const testimonials = [
 
 export default function Testimonials() {
   return (
-    <section id="testimonials" className="relative py-20 md:py-32">
+    <section id="testimonials" className="relative py-20 md:py-28 bg-[#070509]">
       <div className="container-custom">
         <motion.div
           variants={staggerContainer}
@@ -31,25 +31,41 @@ export default function Testimonials() {
           whileInView="visible"
           viewport={{ once: true, amount: 0.25 }}
         >
-          <motion.div variants={fadeInUp} className="mb-16">
-            <h2 className="text-4xl md:text-5xl font-bold">
-              <span className="text-gradient">Testimonials</span>
+          <motion.div variants={fadeInUp} className="mb-12">
+            <span className="text-xs font-semibold uppercase tracking-[0.3em] text-[#8B4DFF]">
+              TESTIMONIALS
+            </span>
+            <h2 className="text-4xl md:text-5xl font-bold text-[#FFFFFF] mt-1">
+              Client Feedback
             </h2>
-            <div className="w-20 h-1 bg-gradient-purple mt-4 rounded-full" />
+            <div className="w-16 h-1 bg-[#8B4DFF] mt-4 rounded-full" />
           </motion.div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {testimonials.map((item) => (
-              <motion.figure key={item.name} variants={fadeInUp} className="glass-effect rounded-xl p-6">
-                <div className="mb-5 flex gap-1 text-primary">
-                  {Array.from({ length: 5 }).map((_, index) => (
-                    <FiStar key={index} className="fill-current" />
-                  ))}
+              <motion.figure
+                key={item.name}
+                variants={fadeInUp}
+                className="rounded-2xl border border-[#292033] bg-[#110D18] p-6 sm:p-8 shadow-sm flex flex-col justify-between"
+              >
+                <div>
+                  {/* Stars (Matches Rules: #8B4DFF) */}
+                  <div className="mb-4 flex gap-1 text-[#8B4DFF]">
+                    {Array.from({ length: 5 }).map((_, index) => (
+                      <FiStar key={index} className="fill-current text-sm" />
+                    ))}
+                  </div>
+
+                  {/* Quote (Matches Rules: #B8B2C2) */}
+                  <blockquote className="text-[#B8B2C2] text-sm leading-relaxed mb-6 font-normal">
+                    &quot;{item.quote}&quot;
+                  </blockquote>
                 </div>
-                <blockquote className="text-text-muted leading-relaxed mb-6">&quot;{item.quote}&quot;</blockquote>
-                <figcaption>
-                  <p className="font-semibold text-text">{item.name}</p>
-                  <p className="text-sm text-text-muted">{item.role}</p>
+
+                {/* Name (#FFFFFF) & Role (#777080) */}
+                <figcaption className="border-t border-[#292033] pt-4">
+                  <p className="font-bold text-[#FFFFFF] text-sm">{item.name}</p>
+                  <p className="text-xs text-[#777080] mt-0.5">{item.role}</p>
                 </figcaption>
               </motion.figure>
             ))}

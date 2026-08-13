@@ -76,27 +76,27 @@ export default function OrdersPage() {
     <div className="flex flex-col gap-6 max-w-7xl mx-auto space-y-2">
       {/* Dashboard Summary Cards */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
-        <div className="rounded-2xl border border-[#242D28] bg-[#101613] p-4 shadow-sm">
+        <div className="rounded-2xl border border-[#292033] bg-[#110D18] p-4 shadow-sm">
           <p className="text-[10px] font-bold uppercase text-[#A6ADA8]">Total Orders</p>
           <p className="text-xl font-black text-[#F5F5F7] mt-1">{filteredOrders.length}</p>
           <p className="text-[11px] font-semibold text-[#22C55E] mt-1">{paidOrders.length} Paid</p>
         </div>
-        <div className="rounded-2xl border border-[#242D28] bg-[#101613] p-4 shadow-sm">
+        <div className="rounded-2xl border border-[#292033] bg-[#110D18] p-4 shadow-sm">
           <p className="text-[10px] font-bold uppercase text-[#A6ADA8]">Total Revenue</p>
           <p className="text-xl font-black text-[#22C55E] mt-1">₹{totalRevenue.toLocaleString('en-IN')}</p>
           <p className="text-[11px] font-semibold text-[#707873] mt-1">Verified Sales</p>
         </div>
-        <div className="rounded-2xl border border-[#242D28] bg-[#101613] p-4 shadow-sm">
+        <div className="rounded-2xl border border-[#292033] bg-[#110D18] p-4 shadow-sm">
           <p className="text-[10px] font-bold uppercase text-[#A6ADA8]">Downloads</p>
           <p className="text-xl font-black text-[#8B4DFF] mt-1">{paidOrders.length * 2}</p>
           <p className="text-[11px] font-semibold text-[#707873] mt-1">Digital Files</p>
         </div>
-        <div className="rounded-2xl border border-[#242D28] bg-[#101613] p-4 shadow-sm">
+        <div className="rounded-2xl border border-[#292033] bg-[#110D18] p-4 shadow-sm">
           <p className="text-[10px] font-bold uppercase text-[#A6ADA8]">Average Order</p>
           <p className="text-xl font-black text-[#8B4DFF] mt-1">₹{avgOrderValue.toLocaleString('en-IN')}</p>
           <p className="text-[11px] font-semibold text-[#707873] mt-1">Per Customer</p>
         </div>
-        <div className="rounded-2xl border border-[#242D28] bg-[#101613] p-4 shadow-sm">
+        <div className="rounded-2xl border border-[#292033] bg-[#110D18] p-4 shadow-sm">
           <p className="text-[10px] font-bold uppercase text-[#A6ADA8]">{"Today's Sales"}</p>
           <p className="text-xl font-black text-[#F5F5F7] mt-1">{todayPaidOrders.length} paid</p>
           <p className="text-[11px] font-semibold text-[#22C55E] mt-1">
@@ -119,24 +119,24 @@ export default function OrdersPage() {
       />
 
       {/* Orders Table */}
-      <div className="rounded-2xl border border-[#242D28] bg-[#101613] p-6 shadow-sm">
+      <div className="rounded-2xl border border-[#292033] bg-[#110D18] p-6 shadow-sm">
         <div className="flex items-center justify-between mb-4">
           <div>
             <h3 className="text-base font-bold text-[#F5F5F7]">Verified Customer Orders</h3>
             <p className="text-xs text-[#707873]">Reading from canonical order ledger ({filteredOrders.length} records)</p>
           </div>
           <button
-            onClick={() => refetch()}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#242D28] bg-[#151C18] px-3 py-1.5 text-xs text-[#A6ADA8] hover:text-[#F5F5F7] transition-all active:scale-95"
+            onClick={exportOrdersToExcel}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#292033] bg-[#171021] px-3 py-1.5 text-xs text-[#B8B2C2] hover:text-[#FFFFFF] transition-all active:scale-95"
           >
-            <FiRefreshCw /> Refresh Orders
+            <FiDownload /> Export Excel
           </button>
         </div>
 
         {isLoading ? (
-          <div className="space-y-3 py-8">
-            {Array.from({ length: 5 }).map((_, i) => (
-              <div key={i} className="h-14 w-full animate-pulse rounded-xl bg-[#151C18]" />
+          <div className="space-y-3">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="h-14 w-full animate-pulse rounded-xl bg-[#171021]" />
             ))}
           </div>
         ) : isError ? (
@@ -156,7 +156,7 @@ export default function OrdersPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-[#242D28] bg-[#151C18] text-[#A6ADA8] uppercase text-[10px] tracking-wider">
+                <tr className="border-b border-[#292033] bg-[#171021] text-[#B8B2C2] uppercase text-[10px] tracking-wider">
                   <th className="py-3.5 px-4 rounded-l-lg">Order ID</th>
                   <th className="py-3.5 px-4">Customer Name & Email</th>
                   <th className="py-3.5 px-4">Product Items & Qty</th>
@@ -167,7 +167,7 @@ export default function OrdersPage() {
                   <th className="py-3.5 px-4 text-right rounded-r-lg">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#242D28]">
+              <tbody className="divide-y divide-[#292033]">
                 {filteredOrders.map((order) => {
                   const canonicalId = order.order_id || order.razorpay_order_id || order.id
                   const email = order.customer_email || order.user_email || order.email || ''
@@ -180,23 +180,23 @@ export default function OrdersPage() {
                   const extraCount = items.length - 1
 
                   return (
-                    <tr key={order.id} className="hover:bg-[#151C18] transition-colors">
-                      <td className="py-3.5 px-4 font-mono font-bold text-[#F5F5F7]">#{canonicalId}</td>
+                    <tr key={order.id} className="hover:bg-[#171021] transition-colors">
+                      <td className="py-3.5 px-4 font-mono font-bold text-[#FFFFFF]">#{canonicalId}</td>
                       <td className="py-3.5 px-4">
                         <div>
-                          <p className="font-semibold text-[#F5F5F7]">{name}</p>
-                          <p className="text-[11px] text-[#707873]">{email}</p>
+                          <p className="font-semibold text-[#FFFFFF]">{name}</p>
+                          <p className="text-[11px] text-[#777080]">{email}</p>
                         </div>
                       </td>
-                      <td className="py-3.5 px-4 text-[#F5F5F7] font-medium">
+                      <td className="py-3.5 px-4 text-[#FFFFFF] font-medium">
                         <div>
-                          <span className="font-semibold text-[#F5F5F7]">{mainItemName}</span>
+                          <span className="font-semibold text-[#FFFFFF]">{mainItemName}</span>
                           {extraCount > 0 && <span className="ml-1 text-[10px] text-[#8B4DFF] font-bold">+{extraCount} more</span>}
-                          <p className="text-[10px] text-[#707873]">Qty: {items[0]?.quantity || 1}</p>
+                          <p className="text-[10px] text-[#777080]">Qty: {items[0]?.quantity || 1}</p>
                         </div>
                       </td>
                       <td className="py-3.5 px-4 font-bold text-[#22C55E]">₹{(order.amount || order.total_amount || 0).toLocaleString('en-IN')}</td>
-                      <td className="py-3.5 px-4 font-mono text-[11px] text-[#707873]">
+                      <td className="py-3.5 px-4 font-mono text-[11px] text-[#777080]">
                         {order.razorpay_payment_id || order.razorpay_order_id || 'N/A'}
                       </td>
                       <td className="py-3.5 px-4">
@@ -211,13 +211,13 @@ export default function OrdersPage() {
                           {isPaidOrder ? 'PAID' : (order.payment_status || order.status || 'PENDING').toUpperCase()}
                         </span>
                       </td>
-                      <td className="py-3.5 px-4 text-[#707873]">
+                      <td className="py-3.5 px-4 text-[#777080]">
                         {order.created_at ? new Date(order.created_at).toLocaleDateString('en-IN') : 'Recent'}
                       </td>
                       <td className="py-3.5 px-4 text-right">
                         <button
                           onClick={() => setSelectedOrder(order)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-[#242D28] bg-[#151C18] px-2.5 py-1 text-xs font-semibold text-[#F5F5F7] hover:border-[#8B4DFF]/40 transition-colors"
+                          className="inline-flex items-center gap-1 rounded-lg border border-[#292033] bg-[#171021] px-2.5 py-1 text-xs font-semibold text-[#FFFFFF] hover:border-[#8B4DFF]/40 transition-colors"
                         >
                           <FiEye /> Details
                         </button>
