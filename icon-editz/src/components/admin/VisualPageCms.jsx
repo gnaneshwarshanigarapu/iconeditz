@@ -125,6 +125,28 @@ const SECTION_DEFAULTS = {
       heading: 'Featured Projects',
       description: 'Browse our latest video editing, motion graphics, 3D lyric visualizers, and brand work.',
     },
+    'Portfolio': {
+      subtitle: 'PORTFOLIO',
+      title: 'Featured Work',
+      description: 'Explore recent motion graphics, color grading, and editorial projects crafted for creators and brands.',
+      items: [
+        {
+          title: '3D Lyric Visualizer — Cyberpunk',
+          category: '3D Lyric Videos',
+          description: 'High-energy 3D kinetic typography and audio visualizer made for a featured hip-hop release.',
+          thumbnailUrl: '/assets/images/og-icon-editz.png',
+          videoUrl: 'https://airzrnsiuzbdugmmcmts.supabase.co/storage/v1/object/public/uploads/videos/1786031466505-37054005-3d-lyrics-video-1.mp4',
+          client: 'Vocalist X',
+          date: '2026',
+          projectLink: 'https://youtube.com',
+          featured: true,
+          visible: true,
+          autoplay: false,
+          showControls: true,
+          sortOrder: 1,
+        },
+      ],
+    },
   },
   'Store Page': {
     'Hero': {
@@ -337,6 +359,13 @@ export default function VisualPageCms({ page, sections }) {
   })
 
   const updateCollectionItem = (path, itemIndex, field, value) => {
+    if (field === '_replace_all_') {
+      const updated = { ...draftContent, [path]: value }
+      setDraftContent(updated)
+      setItemsDirty(true)
+      setRawJsonText(JSON.stringify(updated, null, 2))
+      return
+    }
     const items = Array.isArray(draftContent[path]) ? [...draftContent[path]] : []
     items[itemIndex] = field === 'isVisible'
       ? { ...items[itemIndex], isVisible: value, visible: value }

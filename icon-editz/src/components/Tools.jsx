@@ -16,7 +16,7 @@ export default function Tools() {
   }
 
   return (
-    <section id="tools" className="relative py-20 md:py-28 bg-[#070509]">
+    <section id="tools" className="relative py-20 md:py-28 bg-transparent">
       <div className="container-custom">
         <motion.div
           variants={staggerContainer}

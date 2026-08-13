@@ -3,16 +3,9 @@ import { useParams, useNavigate } from 'react-router-dom'
 import ProductForm from '../../../components/admin/ProductForm'
 import { useProducts } from '../../../hooks/useProducts'
 
-const parseList = (value) =>
-  typeof value === 'string'
-    ? value.split(',').map((item) => item.trim()).filter(Boolean)
-    : Array.isArray(value)
-    ? value
-    : []
-
 export default function EditProduct() {
   const { id } = useParams()
-  const { getProduct, updateProduct } = useProducts()
+  const { getProduct, updateProduct, createPaymentLink } = useProducts()
   const navigate = useNavigate()
   const [product, setProduct] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -41,7 +34,7 @@ export default function EditProduct() {
 
   if (loading) {
     return (
-      <div className="rounded-2xl border border-[#292033] bg-[#110D18] p-8 text-center text-xs text-[#777080]">
+      <div className="rounded-2xl border border-[#292033] bg-[#110D18] p-8 text-center text-xs text-[#777080] animate-pulse">
         Loading product asset details...
       </div>
     )
@@ -49,69 +42,60 @@ export default function EditProduct() {
 
   if (!product) {
     return (
-      <div className="rounded-2xl border border-[#EF4444]/30 bg-[#110D18] p-8 text-center text-xs text-[#EF4444]">
+      <div className="rounded-2xl border border-red-500/30 bg-[#110D18] p-8 text-center text-xs text-red-300">
         {error || 'Product asset not found.'}
       </div>
     )
   }
 
-  const onSubmit = async (data) => {
+  const onSubmit = async (formData) => {
     setError('')
     setSaving(true)
 
     try {
       const patch = {
-        title: data.title || 'Untitled',
-        slug: data.slug,
-        category: data.category || 'Uncategorized',
-        thumbnail: data.thumbnail || data.thumbnail_path || '',
-        mainImage: data.mainImage || data.thumbnail || '',
-        downloadUrl: data.downloadUrl || data.zip_path || '',
-        downloadKey: data.downloadKey || data.download_key || data.r2_object_key || null,
-        downloadFilename: data.downloadFilename || data.download_filename || null,
-        storageProvider: data.storageProvider || data.storage_provider || 'r2',
-        downloadType: data.downloadType || data.download_type || 'r2',
-        fileSize: data.fileSize || data.file_size || null,
-        contentType: data.contentType || data.content_type || null,
-        screenshots: parseList(data.screenshots),
-        demoVideo: data.demoVideo || data.demo_video || '',
-        description: data.description || '',
-        features: parseList(data.features),
-        price: Number(data.price) || 0,
-        discountPrice: data.discountPrice !== '' && data.discountPrice !== null && data.discountPrice !== undefined ? Number(data.discountPrice) : null,
-        tags: parseList(data.tags),
-        status: data.status || 'published',
+        title: formData.title || 'Untitled Product',
+        slug: formData.slug,
+        category: formData.category || 'Luts',
+        price: Number(formData.price) || 0,
+        discountPrice: formData.sale_price !== '' && formData.sale_price !== null ? Number(formData.sale_price) : null,
+        description: formData.description || '',
+        downloadUrl: formData.download_url || '',
+        thumbnail: formData.thumbnail || '',
+        mainImage: formData.main_image || formData.thumbnail || '',
+        features: formData.features || [],
+        benefits: formData.benefits || [],
+        galleryImages: formData.gallery_images || [],
+        galleryLayout: formData.gallery_layout || 'three-card-grid',
+        videoType: formData.video_option || 'none',
+        videoUrl: formData.video_option === 'youtube' ? formData.youtube_url : formData.video_file_url,
+        videoThumbnailUrl: formData.video_thumbnail_url || '',
+        beforeImage: formData.lut_before_image || '',
+        afterImage: formData.lut_after_image || '',
+        seoTitle: formData.seo_title || '',
+        seoDescription: formData.seo_description || '',
+        published: Boolean(formData.published),
+        status: formData.published ? 'published' : 'draft',
       }
-      console.log('[Product Update - Admin Submit]', patch)
+
+      console.log('[Edit Product Submit Patch]', patch)
       await updateProduct(id, patch)
+
+      // Create Razorpay Payment Link if checkbox was checked and no link existed
+      if (formData.also_create_razorpay && !product.paymentLink && !product.payment_link) {
+        try {
+          await createPaymentLink(id)
+        } catch {
+          // Non-blocking fallback
+        }
+      }
+
       navigate('/admin/products')
     } catch (err) {
       setError(err.message || 'Unable to update product asset.')
     } finally {
       setSaving(false)
     }
-  }
-
-  const defaults = {
-    title: product.title || '',
-    slug: product.slug || '',
-    category: product.category || '',
-    thumbnail: product.thumbnail || product.thumbnail_path || '',
-    mainImage: product.mainImage || product.thumbnail || product.thumbnail_path || '',
-    downloadUrl: product.downloadUrl || product.zip_path || '',
-    downloadKey: product.downloadKey || product.download_key || product.r2_object_key || '',
-    downloadFilename: product.downloadFilename || product.download_filename || '',
-    storageProvider: product.storageProvider || product.storage_provider || 'r2',
-    fileSize: product.fileSize || product.file_size || '',
-    contentType: product.contentType || product.content_type || '',
-    screenshots: Array.isArray(product.screenshots) ? product.screenshots.join(', ') : product.screenshots || '',
-    demoVideo: product.demoVideo || product.demo_video || '',
-    description: product.description || '',
-    features: Array.isArray(product.features) ? product.features.join(', ') : product.features || '',
-    price: product.price ?? 0,
-    discountPrice: product.discountPrice ?? product.discount_price ?? '',
-    tags: Array.isArray(product.tags) ? product.tags.join(', ') : product.tags || '',
-    status: product.status || (product.published ? 'published' : 'draft'),
   }
 
   return (
@@ -121,12 +105,13 @@ export default function EditProduct() {
           {error}
         </div>
       )}
-      <ProductForm defaultValues={defaults} onSubmit={onSubmit} isEditing={true} />
-      {saving && (
-        <p className="text-center text-xs font-medium text-text-muted animate-pulse">
-          Saving product asset to PostgreSQL database...
-        </p>
-      )}
+      <ProductForm
+        mode="edit"
+        initialData={product}
+        onSubmit={onSubmit}
+        isSubmitting={saving}
+        onCancel={() => navigate('/admin/products')}
+      />
     </div>
   )
 }

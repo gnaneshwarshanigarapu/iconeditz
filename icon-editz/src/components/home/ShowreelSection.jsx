@@ -2,31 +2,17 @@ import React, { memo } from 'react'
 import { motion } from 'framer-motion'
 import { Play, ArrowRight } from 'lucide-react'
 import SectionShell from './SectionShell'
-import { resolveVideoUrl, resolveMediaUrl } from '../../utils/media'
+import CmsVideo from '../common/CmsVideo'
 
 const cardMotion = {
   hidden: { opacity: 0, y: 20 },
   visible: { opacity: 1, y: 0 },
 }
 
-const defaultVideoSettings = {
-  autoplay: false,
-  muted: true,
-  loop: false,
-  controls: true,
-}
-
 const ShowreelSection = memo(function ShowreelSection({ showreel }) {
   if (!showreel) return null
 
-  const videoSrc = resolveVideoUrl(showreel.videoUrl)
-  const posterSrc = resolveMediaUrl(showreel.thumbnail || showreel.poster || '/assets/images/og-icon-editz.png')
-
-  const vs = {
-    ...defaultVideoSettings,
-    ...(showreel.videoSettings || {}),
-  }
-  const isAutoplay = Boolean(vs.autoplay)
+  const vs = showreel.videoSettings || {}
 
   return (
     <SectionShell
@@ -41,27 +27,18 @@ const ShowreelSection = memo(function ShowreelSection({ showreel }) {
           transition={{ duration: 0.4 }}
           className="overflow-hidden rounded-2xl border border-[#292033] bg-[#110D18] shadow-xl"
         >
-          <div className="relative aspect-video w-full overflow-hidden bg-black">
-            {videoSrc ? (
-              <video
-                src={videoSrc}
-                poster={posterSrc}
-                autoPlay={isAutoplay}
-                muted={isAutoplay ? true : Boolean(vs.muted)}
-                loop={Boolean(vs.loop)}
-                controls={Boolean(vs.controls)}
-                playsInline
-                preload="metadata"
-                className="h-full w-full object-cover"
-              />
-            ) : posterSrc ? (
-              <img
-                src={posterSrc}
-                alt={showreel.title || 'Showreel poster'}
-                className="h-full w-full object-cover"
-              />
-            ) : null}
-          </div>
+          <CmsVideo
+            videoUrl={showreel.videoUrl}
+            thumbnailUrl={showreel.thumbnail || showreel.poster}
+            aspectRatio={showreel.aspectRatio || '16:9'}
+            fitMode={showreel.fitMode || 'contain'}
+            autoplay={Boolean(vs.autoplay ?? showreel.autoplay ?? false)}
+            muted={Boolean(vs.muted ?? showreel.muted ?? true)}
+            loop={Boolean(vs.loop ?? showreel.loop ?? false)}
+            showControls={Boolean(vs.controls ?? showreel.showControls ?? true)}
+            playsInline
+            title={showreel.title}
+          />
         </motion.div>
         <motion.div
           variants={cardMotion}

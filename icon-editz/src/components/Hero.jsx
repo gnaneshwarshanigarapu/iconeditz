@@ -15,7 +15,7 @@ export default function Hero({ content: suppliedContent }) {
 
   if (hero.visible === false) return null
   return (
-    <section id="hero" className="relative min-h-[85vh] pt-32 sm:pt-40 pb-20 overflow-hidden bg-[#070509]">
+    <section id="hero" className="relative min-h-[85vh] pt-32 sm:pt-40 pb-20 overflow-hidden bg-transparent">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-12">
         <div className="grid items-center gap-12 lg:grid-cols-12">
           {/* Left Column: Eyebrow, Headline, Copy & Buttons */}

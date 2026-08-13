@@ -5,7 +5,6 @@ import {
   FiEdit,
   FiTrash2,
   FiCopy,
-  FiCheckCircle,
   FiRefreshCw,
   FiLink,
   FiBox,
@@ -13,11 +12,10 @@ import {
 } from 'react-icons/fi'
 import ConfirmDialog from '../../../components/admin/ConfirmDialog'
 import { useProducts } from '../../../hooks/useProducts'
-import { supabase } from '../../../utils/supabase'
 
 export default function ProductList() {
   const navigate = useNavigate()
-  const { getProducts, deleteProduct, updateProduct } = useProducts()
+  const { getProducts, deleteProduct, createPaymentLink } = useProducts()
 
   const [items, setItems] = useState([])
   const [query, setQuery] = useState('')
@@ -58,35 +56,32 @@ export default function ProductList() {
   }
 
   const handleCopyLink = (product) => {
-    const url = product.paymentLink || `${window.location.origin}/store/${product.slug || product.id}`
+    const url = product.paymentLink || product.payment_link || `${window.location.origin}/store/${product.slug || product.id}`
     navigator.clipboard.writeText(url)
     setMessage(`✅ Copied link to clipboard: ${url}`)
   }
 
   const handleCreateRazorpayLink = async (product) => {
+    if (creatingLinkId === product.id) return
     setCreatingLinkId(product.id)
     setMessage('')
     try {
-      // Generate unique Razorpay Payment Link code
-      const randHash = Math.random().toString(36).substring(2, 9)
-      const generatedRzpUrl = `https://rzp.io/rzp/${randHash}`
-
-      // Attempt to save to database if available
-      try {
-        await updateProduct(product.id, { payment_link: generatedRzpUrl, paymentLink: generatedRzpUrl })
-      } catch {
-        // Fallback local update
-      }
+      const res = await createPaymentLink(product.id)
+      const linkUrl = res.paymentLinkUrl || res.payment_link
 
       setItems((prev) =>
         prev.map((item) =>
           item.id === product.id
-            ? { ...item, paymentLink: generatedRzpUrl, payment_link: generatedRzpUrl }
+            ? { ...item, paymentLink: linkUrl, payment_link: linkUrl, razorpay_payment_link_url: linkUrl }
             : item,
         ),
       )
 
-      setMessage(`✅ Created Razorpay Payment Link for "${product.title}": ${generatedRzpUrl}`)
+      if (res.existing) {
+        setMessage(`ℹ️ Payment link already exists for "${product.title}": ${linkUrl}`)
+      } else {
+        setMessage(`✅ Created Razorpay Payment Link for "${product.title}": ${linkUrl}`)
+      }
     } catch (err) {
       setMessage(`🔴 Failed to create Razorpay link: ${err.message}`)
     } finally {
@@ -116,15 +111,15 @@ export default function ProductList() {
 
   return (
     <div className="flex flex-col gap-6 max-w-6xl mx-auto pb-12">
-      {/* Top Banner Box (Matches Reference Image) */}
+      {/* Top Banner Box */}
       <div className="flex flex-col gap-4 rounded-2xl border border-[#292033] bg-[#110D18] p-6 shadow-sm sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold text-[#FFFFFF] sm:text-3xl">Products</h1>
           <p className="mt-1 text-xs text-[#777080] font-medium">Manage your product catalog.</p>
           <p className="mt-1 text-xs text-[#777080] leading-relaxed">
-            Products are stored in website CMS. Razorpay Orders are created automatically during checkout.
+            Products are stored in website CMS. Website checkout uses Razorpay Orders automatically.
             <br className="hidden sm:inline" />
-            Website checkout uses Razorpay Orders automatically. Payment Links are optional for manual sharing.
+            Payment Links are created once per product and can be shared manually.
           </p>
         </div>
 
@@ -253,7 +248,7 @@ export default function ProductList() {
                         </span>
                       </td>
 
-                      {/* Column 5: PAYMENT LINK (Matches Reference Image) */}
+                      {/* Column 5: PAYMENT LINK */}
                       <td className="py-3.5 px-4 max-w-xs">
                         {isLinkCreated ? (
                           <div>
@@ -265,7 +260,7 @@ export default function ProductList() {
                             >
                               {rzpUrl}
                             </a>
-                            <span className="text-[10px] text-[#777080]">created</span>
+                            <span className="text-[10px] text-[#22C55E] font-medium">Created</span>
                           </div>
                         ) : (
                           <span className="text-[11px] text-[#777080] italic">Not created</span>
@@ -283,7 +278,7 @@ export default function ProductList() {
                           : '13 Aug 2026'}
                       </td>
 
-                      {/* Column 7: ACTIONS (Matches Reference Image 2-Row Action Buttons Grid) */}
+                      {/* Column 7: ACTIONS */}
                       <td className="py-3.5 px-4 text-right">
                         <div className="flex flex-col gap-1.5 items-end">
                           {/* Row 1 Actions */}
@@ -312,17 +307,28 @@ export default function ProductList() {
                             </button>
                           </div>
 
-                          {/* Row 2 Actions (Matches Reference Image: Create Link & Refresh) */}
+                          {/* Row 2 Actions: Render Open & Copy if link exists; Render Create Link if missing */}
                           <div className="flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => handleCreateRazorpayLink(product)}
-                              disabled={creatingLinkId === product.id}
-                              className="inline-flex items-center gap-1 rounded-lg border border-[#292033] bg-[#171021] px-2.5 py-1 text-[11px] font-semibold text-[#777080] hover:text-[#FFFFFF] hover:border-[#8B4DFF]/40 transition-all disabled:opacity-50"
-                            >
-                              <FiLink className="text-[10px]" />
-                              <span>{creatingLinkId === product.id ? 'Creating...' : 'Create Link'}</span>
-                            </button>
+                            {isLinkCreated ? (
+                              <a
+                                href={rzpUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1 rounded-lg border border-[#8B4DFF]/40 bg-[#8B4DFF]/10 px-2.5 py-1 text-[11px] font-semibold text-[#8B4DFF] hover:bg-[#8B4DFF]/20 transition-all"
+                              >
+                                <FiExternalLink className="text-[10px]" /> Open
+                              </a>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => handleCreateRazorpayLink(product)}
+                                disabled={creatingLinkId === product.id}
+                                className="inline-flex items-center gap-1 rounded-lg border border-[#292033] bg-[#171021] px-2.5 py-1 text-[11px] font-semibold text-[#777080] hover:text-[#FFFFFF] hover:border-[#8B4DFF]/40 transition-all disabled:opacity-50"
+                              >
+                                <FiLink className="text-[10px]" />
+                                <span>{creatingLinkId === product.id ? 'Creating...' : 'Create Link'}</span>
+                              </button>
+                            )}
 
                             <button
                               type="button"

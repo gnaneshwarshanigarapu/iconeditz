@@ -8,7 +8,7 @@ export default function Showreel() {
   const { content } = useSiteContent()
   const showreel = content.showreel || {}
   return (
-    <section id="showreel" className="relative py-20 md:py-28 bg-[#070509]">
+    <section id="showreel" className="relative py-20 md:py-28 bg-transparent">
       <div className="container-custom">
         <motion.div
           variants={staggerContainer}

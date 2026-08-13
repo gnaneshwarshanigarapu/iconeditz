@@ -3,51 +3,55 @@ import { useNavigate } from 'react-router-dom'
 import ProductForm from '../../../components/admin/ProductForm'
 import { useProducts } from '../../../hooks/useProducts'
 
-const parseList = (value) =>
-  Array.isArray(value)
-    ? value
-    : typeof value === 'string'
-    ? value.split(',').map((item) => item.trim()).filter(Boolean)
-    : []
-
 export default function AddProduct() {
-  const { addProduct } = useProducts()
+  const { addProduct, createPaymentLink } = useProducts()
   const navigate = useNavigate()
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
 
-  const onSubmit = async (data) => {
+  const onSubmit = async (formData) => {
     setError('')
     setSaving(true)
 
     try {
-      const product = {
-        title: data.title || 'Untitled',
-        slug: data.slug,
-        category: data.category || 'Uncategorized',
-        thumbnail: data.thumbnail || '',
-        mainImage: data.mainImage || data.thumbnail || '',
-        downloadUrl: data.downloadUrl || '',
-        downloadKey: data.downloadKey || data.download_key || data.r2_object_key || null,
-        downloadFilename: data.downloadFilename || data.download_filename || null,
-        storageProvider: data.storageProvider || data.storage_provider || 'r2',
-        downloadType: data.downloadType || data.download_type || 'r2',
-        fileSize: data.fileSize || data.file_size || null,
-        contentType: data.contentType || data.content_type || null,
-        screenshots: parseList(data.screenshots),
-        demoVideo: data.demoVideo || data.productVideoUrl || '',
-        description: data.description || '',
-        features: parseList(data.features),
-        benefits: parseList(data.benefits),
-        price: Number(data.price) || 0,
-        discountPrice: data.discountPrice ? Number(data.discountPrice) : null,
-        tags: parseList(data.tags),
-        published: data.published !== false && data.status !== 'draft',
-        status: data.published !== false && data.status !== 'draft' ? 'published' : 'draft',
-        createdAt: new Date().toISOString(),
+      const payload = {
+        title: formData.title || 'Untitled Product',
+        slug: formData.slug,
+        category: formData.category || 'Luts',
+        price: Number(formData.price) || 0,
+        discountPrice: formData.sale_price !== '' && formData.sale_price !== null ? Number(formData.sale_price) : null,
+        description: formData.description || '',
+        downloadUrl: formData.download_url || '',
+        thumbnail: formData.thumbnail || '',
+        mainImage: formData.main_image || formData.thumbnail || '',
+        features: formData.features || [],
+        benefits: formData.benefits || [],
+        galleryImages: formData.gallery_images || [],
+        galleryLayout: formData.gallery_layout || 'three-card-grid',
+        videoType: formData.video_option || 'none',
+        videoUrl: formData.video_option === 'youtube' ? formData.youtube_url : formData.video_file_url,
+        videoThumbnailUrl: formData.video_thumbnail_url || '',
+        beforeImage: formData.lut_before_image || '',
+        afterImage: formData.lut_after_image || '',
+        seoTitle: formData.seo_title || '',
+        seoDescription: formData.seo_description || '',
+        published: Boolean(formData.published),
+        status: formData.published ? 'published' : 'draft',
       }
-      console.log('[Product Upload - Admin Submit]', product)
-      await addProduct(product)
+
+      console.log('[Add Product Submit Payload]', payload)
+      const res = await addProduct(payload)
+      const createdProduct = res.data
+
+      // Generate Razorpay Payment Link if checkbox was checked
+      if (formData.also_create_razorpay && createdProduct?.id) {
+        try {
+          await createPaymentLink(createdProduct.id)
+        } catch {
+          // Non-blocking fallback
+        }
+      }
+
       navigate('/admin/products')
     } catch (err) {
       setError(err.message || 'Unable to create product.')
@@ -58,9 +62,12 @@ export default function AddProduct() {
 
   return (
     <div className="space-y-4">
-      {error && <p className="rounded-xl border border-[#EF4444]/30 bg-[#EF4444]/10 p-3 text-xs text-[#EF4444] font-semibold">{error}</p>}
-      <ProductForm onSubmit={onSubmit} isEditing={false} />
-      {saving && <p className="text-center text-xs font-medium text-[#707873] animate-pulse">Saving product asset to Supabase database...</p>}
+      {error && (
+        <div className="rounded-2xl border border-red-500/30 bg-red-500/10 p-4 text-xs font-semibold text-red-200">
+          {error}
+        </div>
+      )}
+      <ProductForm mode="create" onSubmit={onSubmit} isSubmitting={saving} onCancel={() => navigate('/admin/products')} />
     </div>
   )
 }

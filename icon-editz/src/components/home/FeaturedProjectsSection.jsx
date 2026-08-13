@@ -1,63 +1,59 @@
 import React, { memo } from 'react'
 import { motion } from 'framer-motion'
-import { Play } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import SectionShell from './SectionShell'
-import ImageWithFallback from '../ui/ImageWithFallback'
+import CmsVideo from '../common/CmsVideo'
+
+const cardMotion = {
+  hidden: { opacity: 0, y: 20 },
+  visible: { opacity: 1, y: 0 },
+}
 
 const FeaturedProjectsSection = memo(function FeaturedProjectsSection({ visibleProjects = [], content = {} }) {
-  if (!visibleProjects || visibleProjects.length === 0) return null
+  const eyebrow = content.eyebrow || 'PORTFOLIO'
+  const title = content.heading || 'Featured Projects'
+  const description = content.description || 'Explore recent motion graphics, color grading, and editorial projects crafted for creators and brands.'
+
+  if (content.visible === false) return null
 
   return (
-    <SectionShell
-      id="projects"
-      eyebrow={content.eyebrow || 'FEATURED PORTFOLIO'}
-      title={content.heading || 'Cinematic Projects & High-Impact Collaborations'}
-      description={content.description || 'Hand-crafted edits, motion graphics, and visual storytelling created for creators, music artists, and brands.'}
-    >
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+    <SectionShell id="projects-home" eyebrow={eyebrow} title={title} description={description}>
+      <div className="grid gap-6 md:grid-cols-3">
         {visibleProjects.map((project, index) => (
           <motion.div
-            key={project.id || project.title}
-            initial={{ opacity: 0, y: 16 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ delay: index * 0.05, duration: 0.35 }}
-            className="group overflow-hidden rounded-2xl border border-[#292033] bg-[#110D18] shadow-md transition-all duration-200 hover:border-[#46315C] hover:bg-[#171021]"
+            key={project.id || project.title || index}
+            variants={cardMotion}
+            transition={{ duration: 0.35, delay: index * 0.05 }}
+            className="group rounded-2xl border border-[#292033] bg-[#110D18] overflow-hidden hover:border-[#46315C] transition-all h-full flex flex-col shadow-sm"
           >
-            <div className="relative aspect-video overflow-hidden bg-black">
-              {project.videoUrl || project.video ? (
-                <video
-                  src={project.videoUrl || project.video}
-                  poster={project.thumbnail || project.image_url || '/assets/images/og-icon-editz.png'}
-                  autoPlay={project.videoSettings?.autoplay ?? false}
-                  muted={(project.videoSettings?.autoplay ?? false) ? true : (project.videoSettings?.muted ?? true)}
-                  loop={project.videoSettings?.loop ?? false}
-                  controls={project.videoSettings?.controls ?? true}
-                  playsInline
-                  preload="metadata"
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                <>
-                  <ImageWithFallback
-                    src={project.thumbnail || '/assets/images/og-icon-editz.png'}
-                    alt={project.title}
-                    className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-                    loading="lazy"
-                    decoding="async"
-                  />
-                  <div className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition group-hover:opacity-100 pointer-events-none">
-                    <div className="rounded-full bg-[#8B4DFF] p-3 text-white shadow-md">
-                      <Play className="h-5 w-5 fill-white ml-0.5" />
-                    </div>
-                  </div>
-                </>
-              )}
-            </div>
-            <div className="p-5 space-y-2">
-              <span className="text-[11px] uppercase font-bold tracking-wider text-[#8B4DFF]">{project.category || 'Portfolio'}</span>
-              <h3 className="text-lg font-bold text-[#F5F5F7] group-hover:text-white transition-colors">{project.title}</h3>
-              <p className="text-xs leading-relaxed text-[#707873] font-normal">{project.description}</p>
+            <CmsVideo
+              videoUrl={project.videoUrl || project.video}
+              thumbnailUrl={project.thumbnailUrl || project.thumbnail || project.image_url || project.image}
+              aspectRatio={project.aspectRatio || '16:9'}
+              fitMode={project.fitMode || 'contain'}
+              autoplay={Boolean(project.autoplay ?? project.videoSettings?.autoplay ?? false)}
+              muted={Boolean((project.autoplay ?? project.videoSettings?.autoplay ?? false) ? true : (project.muted ?? project.videoSettings?.muted ?? true))}
+              loop={Boolean(project.loop ?? project.videoSettings?.loop ?? false)}
+              showControls={Boolean(project.showControls ?? project.videoSettings?.controls ?? true)}
+              playsInline
+              title={project.title}
+            />
+
+            <div className="p-6 flex-1 flex flex-col justify-between">
+              <div>
+                <p className="text-[#8B4DFF] text-xs font-semibold uppercase tracking-wider mb-1">
+                  {project.category || 'Featured'}
+                </p>
+                <h3 className="text-lg font-bold text-[#FFFFFF] mb-2">{project.title}</h3>
+                <p className="text-[#B8B2C2] text-xs leading-relaxed line-clamp-2">{project.description}</p>
+              </div>
+
+              <a
+                href="/projects"
+                className="mt-6 inline-flex items-center gap-2 text-xs font-bold text-[#8B4DFF] hover:underline"
+              >
+                <span>View Details</span> <ArrowRight className="h-3.5 w-3.5" />
+              </a>
             </div>
           </motion.div>
         ))}

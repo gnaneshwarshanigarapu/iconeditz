@@ -83,6 +83,14 @@ export function ProductsProvider({ children }) {
   const publishProduct = useCallback((id) => setProductStatus(id, true), [setProductStatus])
   const unpublishProduct = useCallback((id) => setProductStatus(id, false), [setProductStatus])
 
+  const createPaymentLink = useCallback(async (productId) => {
+    const response = await request('/api/products?action=create-payment-link', {
+      method: 'POST',
+      body: { productId },
+    })
+    return response
+  }, [])
+
   const value = useMemo(() => {
     return {
       // Data fetching
@@ -93,6 +101,7 @@ export function ProductsProvider({ children }) {
       getRecentProducts,
       
       // Data mutation
+      createPaymentLink,
       upsertProduct,
       addProduct: upsertProduct,
       updateProduct: async (id, patch) => upsertProduct({ ...patch, id }),
@@ -102,7 +111,7 @@ export function ProductsProvider({ children }) {
       publishProduct,
       unpublishProduct,
     }
-  }, [getProducts, getPublishedProducts, getProduct, upsertProduct, deleteProduct, toggleProductPublish, getDashboardSummary, getRecentProducts, publishProduct, unpublishProduct])
+  }, [getProducts, getPublishedProducts, getProduct, createPaymentLink, upsertProduct, deleteProduct, toggleProductPublish, getDashboardSummary, getRecentProducts, publishProduct, unpublishProduct])
 
   return <ProductsContext.Provider value={value}>{children}</ProductsContext.Provider>
 }

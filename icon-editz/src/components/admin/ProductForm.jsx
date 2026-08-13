@@ -8,42 +8,48 @@ import {
   FiSave,
   FiImage,
   FiVideo,
-  FiTag,
-  FiCheckSquare,
-  FiLayers,
+  FiExternalLink,
+  FiCopy,
+  FiCheckCircle,
 } from 'react-icons/fi'
 import MediaPickerModal from './MediaPickerModal'
 import { supabase } from '../../utils/supabase'
 
-export default function ProductForm({ initialData = {}, onSubmit, isSubmitting = false, onCancel }) {
+export default function ProductForm({ mode = 'create', initialData = {}, onSubmit, isSubmitting = false, onCancel }) {
+  const isEditMode = mode === 'edit' || Boolean(initialData.id)
+
   const [formData, setFormData] = useState({
-    title: '',
-    slug: '',
-    category: 'Luts',
-    price: '',
-    sale_price: '',
-    description: '',
-    download_url: '',
-    thumbnail: '',
-    main_image: '',
-    also_create_razorpay: false,
-    features: ['Instant Download ZIP', 'Professional Color Preset'],
-    benefits: ['Fast Workflow', 'High Resolution Output'],
-    gallery_images: [],
-    gallery_layout: 'grid',
-    video_option: 'none',
-    youtube_url: '',
-    video_file_url: '',
-    lut_before_image: '',
-    lut_after_image: '',
-    seo_title: '',
-    seo_description: '',
-    published: true,
-    ...initialData,
+    title: initialData.title || initialData.name || '',
+    slug: initialData.slug || '',
+    category: initialData.category || 'Luts',
+    price: initialData.price ?? '',
+    sale_price: initialData.salePrice ?? initialData.sale_price ?? initialData.discountPrice ?? initialData.discount_price ?? '',
+    description: initialData.description || '',
+    download_url: initialData.downloadUrl || initialData.download_url || initialData.zip_path || '',
+    thumbnail: initialData.thumbnailUrl || initialData.thumbnail || initialData.thumbnail_path || '',
+    main_image: initialData.imageUrl || initialData.mainImage || initialData.main_image || initialData.thumbnail || '',
+    also_create_razorpay: Boolean(initialData.also_create_razorpay ?? !initialData.payment_link),
+    features: Array.isArray(initialData.features) ? initialData.features : [],
+    benefits: Array.isArray(initialData.benefits) ? initialData.benefits : [],
+    gallery_images: Array.isArray(initialData.galleryImages || initialData.gallery_images || initialData.screenshots)
+      ? initialData.galleryImages || initialData.gallery_images || initialData.screenshots
+      : [],
+    gallery_layout: initialData.galleryLayout || initialData.gallery_layout || 'three-card-grid',
+    video_option: initialData.videoType || initialData.video_type || (initialData.demoVideo?.includes('youtube') ? 'youtube' : initialData.demoVideo ? 'direct' : 'none'),
+    youtube_url: initialData.youtubeUrl || (initialData.demoVideo?.includes('youtube') ? initialData.demoVideo : ''),
+    video_file_url: initialData.videoUrl || (!initialData.demoVideo?.includes('youtube') ? initialData.demoVideo : '') || '',
+    video_thumbnail_url: initialData.videoThumbnailUrl || initialData.video_thumbnail_url || '',
+    lut_before_image: initialData.beforeImage || initialData.lut_before_image || initialData.before_image || '',
+    lut_after_image: initialData.afterImage || initialData.lut_after_image || initialData.after_image || '',
+    seo_title: initialData.seoTitle || initialData.seo_title || '',
+    seo_description: initialData.seoDescription || initialData.seo_description || initialData.meta_description || '',
+    published: initialData.published !== undefined ? Boolean(initialData.published) : true,
+    payment_link: initialData.paymentLink || initialData.payment_link || initialData.razorpayPaymentLinkUrl || '',
   })
 
   const [newFeature, setNewFeature] = useState('')
   const [newBenefit, setNewBenefit] = useState('')
+  const [newGalleryUrl, setNewGalleryUrl] = useState('')
   const [pickerTargetField, setPickerTargetField] = useState(null)
   const [notice, setNotice] = useState('')
 
@@ -51,8 +57,43 @@ export default function ProductForm({ initialData = {}, onSubmit, isSubmitting =
   const mainImageRef = useRef(null)
   const fileDownloadRef = useRef(null)
   const galleryRef = useRef(null)
+  const videoFileRef = useRef(null)
+  const videoThumbRef = useRef(null)
   const lutBeforeRef = useRef(null)
   const lutAfterRef = useRef(null)
+
+  useEffect(() => {
+    if (initialData.id) {
+      setFormData({
+        title: initialData.title || initialData.name || '',
+        slug: initialData.slug || '',
+        category: initialData.category || 'Luts',
+        price: initialData.price ?? '',
+        sale_price: initialData.salePrice ?? initialData.sale_price ?? initialData.discountPrice ?? initialData.discount_price ?? '',
+        description: initialData.description || '',
+        download_url: initialData.downloadUrl || initialData.download_url || initialData.zip_path || '',
+        thumbnail: initialData.thumbnailUrl || initialData.thumbnail || initialData.thumbnail_path || '',
+        main_image: initialData.imageUrl || initialData.mainImage || initialData.main_image || initialData.thumbnail || '',
+        also_create_razorpay: Boolean(initialData.also_create_razorpay ?? !initialData.payment_link),
+        features: Array.isArray(initialData.features) ? initialData.features : [],
+        benefits: Array.isArray(initialData.benefits) ? initialData.benefits : [],
+        gallery_images: Array.isArray(initialData.galleryImages || initialData.gallery_images || initialData.screenshots)
+          ? initialData.galleryImages || initialData.gallery_images || initialData.screenshots
+          : [],
+        gallery_layout: initialData.galleryLayout || initialData.gallery_layout || 'three-card-grid',
+        video_option: initialData.videoType || initialData.video_type || (initialData.demoVideo?.includes('youtube') ? 'youtube' : initialData.demoVideo ? 'direct' : 'none'),
+        youtube_url: initialData.youtubeUrl || (initialData.demoVideo?.includes('youtube') ? initialData.demoVideo : ''),
+        video_file_url: initialData.videoUrl || (!initialData.demoVideo?.includes('youtube') ? initialData.demoVideo : '') || '',
+        video_thumbnail_url: initialData.videoThumbnailUrl || initialData.video_thumbnail_url || '',
+        lut_before_image: initialData.beforeImage || initialData.lut_before_image || initialData.before_image || '',
+        lut_after_image: initialData.afterImage || initialData.lut_after_image || initialData.after_image || '',
+        seo_title: initialData.seoTitle || initialData.seo_title || '',
+        seo_description: initialData.seoDescription || initialData.seo_description || initialData.meta_description || '',
+        published: initialData.published !== undefined ? Boolean(initialData.published) : true,
+        payment_link: initialData.paymentLink || initialData.payment_link || initialData.razorpayPaymentLinkUrl || '',
+      })
+    }
+  }, [initialData])
 
   // Auto slug generator
   const handleTitleChange = (e) => {
@@ -72,7 +113,7 @@ export default function ProductForm({ initialData = {}, onSubmit, isSubmitting =
     }))
   }
 
-  // Tag list handlers
+  // Feature list handlers
   const addFeature = () => {
     if (!newFeature.trim()) return
     setFormData((prev) => ({ ...prev, features: [...prev.features, newFeature.trim()] }))
@@ -83,6 +124,7 @@ export default function ProductForm({ initialData = {}, onSubmit, isSubmitting =
     setFormData((prev) => ({ ...prev, features: prev.features.filter((_, i) => i !== idx) }))
   }
 
+  // Benefit list handlers
   const addBenefit = () => {
     if (!newBenefit.trim()) return
     setFormData((prev) => ({ ...prev, benefits: [...prev.benefits, newBenefit.trim()] }))
@@ -93,29 +135,38 @@ export default function ProductForm({ initialData = {}, onSubmit, isSubmitting =
     setFormData((prev) => ({ ...prev, benefits: prev.benefits.filter((_, i) => i !== idx) }))
   }
 
-  // Upload handler
+  // Gallery handlers
+  const addGalleryUrl = () => {
+    if (!newGalleryUrl.trim()) return
+    setFormData((prev) => ({ ...prev, gallery_images: [...prev.gallery_images, newGalleryUrl.trim()] }))
+    setNewGalleryUrl('')
+  }
+
+  const removeGalleryImage = (idx) => {
+    setFormData((prev) => ({ ...prev, gallery_images: prev.gallery_images.filter((_, i) => i !== idx) }))
+  }
+
+  // File upload handler
   const handleFileUpload = async (e, fieldName) => {
     const file = e.target.files?.[0]
     if (!file) return
 
     try {
-      const ext = file.name.split('.').pop()
-      const path = `products/${Date.now()}_${Math.random().toString(36).substring(2, 8)}.${ext}`
-      const { error } = await supabase.storage.from('media').upload(path, file)
+      const formDataUpload = new FormData()
+      formDataUpload.append('file', file)
+      formDataUpload.append('folder', 'products')
 
-      if (error) {
-        const reader = new FileReader()
-        reader.onloadend = () => {
-          setValueField(fieldName, reader.result)
-          setNotice(`✅ Image set locally for ${fieldName}`)
-        }
-        reader.readAsDataURL(file)
-        return
+      const res = await fetch('/api/uploads', {
+        method: 'POST',
+        body: formDataUpload,
+      })
+
+      if (!res.ok) throw new Error('Upload server error')
+      const json = await res.json()
+      if (json.data?.url) {
+        setValueField(fieldName, json.data.url)
+        setNotice(`✅ Uploaded file successfully: ${json.data.url}`)
       }
-
-      const { data } = supabase.storage.from('media').getPublicUrl(path)
-      setValueField(fieldName, data.publicUrl)
-      setNotice(`✅ Uploaded image successfully: ${data.publicUrl}`)
     } catch (err) {
       setNotice(`🔴 Upload failed: ${err.message}`)
     }
@@ -128,13 +179,13 @@ export default function ProductForm({ initialData = {}, onSubmit, isSubmitting =
     const uploadedUrls = []
     for (const file of files) {
       try {
-        const ext = file.name.split('.').pop()
-        const path = `products/gallery_${Date.now()}_${Math.random().toString(36).substring(2, 6)}.${ext}`
-        const { error } = await supabase.storage.from('media').upload(path, file)
-
-        if (!error) {
-          const { data } = supabase.storage.from('media').getPublicUrl(path)
-          uploadedUrls.push(data.publicUrl)
+        const formDataUpload = new FormData()
+        formDataUpload.append('file', file)
+        formDataUpload.append('folder', 'products')
+        const res = await fetch('/api/uploads', { method: 'POST', body: formDataUpload })
+        if (res.ok) {
+          const json = await res.json()
+          if (json.data?.url) uploadedUrls.push(json.data.url)
         }
       } catch {
         // continue
@@ -168,14 +219,16 @@ export default function ProductForm({ initialData = {}, onSubmit, isSubmitting =
     onSubmit(formData)
   }
 
+  const existingPaymentLink = formData.payment_link || initialData.paymentLink || initialData.payment_link
+
   return (
     <div className="max-w-5xl mx-auto space-y-6 pb-12">
-      {/* Top Banner Header */}
+      {/* Header */}
       <div className="flex items-center justify-between border-b border-[#292033] pb-4">
         <div>
           <span className="text-xs font-semibold text-[#8B4DFF] uppercase tracking-wider">PRODUCTS & ASSETS</span>
           <h1 className="text-2xl sm:text-3xl font-bold text-[#FFFFFF] mt-0.5">
-            {initialData.id ? 'Edit Product' : 'New Product'}
+            {isEditMode ? 'Edit Product' : 'New Product'}
           </h1>
         </div>
 
@@ -435,7 +488,56 @@ export default function ProductForm({ initialData = {}, onSubmit, isSubmitting =
           </div>
         </div>
 
-        {/* CARD 5: Features & Benefits List */}
+        {/* CARD 5: Razorpay Payment Link Section */}
+        <div className="rounded-2xl border border-[#292033] bg-[#110D18] p-6 shadow-sm space-y-3">
+          <h2 className="text-base font-bold text-[#FFFFFF]">Razorpay Payment Link</h2>
+          {existingPaymentLink ? (
+            <div className="rounded-xl border border-[#8B4DFF]/30 bg-[#8B4DFF]/10 p-4 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-[#FFFFFF] flex items-center gap-1.5">
+                  <FiCheckCircle className="text-[#22C55E]" /> Payment Link already exists
+                </span>
+                <span className="text-[10px] font-mono bg-[#22C55E]/20 text-[#22C55E] px-2 py-0.5 rounded-full font-bold">
+                  Created
+                </span>
+              </div>
+              <p className="text-xs font-mono text-[#8B4DFF] truncate">{existingPaymentLink}</p>
+              <div className="flex gap-2 pt-1">
+                <a
+                  href={existingPaymentLink}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#8B4DFF]/40 bg-[#8B4DFF]/20 px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#8B4DFF]/40 transition-all"
+                >
+                  <FiExternalLink /> Open Link
+                </a>
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard.writeText(existingPaymentLink)
+                    setNotice(`✅ Copied Razorpay link to clipboard!`)
+                  }}
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#292033] bg-[#171021] px-3 py-1.5 text-xs font-semibold text-white hover:border-[#8B4DFF]/40"
+                >
+                  <FiCopy /> Copy
+                </button>
+              </div>
+            </div>
+          ) : (
+            <label className="inline-flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                name="also_create_razorpay"
+                checked={formData.also_create_razorpay}
+                onChange={handleChange}
+                className="h-4 w-4 rounded border-[#292033] bg-[#110D18] text-[#8B4DFF] focus:ring-0 accent-[#8B4DFF]"
+              />
+              <span className="text-xs font-semibold text-[#FFFFFF]">Also create Razorpay Payment Link after save</span>
+            </label>
+          )}
+        </div>
+
+        {/* CARD 6: Features & Benefits List */}
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
           {/* Features */}
           <div className="rounded-2xl border border-[#292033] bg-[#110D18] p-6 shadow-sm space-y-3">
@@ -508,7 +610,313 @@ export default function ProductForm({ initialData = {}, onSubmit, isSubmitting =
           </div>
         </div>
 
-        {/* CARD 6: Publish Status */}
+        {/* CARD 7: Product Gallery Images & Layout */}
+        <div className="rounded-2xl border border-[#292033] bg-[#110D18] p-6 shadow-sm space-y-4">
+          <h2 className="text-base font-bold text-[#FFFFFF]">Product Gallery Images</h2>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label className="block text-xs font-semibold text-[#B8B2C2] mb-1.5">Add Image URL</label>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={newGalleryUrl}
+                  onChange={(e) => setNewGalleryUrl(e.target.value)}
+                  placeholder="https://..."
+                  className="flex-1 rounded-xl border border-[#292033] bg-[#110D18] px-3 py-2 text-xs text-[#FFFFFF] outline-none focus:border-[#8B4DFF]"
+                />
+                <button
+                  type="button"
+                  onClick={addGalleryUrl}
+                  className="rounded-xl bg-[#8B4DFF] px-4 py-2 text-xs font-bold text-white hover:bg-[#A66BFF]"
+                >
+                  Add
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-[#B8B2C2] mb-1.5">Product Gallery Layout</label>
+              <select
+                name="gallery_layout"
+                value={formData.gallery_layout}
+                onChange={handleChange}
+                className="w-full rounded-xl border border-[#292033] bg-[#110D18] px-4 py-2.5 text-xs text-[#FFFFFF] outline-none focus:border-[#8B4DFF]"
+              >
+                <option value="three-card-grid">Three Card Grid</option>
+                <option value="two-card-grid">Two Card Grid</option>
+                <option value="masonry">Masonry</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <input
+              type="file"
+              ref={galleryRef}
+              onChange={handleMultipleGalleryUpload}
+              accept="image/*"
+              multiple
+              className="hidden"
+            />
+            <button
+              type="button"
+              onClick={() => galleryRef.current?.click()}
+              className="inline-flex items-center gap-1 rounded-xl border border-[#292033] bg-[#171021] px-3 py-1.5 text-xs font-semibold text-[#FFFFFF] hover:border-[#8B4DFF]/50"
+            >
+              <FiUpload /> Upload Gallery Images
+            </button>
+            <button
+              type="button"
+              onClick={() => setPickerTargetField('gallery_images')}
+              className="inline-flex items-center gap-1 rounded-xl border border-[#292033] bg-[#171021] px-3 py-1.5 text-xs font-semibold text-[#FFFFFF] hover:border-[#8B4DFF]/50"
+            >
+              <FiFolder /> Select from Media Library
+            </button>
+          </div>
+
+          {/* Gallery Thumbnails List */}
+          {formData.gallery_images.length > 0 && (
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
+              {formData.gallery_images.map((imgUrl, idx) => (
+                <div key={idx} className="relative group rounded-xl border border-[#292033] bg-[#171021] p-1.5 overflow-hidden">
+                  <img src={imgUrl} alt={`Gallery ${idx}`} className="h-24 w-full object-cover rounded-lg" />
+                  <button
+                    type="button"
+                    onClick={() => removeGalleryImage(idx)}
+                    className="absolute top-2 right-2 p-1.5 rounded-lg bg-red-600 text-white opacity-0 group-hover:opacity-100 transition-opacity"
+                    title="Remove gallery image"
+                  >
+                    <FiTrash2 className="text-xs" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* CARD 8: Product Video */}
+        <div className="rounded-2xl border border-[#292033] bg-[#110D18] p-6 shadow-sm space-y-4">
+          <h2 className="text-base font-bold text-[#FFFFFF]">Product Video</h2>
+
+          <div className="flex flex-wrap gap-4">
+            {['none', 'youtube', 'direct'].map((opt) => (
+              <label key={opt} className="inline-flex items-center gap-2 cursor-pointer">
+                <input
+                  type="radio"
+                  name="video_option"
+                  value={opt}
+                  checked={formData.video_option === opt}
+                  onChange={handleChange}
+                  className="h-4 w-4 text-[#8B4DFF] focus:ring-0 accent-[#8B4DFF]"
+                />
+                <span className="text-xs font-bold text-[#FFFFFF] capitalize">
+                  {opt === 'none' ? 'None' : opt === 'youtube' ? 'YouTube Link' : 'Direct Video'}
+                </span>
+              </label>
+            ))}
+          </div>
+
+          {formData.video_option === 'youtube' && (
+            <div>
+              <label className="block text-xs font-semibold text-[#B8B2C2] mb-1.5">YouTube URL</label>
+              <input
+                type="text"
+                name="youtube_url"
+                value={formData.youtube_url}
+                onChange={handleChange}
+                placeholder="https://www.youtube.com/watch?v=..."
+                className="w-full font-mono rounded-xl border border-[#292033] bg-[#110D18] px-4 py-2.5 text-xs text-[#FFFFFF] placeholder:text-[#777080] outline-none focus:border-[#8B4DFF]"
+              />
+            </div>
+          )}
+
+          {formData.video_option === 'direct' && (
+            <div className="space-y-3">
+              <label className="block text-xs font-semibold text-[#B8B2C2]">Direct Video URL</label>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  name="video_file_url"
+                  value={formData.video_file_url}
+                  onChange={handleChange}
+                  placeholder="https://... or /assets/..."
+                  className="flex-1 font-mono rounded-xl border border-[#292033] bg-[#110D18] px-4 py-2.5 text-xs text-[#FFFFFF] placeholder:text-[#777080] outline-none focus:border-[#8B4DFF]"
+                />
+                <input
+                  type="file"
+                  ref={videoFileRef}
+                  onChange={(e) => handleFileUpload(e, 'video_file_url')}
+                  accept="video/*"
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  onClick={() => videoFileRef.current?.click()}
+                  className="inline-flex items-center gap-1 rounded-xl border border-[#292033] bg-[#171021] px-3 py-2 text-xs font-semibold text-[#FFFFFF] hover:border-[#8B4DFF]/50"
+                >
+                  <FiUpload /> Upload Video
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPickerTargetField('video_file_url')}
+                  className="inline-flex items-center gap-1 rounded-xl border border-[#292033] bg-[#171021] px-3 py-2 text-xs font-semibold text-[#FFFFFF] hover:border-[#8B4DFF]/50"
+                >
+                  <FiFolder /> Media Library
+                </button>
+              </div>
+            </div>
+          )}
+
+          {formData.video_option !== 'none' && (
+            <div>
+              <label className="block text-xs font-semibold text-[#B8B2C2] mb-1.5">Video Thumbnail URL</label>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  name="video_thumbnail_url"
+                  value={formData.video_thumbnail_url}
+                  onChange={handleChange}
+                  placeholder="https://..."
+                  className="flex-1 font-mono rounded-xl border border-[#292033] bg-[#110D18] px-4 py-2 text-xs text-[#FFFFFF] placeholder:text-[#777080] outline-none focus:border-[#8B4DFF]"
+                />
+                <input
+                  type="file"
+                  ref={videoThumbRef}
+                  onChange={(e) => handleFileUpload(e, 'video_thumbnail_url')}
+                  accept="image/*"
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  onClick={() => videoThumbRef.current?.click()}
+                  className="inline-flex items-center gap-1 rounded-xl border border-[#292033] bg-[#171021] px-3 py-1.5 text-xs font-semibold text-[#FFFFFF]"
+                >
+                  <FiUpload /> Upload
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPickerTargetField('video_thumbnail_url')}
+                  className="inline-flex items-center gap-1 rounded-xl border border-[#292033] bg-[#171021] px-3 py-1.5 text-xs font-semibold text-[#FFFFFF]"
+                >
+                  <FiFolder /> Media Library
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* CARD 9: LUT Before / After Images */}
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+          {/* Before Image */}
+          <div className="rounded-2xl border border-[#292033] bg-[#110D18] p-6 shadow-sm space-y-3">
+            <h2 className="text-base font-bold text-[#FFFFFF]">LUT Before Image</h2>
+            <input
+              type="text"
+              name="lut_before_image"
+              value={formData.lut_before_image}
+              onChange={handleChange}
+              placeholder="https://..."
+              className="w-full rounded-xl border border-[#292033] bg-[#110D18] px-4 py-2 text-xs text-[#FFFFFF] outline-none focus:border-[#8B4DFF]"
+            />
+            <div className="flex gap-2">
+              <input
+                type="file"
+                ref={lutBeforeRef}
+                onChange={(e) => handleFileUpload(e, 'lut_before_image')}
+                accept="image/*"
+                className="hidden"
+              />
+              <button
+                type="button"
+                onClick={() => lutBeforeRef.current?.click()}
+                className="inline-flex items-center gap-1 rounded-xl border border-[#292033] bg-[#171021] px-3 py-1.5 text-xs font-semibold text-[#FFFFFF]"
+              >
+                <FiUpload /> Upload Image
+              </button>
+              <button
+                type="button"
+                onClick={() => setPickerTargetField('lut_before_image')}
+                className="inline-flex items-center gap-1 rounded-xl border border-[#292033] bg-[#171021] px-3 py-1.5 text-xs font-semibold text-[#FFFFFF]"
+              >
+                <FiFolder /> Media Library
+              </button>
+            </div>
+            {formData.lut_before_image && (
+              <img src={formData.lut_before_image} alt="Before Preview" className="h-20 w-auto object-cover rounded-lg mt-2" />
+            )}
+          </div>
+
+          {/* After Image */}
+          <div className="rounded-2xl border border-[#292033] bg-[#110D18] p-6 shadow-sm space-y-3">
+            <h2 className="text-base font-bold text-[#FFFFFF]">LUT After Image</h2>
+            <input
+              type="text"
+              name="lut_after_image"
+              value={formData.lut_after_image}
+              onChange={handleChange}
+              placeholder="https://..."
+              className="w-full rounded-xl border border-[#292033] bg-[#110D18] px-4 py-2 text-xs text-[#FFFFFF] outline-none focus:border-[#8B4DFF]"
+            />
+            <div className="flex gap-2">
+              <input
+                type="file"
+                ref={lutAfterRef}
+                onChange={(e) => handleFileUpload(e, 'lut_after_image')}
+                accept="image/*"
+                className="hidden"
+              />
+              <button
+                type="button"
+                onClick={() => lutAfterRef.current?.click()}
+                className="inline-flex items-center gap-1 rounded-xl border border-[#292033] bg-[#171021] px-3 py-1.5 text-xs font-semibold text-[#FFFFFF]"
+              >
+                <FiUpload /> Upload Image
+              </button>
+              <button
+                type="button"
+                onClick={() => setPickerTargetField('lut_after_image')}
+                className="inline-flex items-center gap-1 rounded-xl border border-[#292033] bg-[#171021] px-3 py-1.5 text-xs font-semibold text-[#FFFFFF]"
+              >
+                <FiFolder /> Media Library
+              </button>
+            </div>
+            {formData.lut_after_image && (
+              <img src={formData.lut_after_image} alt="After Preview" className="h-20 w-auto object-cover rounded-lg mt-2" />
+            )}
+          </div>
+        </div>
+
+        {/* CARD 10: SEO Metadata */}
+        <div className="rounded-2xl border border-[#292033] bg-[#110D18] p-6 shadow-sm space-y-4">
+          <h2 className="text-base font-bold text-[#FFFFFF]">SEO Metadata</h2>
+          <div className="space-y-3">
+            <div>
+              <label className="block text-xs font-semibold text-[#B8B2C2] mb-1.5">SEO Title</label>
+              <input
+                type="text"
+                name="seo_title"
+                value={formData.seo_title}
+                onChange={handleChange}
+                placeholder="Meta title for Google indexing..."
+                className="w-full rounded-xl border border-[#292033] bg-[#110D18] px-4 py-2.5 text-xs text-[#FFFFFF] placeholder:text-[#777080] outline-none focus:border-[#8B4DFF]"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-[#B8B2C2] mb-1.5">SEO Description</label>
+              <textarea
+                rows={2}
+                name="seo_description"
+                value={formData.seo_description}
+                onChange={handleChange}
+                placeholder="Meta description summary..."
+                className="w-full rounded-xl border border-[#292033] bg-[#110D18] px-4 py-2.5 text-xs text-[#FFFFFF] placeholder:text-[#777080] outline-none focus:border-[#8B4DFF]"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* CARD 11: Publishing Status */}
         <div className="rounded-2xl border border-[#292033] bg-[#110D18] p-6 shadow-sm flex items-center justify-between">
           <div>
             <h2 className="text-base font-bold text-[#FFFFFF]">Publishing Status</h2>

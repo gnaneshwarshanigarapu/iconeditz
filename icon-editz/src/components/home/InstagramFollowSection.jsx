@@ -35,7 +35,7 @@ const InstagramFollowSection = memo(function InstagramFollowSection({ content: c
   if (cmsData.visible === false) return null
 
   return (
-    <section id="instagram-follow" className="relative py-20 overflow-hidden bg-[#070509]">
+    <section id="instagram-follow" className="relative py-20 overflow-hidden bg-transparent">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-12">
         <div className="grid items-center gap-12 lg:grid-cols-12">
           <motion.div initial={{ opacity: 0, x: -20 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ duration: 0.5, ease: 'easeOut' }} className="lg:col-span-7 space-y-6 text-left">
