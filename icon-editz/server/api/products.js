@@ -51,10 +51,9 @@ async function uniqueSlug(value, excludeId) {
 }
 
 /**
- * Sanitizes input body to only include valid PostgreSQL columns for public.products table.
- * Prevents PGRST204 errors caused by non-existent columns.
+ * Sanitizes core product columns guaranteed by base schema.
  */
-function sanitizeProductPayload(body) {
+function sanitizeCoreProductPayload(body) {
   const payload = {}
 
   if (body.title !== undefined || body.name !== undefined || body.productName !== undefined) {
@@ -80,10 +79,6 @@ function sanitizeProductPayload(body) {
     const linkId = body.razorpay_payment_link_id ?? body.razorpayPaymentLinkId
     payload.razorpay_payment_link_id = linkId ? String(linkId).trim() : null
   }
-  if (body.razorpay_payment_link_status !== undefined || body.razorpayPaymentLinkStatus !== undefined) {
-    const st = body.razorpay_payment_link_status ?? body.razorpayPaymentLinkStatus
-    payload.razorpay_payment_link_status = st ? String(st).trim() : null
-  }
 
   // Media & Download URLs
   if (body.thumbnail !== undefined || body.thumbnail_path !== undefined || body.thumbnailUrl !== undefined) {
@@ -107,16 +102,11 @@ function sanitizeProductPayload(body) {
     payload.download_key = key ? String(key).trim() : null
   }
 
-  // Arrays / JSON
+  // Features & Screenshots (Arrays)
   if (body.features !== undefined) {
     payload.features = Array.isArray(body.features)
       ? body.features
       : String(body.features || '').split(',').map((s) => s.trim()).filter(Boolean)
-  }
-  if (body.benefits !== undefined) {
-    payload.benefits = Array.isArray(body.benefits)
-      ? body.benefits
-      : String(body.benefits || '').split(',').map((s) => s.trim()).filter(Boolean)
   }
   if (body.gallery_images !== undefined || body.galleryImages !== undefined || body.screenshots !== undefined) {
     const images = body.gallery_images ?? body.galleryImages ?? body.screenshots
@@ -125,32 +115,9 @@ function sanitizeProductPayload(body) {
       : String(images || '').split(',').map((s) => s.trim()).filter(Boolean)
   }
 
-  // Layout & Video settings
-  if (body.gallery_layout !== undefined || body.galleryLayout !== undefined) {
-    const layout = body.gallery_layout ?? body.galleryLayout
-    payload.gallery_layout = layout ? String(layout).trim() : 'three-card-grid'
-  }
-  if (body.video_type !== undefined || body.videoType !== undefined || body.videoOption !== undefined) {
-    const vt = body.video_type ?? body.videoType ?? body.videoOption
-    payload.video_type = vt ? String(vt).trim() : 'none'
-  }
   if (body.video_url !== undefined || body.videoUrl !== undefined || body.youtube_url !== undefined || body.youtubeUrl !== undefined || body.demoVideo !== undefined || body.demo_video !== undefined) {
     const vu = body.video_url ?? body.videoUrl ?? body.youtube_url ?? body.youtubeUrl ?? body.demoVideo ?? body.demo_video
     payload.demo_video = vu ? String(vu).trim() : null
-  }
-  if (body.video_thumbnail_url !== undefined || body.videoThumbnailUrl !== undefined) {
-    const vthumb = body.video_thumbnail_url ?? body.videoThumbnailUrl
-    payload.video_thumbnail_url = vthumb ? String(vthumb).trim() : null
-  }
-
-  // LUT Before / After
-  if (body.before_image !== undefined || body.beforeImage !== undefined || body.lut_before_image !== undefined) {
-    const bf = body.before_image ?? body.beforeImage ?? body.lut_before_image
-    payload.before_image = bf ? String(bf).trim() : null
-  }
-  if (body.after_image !== undefined || body.afterImage !== undefined || body.lut_after_image !== undefined) {
-    const af = body.after_image ?? body.afterImage ?? body.lut_after_image
-    payload.after_image = af ? String(af).trim() : null
   }
 
   // SEO
@@ -169,6 +136,42 @@ function sanitizeProductPayload(body) {
   else if (body.status !== undefined) payload.published = body.status === 'published'
 
   payload.updated_at = new Date().toISOString()
+  return payload
+}
+
+/**
+ * Sanitizes input body including all extended columns.
+ */
+function sanitizeProductPayload(body) {
+  const payload = sanitizeCoreProductPayload(body)
+
+  if (body.benefits !== undefined) {
+    payload.benefits = Array.isArray(body.benefits)
+      ? body.benefits
+      : String(body.benefits || '').split(',').map((s) => s.trim()).filter(Boolean)
+  }
+
+  if (body.gallery_layout !== undefined || body.galleryLayout !== undefined) {
+    const layout = body.gallery_layout ?? body.galleryLayout
+    payload.gallery_layout = layout ? String(layout).trim() : 'three-card-grid'
+  }
+  if (body.video_type !== undefined || body.videoType !== undefined || body.videoOption !== undefined) {
+    const vt = body.video_type ?? body.videoType ?? body.videoOption
+    payload.video_type = vt ? String(vt).trim() : 'none'
+  }
+  if (body.video_thumbnail_url !== undefined || body.videoThumbnailUrl !== undefined) {
+    const vthumb = body.video_thumbnail_url ?? body.videoThumbnailUrl
+    payload.video_thumbnail_url = vthumb ? String(vthumb).trim() : null
+  }
+  if (body.before_image !== undefined || body.beforeImage !== undefined || body.lut_before_image !== undefined) {
+    const bf = body.before_image ?? body.beforeImage ?? body.lut_before_image
+    payload.before_image = bf ? String(bf).trim() : null
+  }
+  if (body.after_image !== undefined || body.afterImage !== undefined || body.lut_after_image !== undefined) {
+    const af = body.after_image ?? body.afterImage ?? body.lut_after_image
+    payload.after_image = af ? String(af).trim() : null
+  }
+
   return payload
 }
 
@@ -250,13 +253,25 @@ export async function handleGetProduct(req, res, requestedId = req.query.id) {
   }
 
   const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
-  const lookupColumn = uuidPattern.test(productId) ? 'id' : 'slug'
+  const queryColumn = uuidPattern.test(productId) ? 'id' : 'slug'
 
-  const { data, error } = await supabaseAdmin
+  let { data, error } = await supabaseAdmin
     .from('products')
     .select('*')
-    .eq(lookupColumn, productId)
+    .eq(queryColumn, productId)
     .maybeSingle()
+
+  if (!data && queryColumn === 'id') {
+    const slugRes = await supabaseAdmin
+      .from('products')
+      .select('*')
+      .eq('slug', productId)
+      .maybeSingle()
+    if (slugRes.data) {
+      data = slugRes.data
+      error = null
+    }
+  }
 
   if (error) {
     return res.status(500).json({ success: false, error: error.message })
@@ -400,10 +415,18 @@ async function handleAdminProductActions(req, res) {
       sanitized.slug = await uniqueSlug(body.slug || body.title)
       sanitized.created_at = new Date().toISOString()
 
-      const { data, error } = await supabaseAdmin.from('products').insert([sanitized]).select().single()
-      if (error) throw error
+      let insertRes = await supabaseAdmin.from('products').insert([sanitized]).select().single()
+      if (insertRes.error && (insertRes.error.code === 'PGRST204' || insertRes.error.message?.includes('schema cache'))) {
+        console.warn('[Database Insert Products] Retrying with core schema columns due to PostgREST error:', insertRes.error.message)
+        const corePayload = sanitizeCoreProductPayload(body)
+        corePayload.slug = sanitized.slug
+        corePayload.created_at = sanitized.created_at
+        insertRes = await supabaseAdmin.from('products').insert([corePayload]).select().single()
+      }
 
-      const formatted = formatProductRecord(data)
+      if (insertRes.error) throw insertRes.error
+
+      const formatted = formatProductRecord(insertRes.data)
       return res.status(201).json({ success: true, data: formatted, product: formatted })
     }
     case 'PUT': {
@@ -413,15 +436,30 @@ async function handleAdminProductActions(req, res) {
         sanitized.slug = await uniqueSlug(body.slug || body.title, id)
       }
 
-      const { data, error } = await supabaseAdmin.from('products').update(sanitized).eq('id', id).select().single()
-      if (error) throw error
+      const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+      const lookupColumn = uuidPattern.test(id) ? 'id' : 'slug'
 
-      const formatted = formatProductRecord(data)
+      let updateRes = await supabaseAdmin.from('products').update(sanitized).eq(lookupColumn, id).select().single()
+
+      if (updateRes.error && (updateRes.error.code === 'PGRST204' || updateRes.error.message?.includes('schema cache'))) {
+        console.warn('[Database Update Products] Retrying with core schema columns due to PostgREST error:', updateRes.error.message)
+        const corePayload = sanitizeCoreProductPayload(body)
+        if (body.slug || body.title) {
+          corePayload.slug = sanitized.slug
+        }
+        updateRes = await supabaseAdmin.from('products').update(corePayload).eq(lookupColumn, id).select().single()
+      }
+
+      if (updateRes.error) throw updateRes.error
+
+      const formatted = formatProductRecord(updateRes.data)
       return res.json({ success: true, data: formatted, product: formatted })
     }
     case 'DELETE': {
       if (!id) throw Object.assign(new Error('Product ID is required for deletion'), { status: 400 })
-      const { error } = await supabaseAdmin.from('products').delete().eq('id', id)
+      const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+      const lookupColumn = uuidPattern.test(id) ? 'id' : 'slug'
+      const { error } = await supabaseAdmin.from('products').delete().eq(lookupColumn, id)
       if (error) throw error
       return res.json({ success: true })
     }

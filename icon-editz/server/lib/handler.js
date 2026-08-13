@@ -1,6 +1,6 @@
 import crypto from 'node:crypto'
 
-const isMissingSchemaError = (error) => ['PGRST205', '42P01'].includes(error?.code) || /schema cache|relation .* does not exist|could not find the table/i.test(error?.message || '')
+const isMissingSchemaError = (error) => error?.code === '42P01' || /relation ".*" does not exist/i.test(error?.message || '')
 
 export const withApi = (methods, fn) => async (req, res) => {
   const id = crypto.randomUUID()
