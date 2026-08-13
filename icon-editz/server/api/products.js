@@ -73,11 +73,11 @@ function sanitizeCoreProductPayload(body) {
   // Payment link fields
   if (body.payment_link !== undefined || body.paymentLink !== undefined || body.razorpay_payment_link_url !== undefined || body.razorpayPaymentLinkUrl !== undefined) {
     const link = body.payment_link ?? body.paymentLink ?? body.razorpay_payment_link_url ?? body.razorpayPaymentLinkUrl
-    payload.payment_link = link ? String(link).trim() : null
+    if (link) payload.payment_link = String(link).trim()
   }
   if (body.razorpay_payment_link_id !== undefined || body.razorpayPaymentLinkId !== undefined) {
     const linkId = body.razorpay_payment_link_id ?? body.razorpayPaymentLinkId
-    payload.razorpay_payment_link_id = linkId ? String(linkId).trim() : null
+    if (linkId) payload.razorpay_payment_link_id = String(linkId).trim()
   }
 
   // Media & Download URLs
@@ -85,17 +85,9 @@ function sanitizeCoreProductPayload(body) {
     const thumb = body.thumbnail ?? body.thumbnail_path ?? body.thumbnailUrl
     payload.thumbnail_path = thumb ? String(thumb).trim() : null
   }
-  if (body.drive_url !== undefined || body.driveUrl !== undefined || body.google_drive_url !== undefined || body.googleDriveLink !== undefined || body.driveLink !== undefined) {
-    const drive = body.drive_url ?? body.driveUrl ?? body.google_drive_url ?? body.googleDriveLink ?? body.driveLink
-    payload.drive_url = drive ? String(drive).trim() : null
-  }
   if (body.downloadUrl !== undefined || body.zip_path !== undefined || body.download_url !== undefined) {
     const zip = body.downloadUrl ?? body.zip_path ?? body.download_url
-    if (zip && (zip.includes('drive.google.com') || zip.includes('dropbox.com') || zip.includes('mega.nz'))) {
-      if (!payload.drive_url) payload.drive_url = String(zip).trim()
-    } else {
-      payload.zip_path = zip ? String(zip).trim() : null
-    }
+    payload.zip_path = zip ? String(zip).trim() : null
   }
   if (body.download_key !== undefined || body.downloadKey !== undefined || body.r2_object_key !== undefined) {
     const key = body.download_key ?? body.downloadKey ?? body.r2_object_key
@@ -145,6 +137,11 @@ function sanitizeCoreProductPayload(body) {
 function sanitizeProductPayload(body) {
   const payload = sanitizeCoreProductPayload(body)
 
+  if (body.drive_url !== undefined || body.driveUrl !== undefined || body.google_drive_url !== undefined) {
+    const drive = body.drive_url ?? body.driveUrl ?? body.google_drive_url
+    if (drive) payload.drive_url = String(drive).trim()
+  }
+
   if (body.benefits !== undefined) {
     payload.benefits = Array.isArray(body.benefits)
       ? body.benefits
@@ -176,10 +173,8 @@ function sanitizeProductPayload(body) {
 }
 
 function formatProductRecord(p) {
-  const drive_url = p.drive_url || p.google_drive_url || (p.zip_path?.includes('drive.google.com') ? p.zip_path : null)
-  const downloadKey = p.download_key || p.r2_object_key || null
-  const downloadUrl = p.zip_path && !p.zip_path.includes('drive.google.com') ? p.zip_path : (p.download_url && !p.download_url.includes('drive.google.com') ? p.download_url : '')
   const paymentLink = p.payment_link || p.razorpay_payment_link_url || null
+  const downloadUrl = p.zip_path || p.drive_url || p.google_drive_url || p.download_url || ''
 
   const parseArray = (val) =>
     Array.isArray(val)
@@ -190,6 +185,7 @@ function formatProductRecord(p) {
 
   return {
     ...p,
+    id: p.id,
     name: p.title || '',
     title: p.title || '',
     slug: p.slug || '',
@@ -198,7 +194,9 @@ function formatProductRecord(p) {
     salePrice: p.discount_price ?? p.price ?? 0,
     discountPrice: p.discount_price ?? p.price ?? 0,
     description: p.description || '',
-    downloadUrl: downloadUrl || p.drive_url || '',
+    downloadUrl,
+    download_url: downloadUrl,
+    drive_url: p.drive_url || downloadUrl,
     thumbnail: p.thumbnail_path || p.thumbnail || '/assets/images/og-icon-editz.png',
     thumbnailUrl: p.thumbnail_path || p.thumbnail || '/assets/images/og-icon-editz.png',
     imageUrl: p.main_image || p.thumbnail_path || p.thumbnail || '',
@@ -219,7 +217,10 @@ function formatProductRecord(p) {
     published: p.published ?? p.status === 'published',
     paymentLink,
     payment_link: paymentLink,
+    paymentLinkUrl: paymentLink,
+    razorpay_payment_link_url: paymentLink,
     razorpayPaymentLinkId: p.razorpay_payment_link_id || null,
+    razorpay_payment_link_id: p.razorpay_payment_link_id || null,
   }
 }
 
@@ -325,6 +326,7 @@ async function handleCreatePaymentLink(req, res) {
       productId: product.id,
       paymentLinkId: product.razorpay_payment_link_id || null,
       paymentLinkUrl: existingUrl,
+      payment_link: existingUrl,
       paymentLinkStatus: product.razorpay_payment_link_status || 'created',
     })
   }
@@ -336,7 +338,8 @@ async function handleCreatePaymentLink(req, res) {
 
   if (rzp && process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET) {
     try {
-      const amountInPaise = Math.round(Number(product.discount_price ?? product.price ?? 0) * 100)
+      const checkoutPrice = Number(product.discount_price ?? product.price ?? 0)
+      const amountInPaise = Math.round(checkoutPrice * 100)
       const linkPayload = {
         amount: amountInPaise > 0 ? amountInPaise : 100,
         currency: 'INR',
@@ -379,6 +382,7 @@ async function handleCreatePaymentLink(req, res) {
     .from('products')
     .update({
       payment_link: generatedUrl,
+      razorpay_payment_link_url: generatedUrl,
       razorpay_payment_link_id: linkId || null,
       razorpay_payment_link_status: 'created',
       updated_at: now,
@@ -395,6 +399,7 @@ async function handleCreatePaymentLink(req, res) {
     productId: updatedProduct.id,
     paymentLinkId: linkId || null,
     paymentLinkUrl: generatedUrl,
+    payment_link: generatedUrl,
     paymentLinkStatus: 'created',
   })
 }

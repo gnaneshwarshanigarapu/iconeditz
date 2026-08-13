@@ -56,29 +56,36 @@ export default function ProductList() {
   }
 
   const handleCopyLink = (product) => {
-    const url = product.paymentLink || product.payment_link || `${window.location.origin}/store/${product.slug || product.id}`
+    const url = product.paymentLinkUrl || product.paymentLink || product.payment_link || product.razorpay_payment_link_url || `${window.location.origin}/store/${product.slug || product.id}`
     navigator.clipboard.writeText(url)
     setMessage(`✅ Copied link to clipboard: ${url}`)
   }
 
   const handleCreateRazorpayLink = async (product) => {
     if (creatingLinkId === product.id) return
+
+    const existingUrl = product.paymentLinkUrl || product.paymentLink || product.payment_link || product.razorpay_payment_link_url
+    if (existingUrl) {
+      setMessage(`ℹ️ Payment Link Already Exists for "${product.title}": ${existingUrl}`)
+      return
+    }
+
     setCreatingLinkId(product.id)
     setMessage('')
     try {
       const res = await createPaymentLink(product.id)
-      const linkUrl = res.paymentLinkUrl || res.payment_link
+      const linkUrl = res.paymentLinkUrl || res.payment_link || res.paymentLink
 
       setItems((prev) =>
         prev.map((item) =>
           item.id === product.id
-            ? { ...item, paymentLink: linkUrl, payment_link: linkUrl, razorpay_payment_link_url: linkUrl }
+            ? { ...item, paymentLinkUrl: linkUrl, paymentLink: linkUrl, payment_link: linkUrl, razorpay_payment_link_url: linkUrl }
             : item,
         ),
       )
 
       if (res.existing) {
-        setMessage(`ℹ️ Payment link already exists for "${product.title}": ${linkUrl}`)
+        setMessage(`ℹ️ Payment Link Already Exists for "${product.title}": ${linkUrl}`)
       } else {
         setMessage(`✅ Created Razorpay Payment Link for "${product.title}": ${linkUrl}`)
       }
@@ -214,7 +221,7 @@ export default function ProductList() {
               <tbody className="divide-y divide-[#292033]">
                 {filteredProducts.map((product) => {
                   const isPublished = product.published || product.status === 'published'
-                  const rzpUrl = product.paymentLink || product.payment_link
+                  const rzpUrl = product.paymentLinkUrl || product.paymentLink || product.payment_link || product.razorpay_payment_link_url
                   const isLinkCreated = Boolean(rzpUrl)
 
                   return (
@@ -232,7 +239,7 @@ export default function ProductList() {
 
                       {/* Column 3: SALE PRICE */}
                       <td className="py-3.5 px-4 font-bold text-[#22C55E]">
-                        ₹{product.discountPrice || product.sale_price || product.price || 0}
+                        ₹{product.discountPrice || product.salePrice || product.price || 0}
                       </td>
 
                       {/* Column 4: STATUS */}
@@ -307,7 +314,7 @@ export default function ProductList() {
                             </button>
                           </div>
 
-                          {/* Row 2 Actions: Render Open & Copy if link exists; Render Create Link if missing */}
+                          {/* Row 2 Actions: Open Link if created; Create Link if not created */}
                           <div className="flex items-center gap-1.5">
                             {isLinkCreated ? (
                               <a
@@ -316,7 +323,7 @@ export default function ProductList() {
                                 rel="noreferrer"
                                 className="inline-flex items-center gap-1 rounded-lg border border-[#8B4DFF]/40 bg-[#8B4DFF]/10 px-2.5 py-1 text-[11px] font-semibold text-[#8B4DFF] hover:bg-[#8B4DFF]/20 transition-all"
                               >
-                                <FiExternalLink className="text-[10px]" /> Open
+                                <FiExternalLink className="text-[10px]" /> Open Link
                               </a>
                             ) : (
                               <button
