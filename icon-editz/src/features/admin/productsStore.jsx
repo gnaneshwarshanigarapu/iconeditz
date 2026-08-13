@@ -11,7 +11,18 @@ export function ProductsProvider({ children }) {
     const driveUrl = rawDrive || (rawZip.includes('drive.google.com') ? rawZip : '')
     const downloadKey = product.download_key || product.r2_object_key || product.downloadKey || null
     const downloadUrl = rawZip.includes('drive.google.com') ? '' : rawZip
-    const paymentLinkUrl = product.paymentLinkUrl || product.paymentLink || product.payment_link || product.razorpay_payment_link_url || null
+    const paymentLinkUrl =
+      product.paymentLinkUrl ||
+      product.paymentLink ||
+      product.payment_link ||
+      product.payment_link_url ||
+      product.razorpay_payment_link_url ||
+      product.razorpay_payment_link ||
+      product.payment_url ||
+      product.razorpay_link_url ||
+      product.razorpay_link ||
+      product.checkout_url ||
+      null
 
     return {
       ...product,
@@ -38,8 +49,9 @@ export function ProductsProvider({ children }) {
       paymentLinkUrl,
       paymentLink: paymentLinkUrl,
       payment_link: paymentLinkUrl,
+      payment_link_url: paymentLinkUrl,
       razorpay_payment_link_url: paymentLinkUrl,
-      razorpayPaymentLinkId: product.razorpay_payment_link_id || product.razorpayPaymentLinkId || null,
+      razorpayPaymentLinkId: product.razorpay_payment_link_id || product.razorpayPaymentLinkId || product.payment_link_id || null,
       published: Boolean(product.published ?? (product.status === 'published')),
     }
   }

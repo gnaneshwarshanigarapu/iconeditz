@@ -70,14 +70,15 @@ function sanitizeCoreProductPayload(body) {
     payload.discount_price = val !== '' && val !== null && val !== undefined ? Number(val) : null
   }
 
-  // Payment link fields
-  if (body.payment_link !== undefined || body.paymentLink !== undefined || body.razorpay_payment_link_url !== undefined || body.razorpayPaymentLinkUrl !== undefined) {
-    const link = body.payment_link ?? body.paymentLink ?? body.razorpay_payment_link_url ?? body.razorpayPaymentLinkUrl
-    if (link) payload.payment_link = String(link).trim()
+  // Payment link fields - preserve existing if not passed
+  const link = body.payment_link ?? body.paymentLink ?? body.razorpay_payment_link_url ?? body.razorpayPaymentLinkUrl ?? body.payment_link_url ?? body.payment_url
+  if (link !== undefined && link !== null && link !== '') {
+    payload.payment_link = String(link).trim()
   }
-  if (body.razorpay_payment_link_id !== undefined || body.razorpayPaymentLinkId !== undefined) {
-    const linkId = body.razorpay_payment_link_id ?? body.razorpayPaymentLinkId
-    if (linkId) payload.razorpay_payment_link_id = String(linkId).trim()
+
+  const linkId = body.razorpay_payment_link_id ?? body.razorpayPaymentLinkId ?? body.payment_link_id
+  if (linkId !== undefined && linkId !== null && linkId !== '') {
+    payload.razorpay_payment_link_id = String(linkId).trim()
   }
 
   // Media & Download URLs
@@ -173,7 +174,26 @@ function sanitizeProductPayload(body) {
 }
 
 function formatProductRecord(p) {
-  const paymentLink = p.payment_link || p.razorpay_payment_link_url || null
+  const paymentLink =
+    p.payment_link ||
+    p.payment_link_url ||
+    p.razorpay_payment_link_url ||
+    p.razorpay_payment_link ||
+    p.payment_url ||
+    p.razorpay_link_url ||
+    p.razorpay_link ||
+    p.checkout_url ||
+    p.link_url ||
+    p.link ||
+    null
+
+  const paymentLinkId =
+    p.razorpay_payment_link_id ||
+    p.payment_link_id ||
+    p.razorpay_link_id ||
+    p.link_id ||
+    null
+
   const downloadUrl = p.zip_path || p.drive_url || p.google_drive_url || p.download_url || ''
 
   const parseArray = (val) =>
@@ -218,9 +238,10 @@ function formatProductRecord(p) {
     paymentLink,
     payment_link: paymentLink,
     paymentLinkUrl: paymentLink,
+    payment_link_url: paymentLink,
     razorpay_payment_link_url: paymentLink,
-    razorpayPaymentLinkId: p.razorpay_payment_link_id || null,
-    razorpay_payment_link_id: p.razorpay_payment_link_id || null,
+    razorpayPaymentLinkId: paymentLinkId,
+    razorpay_payment_link_id: paymentLinkId,
   }
 }
 
@@ -317,14 +338,23 @@ async function handleCreatePaymentLink(req, res) {
   }
 
   // 2. IDEMPOTENCY CHECK: Does a valid payment link already exist?
-  const existingUrl = product.payment_link || product.razorpay_payment_link_url
+  const existingUrl =
+    product.payment_link ||
+    product.payment_link_url ||
+    product.razorpay_payment_link_url ||
+    product.razorpay_payment_link ||
+    product.payment_url ||
+    product.razorpay_link_url ||
+    product.razorpay_link ||
+    product.checkout_url
+
   if (existingUrl) {
     console.log(`[Create Payment Link] Idempotent hit: Product ${productId} already has payment link ${existingUrl}`)
     return res.json({
       success: true,
       existing: true,
       productId: product.id,
-      paymentLinkId: product.razorpay_payment_link_id || null,
+      paymentLinkId: product.razorpay_payment_link_id || product.payment_link_id || null,
       paymentLinkUrl: existingUrl,
       payment_link: existingUrl,
       paymentLinkStatus: product.razorpay_payment_link_status || 'created',
