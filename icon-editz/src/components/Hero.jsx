@@ -139,10 +139,12 @@ export default function Hero({ content: suppliedContent }) {
                 <FiX className="text-xl" />
               </button>
               <video
-                src={showreel?.videoUrl || "https://airzrnsiuzbdugmmcmts.supabase.co/storage/v1/object/public/uploads/videos/1786031466505-37054005-3d-lyrics-video-1.mp4"}
+                src={resolveVideoUrl(showreel?.videoUrl)}
+                poster={resolveMediaUrl(showreel?.thumbnail || showreel?.poster || '/assets/images/og-icon-editz.png')}
                 className="w-full h-full object-cover"
                 controls
                 autoPlay
+                playsInline
               />
             </motion.div>
           </motion.div>

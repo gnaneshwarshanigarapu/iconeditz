@@ -1,22 +1,8 @@
 import { useMemo } from 'react'
 import { useCmsPage } from '../services/cms'
 
-const DEFAULT_HERO = {
-  heading: 'CRAFTING HIGH-IMPACT VIDEO EDITS & MOTION GRAPHICS',
-  subtitle: 'We turn raw footage into cinematic storytelling.',
-  description: 'Specializing in Instagram Reels, Wedding Highlights, 3D Lyric Videos, and YouTube Motion Graphics.',
-  badges: ['After Effects', 'Premiere Pro', 'Cinema 4D', 'DaVinci Resolve'],
-}
-
-const DEFAULT_SHOWREEL = {
-  title: 'Showreel 2026',
-  description: 'A cinematic preview of the full experience.',
-  videoUrl: 'https://airzrnsiuzbdugmmcmts.supabase.co/storage/v1/object/public/uploads/videos/1786031466505-37054005-3d-lyrics-video-1.mp4',
-  buttonText: 'View Projects',
-}
-
 export const useSiteContent = () => {
-  const { content: sections, loading } = useCmsPage('home')
+  const { content: sections, loading, isError, error } = useCmsPage('home')
   const { content: servicesPage, loading: servicesLoading } = useCmsPage('services')
 
   const content = useMemo(() => {
@@ -29,10 +15,16 @@ export const useSiteContent = () => {
     const featuredServicesSection = sections.services || servicesPage.services || {}
 
     return {
-      hero: { ...DEFAULT_HERO, ...(sections.hero || {}) },
-      showreel: { ...DEFAULT_SHOWREEL, ...(sections.showreel || {}) },
-      services: sections.services || {}, projects: sections.projects || {}, tools: sections.tools || {},
-      testimonials: sections.testimonials || {}, faq: sections.faq || {}, cta: sections.cta || {}, instagram: sections.instagram || {}, site: sections.site || {},
+      hero: sections.hero || {},
+      showreel: sections.showreel || {},
+      services: sections.services || {},
+      projects: sections.projects || {},
+      tools: sections.tools || {},
+      testimonials: sections.testimonials || {},
+      faq: sections.faq || {},
+      cta: sections.cta || {},
+      instagram: sections.instagram || {},
+      site: sections.site || {},
       servicesPage: {
         ...servicesPage,
         hero: cmsHeroSection,
@@ -50,5 +42,13 @@ export const useSiteContent = () => {
     }
   }, [sections, servicesPage])
 
-  return { content, isHydrated: !loading && !servicesLoading }
+  const isHydrated = !loading && !servicesLoading
+
+  return {
+    content,
+    isHydrated,
+    isLoading: loading || servicesLoading,
+    isError,
+    error,
+  }
 }

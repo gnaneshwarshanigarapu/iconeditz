@@ -34,11 +34,23 @@ const SECTION_DEFAULTS = {
       secondaryUrl: 'https://www.instagram.com/icon._editz/',
     },
     'Showreel': {
+      eyebrow: 'SHOWREEL',
       heading: 'Creative Showreel 2026',
+      sectionDescription: 'A refined preview of premium editing, motion graphics, and brand-focused storytelling for modern digital audiences.',
+      title: 'Creative Showreel 2026',
       description: 'A refined preview of premium editing, motion graphics, and brand-focused storytelling for modern digital audiences.',
       videoUrl: 'https://airzrnsiuzbdugmmcmts.supabase.co/storage/v1/object/public/uploads/videos/1786031466505-37054005-3d-lyrics-video-1.mp4',
+      thumbnail: '/assets/images/og-icon-editz.png',
       primaryLabel: 'Watch Projects',
       primaryUrl: '/projects',
+      buttonText: 'View Projects',
+      buttonUrl: '/projects',
+      videoSettings: {
+        autoplay: false,
+        muted: true,
+        loop: false,
+        controls: true,
+      },
     },
     'Instagram Community': {
       eyebrow: 'JOIN THE COMMUNITY',
