@@ -1,208 +1,153 @@
-import React, { useState, useMemo } from 'react'
+import React, { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
-  FiCreditCard,
-  FiAlertTriangle,
-  FiRefreshCw,
-  FiCheckCircle,
+  FiZap,
   FiUser,
   FiMail,
   FiPhone,
-  FiBox,
-  FiClock,
   FiDownload,
-  FiZap,
+  FiCopy,
+  FiCheck,
+  FiChevronLeft,
+  FiChevronRight,
+  FiAlertTriangle,
+  FiCreditCard,
 } from 'react-icons/fi'
 import { api } from '../../services/api'
 import { exportToExcel } from '../../utils/excelExport'
 
-const DEMO_ATTEMPTS = [
-  {
-    id: 'PAYATT-1786523961132-76332197604',
-    customerName: 'Jnana wally',
-    customerEmail: 'jnanawally@gmail.com',
-    customerPhone: '+91 9505857853',
-    productTitle: 'Creative Luts pack',
-    category: 'Luts',
-    amount: 49,
-    orderId: 'order_R3v2gPq9r8mOny',
-    paymentId: 'pay_R3v2mX3X3k4Xny',
-    status: 'CANCELLED',
-    createdAt: '2026-08-13T23:27:00Z',
-    gatewayMessage: 'Dismissed Checkout without payment completion',
-    step: 'started',
-  },
-  {
-    id: 'PAYATT-1786128812683-50361099955',
-    customerName: 'Pranvith Dop',
-    customerEmail: 'pranvithdop@gmail.com',
-    customerPhone: '+91 9059857853',
-    productTitle: 'Premium Text Pack',
-    category: 'Text Pack',
-    amount: 49,
-    orderId: 'order_R3v2gPq9r8mOny',
-    paymentId: 'N/A',
-    status: 'PENDING',
-    createdAt: '2026-08-11T19:33:00Z',
-    gatewayMessage: 'Checkout Initiated - Awaiting Payment',
-    step: 'intent',
-  },
-  {
-    id: 'PAYATT-1786043818318-74054483756',
-    customerName: 'Kavya',
-    customerEmail: 'kavyareddy@gmail.com',
-    customerPhone: '+91 9876543210',
-    productTitle: '30 Best Wedding Album PSD 12x36 Templates Download',
-    category: 'Psd',
-    amount: 99,
-    orderId: 'order_R3v2gPq9r8mOny',
-    paymentId: 'pay_R3v2mX3X3k4Xny',
-    status: 'CAPTURED',
-    createdAt: '2026-08-10T14:23:00Z',
-    gatewayMessage: 'Payment Verified and Asset Delivered',
-    step: 'captured',
-  },
-  {
-    id: 'PAYATT-1785981290312-41123485712',
-    customerName: 'Rahul Verma',
-    customerEmail: 'rahulverma@gmail.com',
-    customerPhone: '+91 9988776655',
-    productTitle: 'Instagram Reels Video Pack',
-    category: 'Reels',
-    amount: 149,
-    orderId: 'order_P9v2gPq9r8mOny',
-    paymentId: 'N/A',
-    status: 'FAILED',
-    createdAt: '2026-08-09T18:15:00Z',
-    gatewayMessage: 'Transaction Declined by Bank / Insufficient Funds',
-    step: 'failed',
-  },
-  {
-    id: 'PAYATT-1785871290312-10023485712',
-    customerName: 'Suresh Kumar',
-    customerEmail: 'sureshkumar@gmail.com',
-    customerPhone: '+91 9849012345',
-    productTitle: '3D Lyric Video Assets',
-    category: 'Lyric',
-    amount: 199,
-    orderId: 'order_Q1v2gPq9r8mOny',
-    paymentId: 'N/A',
-    status: 'EXPIRED',
-    createdAt: '2026-08-08T11:45:00Z',
-    gatewayMessage: 'Session Timed Out after 15 Minutes',
-    step: 'expired',
-  },
-]
-
 export default function PaymentAttemptsPage() {
   const [search, setSearch] = useState('')
   const [selectedStatus, setSelectedStatus] = useState('')
+  const [page, setPage] = useState(1)
+  const [limit, setLimit] = useState(20)
+  const [copiedKey, setCopiedKey] = useState('')
 
-  // Fetch payment attempts from live backend
-  const { data: attemptsData = [], isLoading, refetch } = useQuery({
-    queryKey: ['adminPaymentAttempts'],
+  const handleCopy = (text, key) => {
+    if (!text || text === '—') return
+    navigator.clipboard.writeText(text)
+    setCopiedKey(key)
+    setTimeout(() => setCopiedKey(''), 2000)
+  }
+
+  // Fetch payment attempts from backend
+  const { data, isLoading, refetch } = useQuery({
+    queryKey: ['adminPaymentAttempts', page, limit, selectedStatus, search],
     queryFn: async () => {
-      try {
-        const res = await api.get('/api/payment-attempts')
-        const items = res.attempts || res.data || []
-        return items.length > 0 ? items : DEMO_ATTEMPTS
-      } catch {
-        return DEMO_ATTEMPTS
-      }
+      const params = new URLSearchParams({
+        page: String(page),
+        limit: String(limit),
+        ...(selectedStatus ? { status: selectedStatus } : {}),
+        ...(search ? { search } : {}),
+      })
+      const res = await api.get(`/api/payment-attempts?${params.toString()}`)
+      return res
     },
   })
 
-  const attempts = attemptsData.length > 0 ? attemptsData : DEMO_ATTEMPTS
+  const attempts = data?.attempts || data?.data || []
+  const metrics = data?.metrics || {
+    pendingCount: 0,
+    failedCount: 0,
+    cancelledCount: 0,
+    capturedCount: 0,
+    recoveryRate: 0,
+  }
+  const total = data?.total || 0
+  const totalPages = data?.totalPages || 1
 
-  const filteredAttempts = useMemo(() => {
-    return attempts.filter((att) => {
-      const text = `${att.id} ${att.customerName} ${att.customerEmail} ${att.customerPhone} ${att.productTitle} ${att.orderId} ${att.paymentId}`.toLowerCase()
-      const matchesSearch = text.includes(search.toLowerCase())
-      const matchesStatus = !selectedStatus || (att.status || '').toLowerCase() === selectedStatus.toLowerCase()
-      return matchesSearch && matchesStatus
-    })
-  }, [attempts, search, selectedStatus])
+  const handleSearchChange = (e) => {
+    setSearch(e.target.value)
+    setPage(1)
+  }
 
-  const pendingCount = attempts.filter((a) => (a.status || '').toUpperCase() === 'PENDING' || (a.status || '').toUpperCase() === 'INITIATED').length
-  const failedCount = attempts.filter((a) => (a.status || '').toUpperCase() === 'FAILED').length
-  const cancelledCount = attempts.filter((a) => (a.status || '').toUpperCase() === 'CANCELLED' || (a.status || '').toUpperCase() === 'EXPIRED').length
-  const capturedCount = attempts.filter((a) => (a.status || '').toUpperCase() === 'CAPTURED' || (a.status || '').toUpperCase() === 'PAID').length
-  const recoveryRate = attempts.length ? Math.round((capturedCount / attempts.length) * 100) : 20
+  const handleStatusChange = (e) => {
+    setSelectedStatus(e.target.value)
+    setPage(1)
+  }
+
+  const handleLimitChange = (e) => {
+    setLimit(Number(e.target.value))
+    setPage(1)
+  }
 
   const exportExcel = () => {
-    exportToExcel(filteredAttempts, 'Payment_Attempts_Log')
+    exportToExcel(attempts, 'Payment_Attempts_Log')
   }
 
   const exportPDF = () => {
     window.print()
   }
 
+  const startRecord = total === 0 ? 0 : (page - 1) * limit + 1
+  const endRecord = Math.min(total, page * limit)
+
   return (
     <div className="flex flex-col gap-6 max-w-6xl mx-auto pb-12">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <span className="text-xs font-semibold text-[#707873] uppercase tracking-wider">PAYMENTS</span>
           <h1 className="text-2xl sm:text-3xl font-bold text-[#F5F5F7]">Payment Attempts</h1>
-          <p className="text-xs text-[#707873] mt-0.5">Track successful and incomplete payment sessions</p>
+          <p className="text-xs text-[#707873] mt-0.5">Track verified payments and incomplete checkout sessions</p>
         </div>
 
         <button
           type="button"
           onClick={() => refetch()}
-          className="inline-flex items-center gap-2 rounded-xl border border-[#8B4DFF]/30 bg-[#8B4DFF]/15 px-4 py-2 text-xs font-bold text-[#8B4DFF] hover:bg-[#8B4DFF]/25 transition-all"
+          className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#8B4DFF]/30 bg-[#8B4DFF]/15 px-4 py-2.5 text-xs font-bold text-[#8B4DFF] hover:bg-[#8B4DFF]/25 transition-all shadow-sm"
         >
           <FiZap className="text-sm" />
-          <span>Refresh Data from Database</span>
+          <span>Refresh Database</span>
         </button>
       </div>
 
-      {/* 4 Stats Cards Grid (Matches Reference Image) */}
+      {/* 4 Stats Cards */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <div className="rounded-2xl border border-[#292033] bg-[#110D18] p-4 shadow-sm">
           <p className="text-[10px] font-bold uppercase text-[#707873]">PENDING ATTEMPTS</p>
-          <p className="text-2xl font-bold text-[#F5F5F7] mt-1">{pendingCount}</p>
+          <p className="text-2xl font-bold text-[#F59E0B] mt-1">{metrics.pendingCount}</p>
         </div>
 
         <div className="rounded-2xl border border-[#292033] bg-[#110D18] p-4 shadow-sm">
           <p className="text-[10px] font-bold uppercase text-[#707873]">FAILED PAYMENTS</p>
-          <p className="text-2xl font-bold text-[#F5F5F7] mt-1">{failedCount}</p>
+          <p className="text-2xl font-bold text-[#EF4444] mt-1">{metrics.failedCount}</p>
         </div>
 
         <div className="rounded-2xl border border-[#292033] bg-[#110D18] p-4 shadow-sm">
-          <p className="text-[10px] font-bold uppercase text-[#707873]">CANCELLED / EXPIRED SESSIONS</p>
-          <p className="text-2xl font-bold text-[#F5F5F7] mt-1">{cancelledCount}</p>
+          <p className="text-[10px] font-bold uppercase text-[#707873]">CANCELLED / EXPIRED</p>
+          <p className="text-2xl font-bold text-[#A6ADA8] mt-1">{metrics.cancelledCount}</p>
         </div>
 
         <div className="rounded-2xl border border-[#292033] bg-[#110D18] p-4 shadow-sm">
           <p className="text-[10px] font-bold uppercase text-[#707873]">SUCCESS RECOVERY RATE</p>
-          <p className="text-2xl font-bold text-[#F5F5F7] mt-1">{recoveryRate}%</p>
+          <p className="text-2xl font-bold text-[#22C55E] mt-1">{metrics.recoveryRate}%</p>
         </div>
       </div>
 
-      {/* Search & Filter Controls Bar */}
+      {/* Search & Filter Bar */}
       <div className="flex flex-col gap-3 rounded-2xl border border-[#292033] bg-[#110D18] p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
         <div className="relative flex-1">
           <input
             type="text"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by customer, email, phone, product title or payment ID"
+            onChange={handleSearchChange}
+            placeholder="Search by customer, email, phone, product, or Payment/Order ID..."
             className="w-full rounded-xl border border-[#292033] bg-[#110D18] px-4 py-2.5 text-xs text-[#FFFFFF] placeholder:text-[#777080] outline-none focus:border-[#8B4DFF]"
           />
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <select
             value={selectedStatus}
-            onChange={(e) => setSelectedStatus(e.target.value)}
-            className="rounded-xl border border-[#292033] bg-[#110D18] px-4 py-2.5 text-xs font-semibold text-[#FFFFFF] outline-none focus:border-[#8B4DFF]"
+            onChange={handleStatusChange}
+            className="rounded-xl border border-[#292033] bg-[#110D18] px-3.5 py-2.5 text-xs font-semibold text-[#FFFFFF] outline-none focus:border-[#8B4DFF]"
           >
             <option value="">All Statuses</option>
+            <option value="captured">Captured / Success</option>
             <option value="pending">Pending</option>
             <option value="failed">Failed</option>
             <option value="cancelled">Cancelled</option>
-            <option value="captured">Captured</option>
           </select>
 
           <button
@@ -223,151 +168,202 @@ export default function PaymentAttemptsPage() {
         </div>
       </div>
 
-      {/* Payment Attempt Cards List (Matches Reference Image) */}
+      {/* Attempts List */}
       <div className="space-y-4">
         {isLoading ? (
           <div className="space-y-3">
-            {Array.from({ length: 3 }).map((_, i) => (
+            {Array.from({ length: 4 }).map((_, i) => (
               <div key={i} className="h-44 w-full animate-pulse rounded-2xl bg-[#171021]" />
             ))}
           </div>
-        ) : filteredAttempts.length === 0 ? (
+        ) : attempts.length === 0 ? (
           <div className="rounded-2xl border border-[#292033] bg-[#110D18] p-12 text-center text-xs text-[#777080]">
-            No payment attempts found matching filters.
+            No payment attempts found matching the current filters.
           </div>
         ) : (
-          filteredAttempts.map((item) => {
+          attempts.map((item) => {
             const st = (item.status || 'PENDING').toUpperCase()
             const isCaptured = st === 'CAPTURED' || st === 'PAID'
-            const isPending = st === 'PENDING' || st === 'INITIATED'
+            const isPending = st === 'PENDING' || st === 'AUTHORIZED'
             const isFailed = st === 'FAILED'
 
             const badgeStyle = isCaptured
               ? 'bg-[#22C55E]/15 border-[#22C55E]/30 text-[#22C55E]'
               : isPending
               ? 'bg-[#F59E0B]/15 border-[#F59E0B]/30 text-[#F59E0B]'
-              : 'bg-[#F59E0B]/10 border-[#F59E0B]/20 text-[#F59E0B]'
+              : isFailed
+              ? 'bg-[#EF4444]/15 border-[#EF4444]/30 text-[#EF4444]'
+              : 'bg-[#707873]/15 border-[#707873]/30 text-[#A6ADA8]'
+
+            const formatShort = (val) => (val && val !== '—' ? (val.length > 18 ? `${val.slice(0, 10)}...${val.slice(-6)}` : val) : '—')
 
             return (
               <div
                 key={item.id}
-                className="rounded-2xl border border-[#292033] bg-[#110D18] p-5 shadow-sm space-y-4"
+                className="rounded-2xl border border-[#292033] bg-[#110D18] p-5 shadow-sm space-y-4 transition-all hover:border-[#8B4DFF]/30"
               >
                 {/* Top Card Header */}
-                <div className="flex items-center justify-between border-b border-[#292033] pb-3">
-                  <div>
-                    <span className="text-[10px] font-bold text-[#707873] uppercase tracking-wider">ATTEMPT ID</span>
-                    <p className="font-mono text-xs font-bold text-[#F5F5F7] mt-0.5">{item.id}</p>
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-[#292033] pb-3 gap-2">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-[10px] font-bold text-[#707873] uppercase tracking-wider">ORDER ID:</span>
+                    <code className="font-mono text-xs font-bold text-[#F5F5F7] bg-black/40 px-2 py-0.5 rounded border border-white/5" title={item.orderId}>
+                      {formatShort(item.orderId)}
+                    </code>
+                    {item.orderId && item.orderId !== '—' && (
+                      <button
+                        type="button"
+                        onClick={() => handleCopy(item.orderId, `order_${item.id}`)}
+                        className="text-[10px] text-[#8B4DFF] hover:text-[#A875FF] transition-colors inline-flex items-center gap-1"
+                        title="Copy Order ID"
+                      >
+                        {copiedKey === `order_${item.id}` ? <FiCheck className="text-emerald-400" /> : <FiCopy />}
+                      </button>
+                    )}
                   </div>
 
-                  <span className={`inline-flex items-center rounded-full border px-3 py-0.5 text-[10px] font-bold uppercase tracking-wider ${badgeStyle}`}>
+                  <span className={`inline-flex items-center self-start sm:self-auto rounded-full border px-3 py-0.5 text-[10px] font-bold uppercase tracking-wider ${badgeStyle}`}>
                     {st}
                   </span>
                 </div>
 
                 {/* 3 Columns Grid */}
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 text-xs">
-                  {/* Column 1: Customer */}
+                  {/* Column 1: Customer Profile */}
                   <div className="space-y-1.5">
-                    <p className="text-[10px] font-bold text-[#707873] uppercase tracking-wider">Customer</p>
+                    <p className="text-[10px] font-bold text-[#707873] uppercase tracking-wider">Customer Profile</p>
                     <div className="flex items-center gap-1.5 font-bold text-[#F5F5F7]">
-                      <FiUser className="text-[#8B4DFF]" />
-                      <span>{item.customerName || 'Anonymous Customer'}</span>
+                      <FiUser className="text-[#8B4DFF] shrink-0" />
+                      <span className="truncate">{item.customerName || 'Anonymous Customer'}</span>
                     </div>
                     <div className="flex items-center gap-1.5 text-[#A6ADA8]">
-                      <FiMail className="text-[#707873]" />
-                      <span className="truncate">{item.customerEmail || '—'}</span>
+                      <FiMail className="text-[#707873] shrink-0" />
+                      <span className="truncate" title={item.customerEmail}>{item.customerEmail || '—'}</span>
                     </div>
                     <div className="flex items-center gap-1.5 text-[#A6ADA8] font-mono">
-                      <FiPhone className="text-[#707873]" />
+                      <FiPhone className="text-[#707873] shrink-0" />
                       <span>{item.customerPhone || '—'}</span>
                     </div>
                   </div>
 
-                  {/* Column 2: Product */}
+                  {/* Column 2: Product & Pricing */}
                   <div className="space-y-1.5">
-                    <p className="text-[10px] font-bold text-[#707873] uppercase tracking-wider">Product</p>
-                    <p className="font-bold text-[#F5F5F7]">{item.productTitle || 'Creative Asset'}</p>
-                    <p className="text-[#707873]">{item.category || 'Assets'}</p>
-                    <p className="font-bold text-[#F5F5F7]">₹{item.amount || 0}</p>
+                    <p className="text-[10px] font-bold text-[#707873] uppercase tracking-wider">Product & Price</p>
+                    <p className="font-bold text-[#F5F5F7] leading-snug">{item.productTitle || 'Creative Asset'}</p>
+                    <p className="text-[#707873] text-[11px]">{item.category || 'Assets'}</p>
+                    <p className="font-bold text-[#22C55E] text-sm">₹{item.amount || 0}</p>
                   </div>
 
-                  {/* Column 3: Gateway */}
+                  {/* Column 3: Gateway & Identifiers */}
                   <div className="space-y-1.5">
-                    <p className="text-[10px] font-bold text-[#707873] uppercase tracking-wider">Gateway</p>
-                    <p className="font-mono text-[11px] text-[#A6ADA8]">
-                      {item.orderId || 'order_R3v2gPq9r8mOny'}
-                    </p>
-                    <p className="font-mono text-[11px] text-[#707873]">
-                      {item.paymentId || 'N/A'}
-                    </p>
-                    <p className="text-[#707873] text-[11px]">
-                      {item.createdAt
-                        ? new Date(item.createdAt).toLocaleString('en-IN', {
-                            day: '2-digit',
-                            month: 'short',
-                            year: 'numeric',
-                            hour: '2-digit',
-                            minute: '2-digit',
-                          })
-                        : 'Recent'}
-                    </p>
-                    <p className="text-[#F59E0B] font-semibold text-[11px]">
-                      {item.gatewayMessage || 'Dismissed Checkout without payment completion'}
-                    </p>
+                    <p className="text-[10px] font-bold text-[#707873] uppercase tracking-wider">Gateway & Identifiers</p>
+                    
+                    <div className="flex items-center gap-1.5 text-[11px]">
+                      <span className="text-[#707873]">Razorpay Order:</span>
+                      <code className="font-mono text-[#A6ADA8] bg-black/30 px-1.5 py-0.5 rounded text-[10px]" title={item.razorpayOrderId}>
+                        {formatShort(item.razorpayOrderId)}
+                      </code>
+                      {item.razorpayOrderId && item.razorpayOrderId !== '—' && (
+                        <button
+                          type="button"
+                          onClick={() => handleCopy(item.razorpayOrderId, `rzp_ord_${item.id}`)}
+                          className="text-[10px] text-[#8B4DFF] hover:text-[#A875FF]"
+                        >
+                          {copiedKey === `rzp_ord_${item.id}` ? <FiCheck className="text-emerald-400" /> : <FiCopy />}
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-1.5 text-[11px]">
+                      <span className="text-[#707873]">Payment ID:</span>
+                      <code className="font-mono text-[#22C55E] bg-black/30 px-1.5 py-0.5 rounded text-[10px]" title={item.paymentId}>
+                        {formatShort(item.paymentId)}
+                      </code>
+                      {item.paymentId && item.paymentId !== '—' && (
+                        <button
+                          type="button"
+                          onClick={() => handleCopy(item.paymentId, `rzp_pay_${item.id}`)}
+                          className="text-[10px] text-[#8B4DFF] hover:text-[#A875FF]"
+                        >
+                          {copiedKey === `rzp_pay_${item.id}` ? <FiCheck className="text-emerald-400" /> : <FiCopy />}
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-2 text-[11px] text-[#707873]">
+                      <span>Method: <strong className="text-[#F5F5F7] uppercase">{item.paymentMethod || '—'}</strong></span>
+                      <span>•</span>
+                      <span>
+                        {item.createdAt
+                          ? new Date(item.createdAt).toLocaleString('en-IN', {
+                              day: '2-digit',
+                              month: 'short',
+                              year: 'numeric',
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            })
+                          : 'Recent'}
+                      </span>
+                    </div>
+
+                    {isFailed && (
+                      <p className="text-[#EF4444] font-semibold text-[11px] flex items-center gap-1">
+                        <FiAlertTriangle className="shrink-0" />
+                        <span>{item.gatewayMessage || 'Payment Failed / Timed Out'}</span>
+                      </p>
+                    )}
                   </div>
                 </div>
 
-                {/* Bottom Radio Timeline Bar (Matches Reference Image) */}
+                {/* Bottom Radio Timeline Bar */}
                 <div className="flex flex-wrap items-center gap-4 pt-3 border-t border-[#292033] text-[11px]">
                   <label className="inline-flex items-center gap-1.5 text-[#F5F5F7] font-medium">
                     <input
                       type="radio"
-                      checked={item.step === 'started' || true}
+                      checked={true}
                       readOnly
                       className="h-3.5 w-3.5 text-[#8B4DFF] focus:ring-0 accent-[#8B4DFF]"
                     />
                     <span>Checkout Started</span>
                   </label>
 
-                  <label className="inline-flex items-center gap-1.5 text-[#A6ADA8]">
+                  <label className={`inline-flex items-center gap-1.5 ${item.step === 'intent' || isCaptured ? 'text-[#F5F5F7]' : 'text-[#707873]'}`}>
                     <input
                       type="radio"
-                      checked={item.step === 'intent'}
+                      checked={item.step === 'intent' || isCaptured}
                       readOnly
                       className="h-3.5 w-3.5 text-[#8B4DFF] focus:ring-0 accent-[#8B4DFF]"
                     />
                     <span>Payment Intent</span>
                   </label>
 
-                  <label className="inline-flex items-center gap-1.5 text-[#A6ADA8]">
+                  <label className={`inline-flex items-center gap-1.5 ${isCaptured ? 'text-[#22C55E] font-bold' : 'text-[#707873]'}`}>
                     <input
                       type="radio"
-                      checked={item.step === 'captured'}
+                      checked={isCaptured}
                       readOnly
-                      className="h-3.5 w-3.5 text-[#8B4DFF] focus:ring-0 accent-[#8B4DFF]"
+                      className="h-3.5 w-3.5 text-[#22C55E] focus:ring-0 accent-[#22C55E]"
                     />
                     <span>Captured</span>
                   </label>
 
-                  <label className="inline-flex items-center gap-1.5 text-[#A6ADA8]">
+                  <label className={`inline-flex items-center gap-1.5 ${isFailed ? 'text-[#EF4444] font-bold' : 'text-[#707873]'}`}>
                     <input
                       type="radio"
-                      checked={item.step === 'failed'}
+                      checked={isFailed}
                       readOnly
-                      className="h-3.5 w-3.5 text-[#8B4DFF] focus:ring-0 accent-[#8B4DFF]"
+                      className="h-3.5 w-3.5 text-[#EF4444] focus:ring-0 accent-[#EF4444]"
                     />
                     <span>Failed</span>
                   </label>
 
-                  <label className="inline-flex items-center gap-1.5 text-[#A6ADA8]">
+                  <label className={`inline-flex items-center gap-1.5 ${item.step === 'expired' ? 'text-[#A6ADA8]' : 'text-[#707873]'}`}>
                     <input
                       type="radio"
-                      checked={item.step === 'expired' || item.status === 'CANCELLED'}
+                      checked={item.step === 'expired'}
                       readOnly
                       className="h-3.5 w-3.5 text-[#8B4DFF] focus:ring-0 accent-[#8B4DFF]"
                     />
-                    <span>Expired</span>
+                    <span>Expired / Cancelled</span>
                   </label>
                 </div>
               </div>
@@ -375,6 +371,56 @@ export default function PaymentAttemptsPage() {
           })
         )}
       </div>
+
+      {/* Pagination Bar */}
+      {total > 0 && (
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 rounded-2xl border border-[#292033] bg-[#110D18] p-4 text-xs">
+          <div className="text-[#707873]">
+            Showing <strong className="text-[#F5F5F7]">{startRecord}</strong>–<strong className="text-[#F5F5F7]">{endRecord}</strong> of <strong className="text-[#F5F5F7]">{total}</strong> attempts
+          </div>
+
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-1.5">
+              <span className="text-[#707873]">Per page:</span>
+              <select
+                value={limit}
+                onChange={handleLimitChange}
+                className="rounded-lg border border-[#292033] bg-[#171021] px-2 py-1 text-xs text-[#F5F5F7] outline-none focus:border-[#8B4DFF]"
+              >
+                <option value={20}>20</option>
+                <option value={50}>50</option>
+                <option value={100}>100</option>
+              </select>
+            </div>
+
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                disabled={page <= 1}
+                className="p-1.5 rounded-lg border border-[#292033] bg-[#171021] text-[#F5F5F7] hover:border-[#8B4DFF] disabled:opacity-40 disabled:hover:border-[#292033]"
+                title="Previous Page"
+              >
+                <FiChevronLeft className="text-base" />
+              </button>
+
+              <span className="px-2 font-bold text-[#F5F5F7]">
+                Page {page} of {totalPages}
+              </span>
+
+              <button
+                type="button"
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                disabled={page >= totalPages}
+                className="p-1.5 rounded-lg border border-[#292033] bg-[#171021] text-[#F5F5F7] hover:border-[#8B4DFF] disabled:opacity-40 disabled:hover:border-[#292033]"
+                title="Next Page"
+              >
+                <FiChevronRight className="text-base" />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

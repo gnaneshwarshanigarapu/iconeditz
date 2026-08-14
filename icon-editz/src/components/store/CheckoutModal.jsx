@@ -28,6 +28,7 @@ export default function CheckoutModal({ product, onClose }) {
   const [statusMessage, setStatusMessage] = useState('');
   const [statusType, setStatusType] = useState('');
   const [purchase, setPurchase] = useState(null)
+  const [copiedPaymentId, setCopiedPaymentId] = useState(false)
   const createOrder = useCreateOrder()
   const verifyPayment = useVerifyPayment()
 
@@ -81,7 +82,11 @@ export default function CheckoutModal({ product, onClose }) {
           try {
             const verifyData = await verifyPayment.mutateAsync({ razorpay_order_id: response.razorpay_order_id, razorpay_payment_id: response.razorpay_payment_id, razorpay_signature: response.razorpay_signature })
             if (verifyData.success) {
-              setPurchase(verifyData)
+              setPurchase({
+                ...verifyData,
+                razorpayPaymentId: verifyData.razorpayPaymentId || verifyData.razorpay_payment_id || response.razorpay_payment_id,
+                razorpayOrderId: verifyData.razorpayOrderId || verifyData.razorpay_order_id || response.razorpay_order_id,
+              })
               metaEvent('Purchase', commerceData(product), verifyData.eventId)
               trackGaCommerce('purchase', product, verifyData.orderId)
               setStatusMessage('Payment verified! Your download is ready.')
@@ -134,6 +139,31 @@ export default function CheckoutModal({ product, onClose }) {
   };
 
   const driveUrl = purchase?.downloadUrl || product?.downloadUrl || product?.zip_path || null
+
+  const handleCopyPaymentId = (text) => {
+    if (!text || text === 'Processing...') return
+    navigator.clipboard.writeText(text)
+    setCopiedPaymentId(true)
+    setTimeout(() => setCopiedPaymentId(false), 2000)
+  }
+
+  const displayRazorpayOrderId = purchase?.razorpayOrderId || purchase?.razorpay_order_id || null
+
+  const rawPaymentId = purchase?.razorpayPaymentId || purchase?.razorpay_payment_id || purchase?.paymentId
+  const displayPaymentId =
+    rawPaymentId &&
+    rawPaymentId !== 'undefined' &&
+    rawPaymentId !== 'null' &&
+    rawPaymentId !== 'N/A' &&
+    rawPaymentId !== ''
+      ? rawPaymentId
+      : 'Processing...'
+
+  useEffect(() => {
+    if (statusType === 'success' && purchase && displayPaymentId === 'Processing...') {
+      console.warn('[Payment Modal] Payment is confirmed but Payment ID is missing or pending backend response:', purchase)
+    }
+  }, [statusType, purchase, displayPaymentId])
 
   const r2UrlOrKey =
     purchase?.r2Url ||
@@ -286,7 +316,35 @@ export default function CheckoutModal({ product, onClose }) {
                 <div className="space-y-2 pt-2 text-sm text-emerald-200/90">
                   <p className="flex justify-between items-center">
                     <span className="text-text-muted">Order ID:</span>
-                    <code className="text-xs bg-black/40 px-2 py-0.5 rounded text-emerald-300 font-mono">{purchase.orderId}</code>
+                    <code className="text-xs bg-black/40 px-2 py-0.5 rounded text-emerald-300 font-mono select-all">
+                      {purchase.orderId || 'Processing...'}
+                    </code>
+                  </p>
+                  {displayRazorpayOrderId && (
+                    <p className="flex justify-between items-center">
+                      <span className="text-text-muted">Razorpay Order ID:</span>
+                      <code className="text-xs bg-black/40 px-2 py-0.5 rounded text-emerald-300 font-mono select-all">
+                        {displayRazorpayOrderId}
+                      </code>
+                    </p>
+                  )}
+                  <p className="flex justify-between items-center">
+                    <span className="text-text-muted">Payment ID:</span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <code className="text-xs bg-black/40 px-2 py-0.5 rounded text-emerald-300 font-mono select-all">
+                        {displayPaymentId}
+                      </code>
+                      {displayPaymentId !== 'Processing...' && (
+                        <button
+                          type="button"
+                          onClick={() => handleCopyPaymentId(displayPaymentId)}
+                          className="text-[10px] bg-white/10 hover:bg-white/20 text-emerald-200 px-1.5 py-0.5 rounded transition-colors font-medium"
+                          title="Copy Payment ID"
+                        >
+                          {copiedPaymentId ? '✓ Copied' : 'Copy'}
+                        </button>
+                      )}
+                    </span>
                   </p>
                   <p className="flex justify-between items-center">
                     <span className="text-text-muted">Product:</span>

@@ -68,23 +68,33 @@ async function dashboard(req, res) {
     })
   }
 
-  // Run all queries in parallel for speed
+  // Run all queries in parallel for maximum performance
   const [
-    { count: productCount, error: productError },
+    { data: productsList = [], count: productCount, error: productError },
     { data: allOrders = [], error: orderError },
     { count: customerCount, error: customerError },
-    { data: recentAttempts = [], error: attemptError },
+    { data: attemptsList = [], error: attemptError },
+    { count: downloadLogsCount, error: downloadError },
+    { data: couponsList = [], error: couponError },
   ] = await Promise.all([
-    supabaseAdmin.from('products').select('*', { count: 'exact', head: true }),
+    supabaseAdmin.from('products').select('id, published, status', { count: 'exact' }),
     supabaseAdmin.from('orders').select('id, amount, total_amount, payment_status, status, customer_email, customer_name, customer_phone, user_email, email, razorpay_order_id, razorpay_payment_id, payment_method, product_name, created_at').order('created_at', { ascending: false }),
-    supabaseAdmin.from('customers').select('*', { count: 'exact', head: true }),
-    supabaseAdmin.from('payment_attempts').select('id, status, amount, created_at').order('created_at', { ascending: false }).limit(500),
+    supabaseAdmin.from('customers').select('id, email', { count: 'exact' }),
+    supabaseAdmin.from('payment_attempts').select('id, order_id, razorpay_order_id, razorpay_payment_id, status, created_at').order('created_at', { ascending: false }),
+    supabaseAdmin.from('download_logs').select('id', { count: 'exact', head: true }),
+    supabaseAdmin.from('coupons').select('id, active_immediately, is_active, enabled', { count: 'exact' }),
   ])
 
-  if (productError) throw productError
+  if (productError) console.warn('[GET /api/admin] Products query notice:', productError.message)
   if (orderError) throw orderError
 
-  // Strict server-side aggregation — only PAID orders count toward revenue
+  // 1. Products metrics
+  const totalProducts = productCount !== null ? productCount : (productsList ? productsList.length : 0)
+  const publishedProducts = (productsList || []).filter(
+    (p) => p.published === true || p.status === 'published' || p.status === 'active' || p.published === undefined
+  ).length
+
+  // 2. Orders & Revenue metrics
   const paidStatuses = new Set(['paid', 'success', 'captured'])
   const paidOrders = allOrders.filter((o) => paidStatuses.has((o.payment_status || o.status || '').toLowerCase()))
   const pendingOrders = allOrders.filter((o) => (o.payment_status || o.status || '').toLowerCase() === 'pending')
@@ -94,52 +104,92 @@ async function dashboard(req, res) {
   const paidRevenue = paidOrders.reduce((sum, o) => sum + Number(o.amount || o.total_amount || 0), 0)
   const pendingRevenue = pendingOrders.reduce((sum, o) => sum + Number(o.amount || o.total_amount || 0), 0)
 
-  // Distinct customer count from orders (fallback if customers table is empty)
-  const uniqueEmails = new Set(
+  // 3. Customers metric (merge customers table count & unique customer emails from orders)
+  const uniqueOrderEmails = new Set(
     allOrders.map((o) => (o.customer_email || o.user_email || o.email || '').trim().toLowerCase()).filter(Boolean)
   )
+  const totalCustomers = Math.max(customerCount || 0, uniqueOrderEmails.size)
 
-  // Payment attempt stats
-  const capturedAttempts = recentAttempts.filter((a) => a.status === 'captured').length
-  const failedAttempts = recentAttempts.filter((a) => a.status === 'failed').length
+  // 4. Failed Payment Attempts (deduplicated by razorpay_order_id / order_id)
+  const sessionMap = new Map()
+  for (const att of attemptsList || []) {
+    const k = att.razorpay_order_id || att.order_id || att.id
+    if (!sessionMap.has(k)) {
+      sessionMap.set(k, att)
+    } else {
+      const existingSt = (sessionMap.get(k).status || '').toLowerCase()
+      if (existingSt !== 'captured' && (att.status || '').toLowerCase() === 'captured') {
+        sessionMap.set(k, att)
+      }
+    }
+  }
+  const failedAttemptsCount = Array.from(sessionMap.values()).filter(
+    (a) => (a.status || '').toLowerCase() === 'failed'
+  ).length
 
-  // Latest 10 orders for recent transactions table
-  const latestOrders = allOrders.slice(0, 10)
+  // 5. Downloads metric
+  const totalDownloads = downloadLogsCount !== null && downloadLogsCount !== undefined
+    ? downloadLogsCount
+    : paidOrders.length
 
-  // Today's metrics
+  // 6. Active Coupons metric
+  const activeCoupons = (couponsList || []).filter(
+    (c) => c.active_immediately !== false && c.is_active !== false && c.enabled !== false
+  ).length
+
+  // 7. Today's Sales calculation (UTC / Local date comparison)
   const todayStart = new Date()
-  todayStart.setHours(0, 0, 0, 0)
-  const todayOrders = allOrders.filter((o) => new Date(o.created_at) >= todayStart)
-  const todayPaidOrders = todayOrders.filter((o) => paidStatuses.has((o.payment_status || o.status || '').toLowerCase()))
+  todayStart.setUTCHours(0, 0, 0, 0)
+  const todayPaidOrders = paidOrders.filter((o) => o.created_at && new Date(o.created_at) >= todayStart)
   const todayRevenue = todayPaidOrders.reduce((sum, o) => sum + Number(o.amount || 0), 0)
+
+  // 8. Format latest orders for live transaction table
+  const latestOrders = allOrders.slice(0, 15).map((o) => {
+    const isPaid = paidStatuses.has((o.payment_status || o.status || '').toLowerCase())
+    const isPending = (o.payment_status || o.status || '').toLowerCase() === 'pending'
+    const isFailed = (o.payment_status || o.status || '').toLowerCase() === 'failed'
+
+    let statusString = 'PENDING'
+    if (isPaid) statusString = 'PAID'
+    else if (isFailed) statusString = 'FAILED'
+    else if (isPending) statusString = 'PENDING'
+    else statusString = (o.payment_status || o.status || 'PENDING').toUpperCase()
+
+    return {
+      id: o.id,
+      order_id: o.id,
+      razorpay_order_id: o.razorpay_order_id || null,
+      razorpay_payment_id: o.razorpay_payment_id || null,
+      customer_name: o.customer_name || 'Customer',
+      customer_email: o.customer_email || o.user_email || o.email || '—',
+      customer_phone: o.customer_phone || '',
+      product_name: o.product_name || 'Luts',
+      amount: Number(o.amount || o.total_amount || 0),
+      payment_status: statusString,
+      status: statusString.toLowerCase(),
+      payment_method: o.payment_method || 'razorpay',
+      created_at: o.created_at,
+    }
+  })
 
   return res.json({
     success: true,
     data: {
-      // Core metrics
       totalRevenue: paidRevenue,
       pendingRevenue,
       totalOrders: allOrders.length,
       paidOrders: paidOrders.length,
       pendingOrders: pendingOrders.length,
-      failedOrders: failedOrders.length,
+      failedOrders: failedAttemptsCount || failedOrders.length,
       refundedOrders: refundedOrders.length,
-      totalProducts: productCount || 0,
-      totalCustomers: customerCount || uniqueEmails.size || 0,
-
-      // Payment attempt stats
-      capturedAttempts,
-      failedAttempts,
-      totalAttempts: recentAttempts.length,
-
-      // Today
+      totalProducts,
+      publishedProducts,
+      totalCustomers,
+      totalDownloads,
+      activeCoupons,
       todayOrders: todayPaidOrders.length,
       todayRevenue,
-
-      // Recent transactions
       latestOrders,
-
-      // Timestamp
       syncedAt: new Date().toISOString(),
     },
   })

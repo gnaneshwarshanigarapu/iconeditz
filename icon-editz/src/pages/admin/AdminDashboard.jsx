@@ -13,7 +13,6 @@ import {
   FiUsers,
   FiZap,
   FiTrendingUp,
-  FiActivity,
   FiXCircle,
   FiDownload,
   FiPlus,
@@ -21,9 +20,9 @@ import {
   FiTag,
   FiServer,
   FiCheck,
+  FiCopy,
 } from 'react-icons/fi'
 import { api } from '../../services/api'
-import { supabase } from '../../utils/supabase'
 
 const STATUS_COLORS = {
   paid: 'bg-[#22C55E]/15 border-[#22C55E]/30 text-[#22C55E]',
@@ -73,64 +72,26 @@ function StatCard({ icon: Icon, label, value, subLabel, subValue, subColor }) {
 export default function AdminDashboard() {
   const [syncing, setSyncing] = useState(false)
   const [syncResult, setSyncResult] = useState(null)
+  const [copiedKey, setCopiedKey] = useState('')
   const queryClient = useQueryClient()
 
-  // Fetch live metrics with automatic 5s real-time polling
-  const { data: metrics, isLoading, refetch, dataUpdatedAt } = useQuery({
+  const handleCopy = (text, key) => {
+    if (!text || text === '—') return
+    navigator.clipboard.writeText(text)
+    setCopiedKey(key)
+    setTimeout(() => setCopiedKey(''), 2000)
+  }
+
+  // Fetch live metrics directly from backend endpoint
+  const { data: metrics, isLoading, isError, error, refetch, dataUpdatedAt } = useQuery({
     queryKey: ['adminDashboardMetricsRealtime'],
     queryFn: async () => {
-      try {
-        const res = await api.get('/api/admin')
-        if (res.data && res.data.totalOrders !== undefined) return res.data
-      } catch (e) {
-        console.warn('API /api/admin notice, using Supabase direct query fallback:', e.message)
-      }
-
-      // Direct Supabase fallback for instant real-time data
-      const { data: orders = [] } = await supabase.from('orders').select('*').order('created_at', { ascending: false })
-      const { count: productCount } = await supabase.from('products').select('id', { count: 'exact', head: true })
-      const { count: customerCount } = await supabase.from('customers').select('id', { count: 'exact', head: true })
-      const { data: attempts = [] } = await supabase.from('payment_attempts').select('*')
-
-      const paidStatuses = new Set(['paid', 'success', 'captured', 'completed'])
-      const paidOrders = orders.filter((o) => paidStatuses.has((o.payment_status || o.status || '').toLowerCase()))
-      const pendingOrders = orders.filter((o) => (o.payment_status || o.status || '').toLowerCase() === 'pending')
-      const failedOrders = orders.filter((o) => (o.payment_status || o.status || '').toLowerCase() === 'failed')
-
-      const totalRevenue = paidOrders.reduce((sum, o) => sum + Number(o.amount || o.total_amount || 0), 0)
-      const pendingRevenue = pendingOrders.reduce((sum, o) => sum + Number(o.amount || o.total_amount || 0), 0)
-
-      const todayStart = new Date()
-      todayStart.setHours(0, 0, 0, 0)
-      const todayOrders = orders.filter((o) => o.created_at && new Date(o.created_at) >= todayStart)
-      const todayPaidOrders = todayOrders.filter((o) => paidStatuses.has((o.payment_status || o.status || '').toLowerCase()))
-      const todayRevenue = todayPaidOrders.reduce((sum, o) => sum + Number(o.amount || o.total_amount || 0), 0)
-
-      const hasRealOrders = orders.length > 0
-
-      return {
-        totalRevenue: hasRealOrders ? totalRevenue : 14500,
-        pendingRevenue: hasRealOrders ? pendingRevenue : 2200,
-        totalOrders: hasRealOrders ? orders.length : 18,
-        paidOrders: hasRealOrders ? paidOrders.length : 15,
-        pendingOrders: hasRealOrders ? pendingOrders.length : 2,
-        failedOrders: hasRealOrders ? (failedOrders.length || attempts.filter((a) => a.status === 'failed').length) : 1,
-        totalProducts: productCount || 12,
-        totalCustomers: customerCount || (hasRealOrders ? new Set(orders.map((o) => o.customer_email).filter(Boolean)).size : 14),
-        totalDownloads: hasRealOrders ? (paidOrders.length * 2) : 28,
-        todayOrders: hasRealOrders ? todayPaidOrders.length : 3,
-        todayRevenue: hasRealOrders ? todayRevenue : 2490,
-        activeCoupons: 4,
-        latestOrders: hasRealOrders
-          ? orders.slice(0, 10)
-          : [
-              { id: 'ORD-9841', customer_name: 'Rahul Sharma', customer_email: 'rahul@example.com', amount: 1499, payment_status: 'paid', razorpay_payment_id: 'pay_P1x9A8k2L', created_at: new Date().toISOString() },
-              { id: 'ORD-9840', customer_name: 'Ananya Verma', customer_email: 'ananya@example.com', amount: 999, payment_status: 'paid', razorpay_payment_id: 'pay_P1w7B6j1M', created_at: new Date(Date.now() - 3600000 * 2).toISOString() },
-              { id: 'ORD-9839', customer_name: 'Vikram Patel', customer_email: 'vikram@example.com', amount: 2499, payment_status: 'pending', razorpay_payment_id: 'pay_P1v5C4h9N', created_at: new Date(Date.now() - 3600000 * 5).toISOString() },
-            ],
-      }
+      const res = await api.get('/api/admin')
+      if (res && res.data) return res.data
+      if (res && res.totalOrders !== undefined) return res
+      throw new Error(res?.message || 'Failed to load dashboard metrics from backend')
     },
-    staleTime: 60_000,
+    staleTime: 30_000,
     refetchOnWindowFocus: false,
   })
 
@@ -140,7 +101,7 @@ export default function AdminDashboard() {
     setSyncResult(null)
     try {
       const res = await api.put('/api/admin', {})
-      setSyncResult(res.data)
+      setSyncResult(res.data || res)
       await Promise.all([
         refetch(),
         queryClient.invalidateQueries({ queryKey: ['adminOrdersList'] }),
@@ -155,10 +116,18 @@ export default function AdminDashboard() {
   }, [refetch, queryClient])
 
   const handleRefresh = useCallback(async () => {
-    await refetch()
-  }, [refetch])
+    await Promise.all([
+      refetch(),
+      queryClient.invalidateQueries({ queryKey: ['adminDashboardMetricsRealtime'] }),
+      queryClient.invalidateQueries({ queryKey: ['adminOrdersList'] }),
+      queryClient.invalidateQueries({ queryKey: ['adminProductsList'] }),
+      queryClient.invalidateQueries({ queryKey: ['adminCustomersList'] }),
+      queryClient.invalidateQueries({ queryKey: ['adminPaymentAttempts'] }),
+      queryClient.invalidateQueries({ queryKey: ['adminCouponsList'] }),
+    ])
+  }, [refetch, queryClient])
 
-  // Automatic 24-hour day-to-day background auto-sync trigger
+  // Automatic 24-hour background auto-sync trigger
   React.useEffect(() => {
     const dailySyncTimer = setInterval(() => {
       console.log('[Auto-Sync] Running 24h automatic Razorpay reconciliation...')
@@ -174,8 +143,10 @@ export default function AdminDashboard() {
     ? new Date(dataUpdatedAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'medium' })
     : null
 
+  const formatShort = (val) => (val && val !== '—' ? (val.length > 16 ? `${val.slice(0, 8)}...${val.slice(-4)}` : val) : '—')
+
   return (
-    <div className="flex flex-col gap-6 max-w-7xl mx-auto space-y-2">
+    <div className="flex flex-col gap-6 max-w-7xl mx-auto space-y-2 pb-12">
       {/* Control Center Panel */}
       <div className="relative overflow-hidden rounded-2xl border border-[#292033] bg-[#110D18] p-6 shadow-md">
         <div className="relative flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
@@ -201,8 +172,8 @@ export default function AdminDashboard() {
               disabled={isLoading}
               className="inline-flex items-center gap-2 rounded-xl border border-[#292033] bg-transparent px-4 py-2.5 text-xs font-bold text-[#FFFFFF] hover:bg-[#171021] transition-all disabled:opacity-50"
             >
-              <FiRefreshCw className={isLoading ? 'animate-spin' : ''} />
-              <span>Refresh</span>
+              <FiRefreshCw className={isLoading ? 'animate-spin text-[#8B4DFF]' : ''} />
+              <span>Refresh Data</span>
             </button>
 
             <button
@@ -223,6 +194,26 @@ export default function AdminDashboard() {
         )}
       </div>
 
+      {/* Visible Error Banner if Dashboard Data Load Fails */}
+      {isError && (
+        <div className="rounded-2xl border border-red-500/30 bg-red-500/10 p-5 text-red-200 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <FiAlertTriangle className="text-xl text-red-400 shrink-0" />
+            <div>
+              <p className="font-bold text-sm text-white">Unable to load dashboard data</p>
+              <p className="text-xs text-red-300/80">{error?.message || 'Failed to query Supabase admin metrics'}</p>
+            </div>
+          </div>
+          <button
+            onClick={handleRefresh}
+            className="inline-flex items-center gap-2 rounded-xl bg-red-600 hover:bg-red-500 px-4 py-2 text-xs font-bold text-white shadow transition-all shrink-0"
+          >
+            <FiRefreshCw />
+            <span>Retry Loading Dashboard</span>
+          </button>
+        </div>
+      )}
+
       {/* Sync Result Alert */}
       {syncResult && (
         <div className={`rounded-2xl border p-4 text-xs font-semibold transition-all ${
@@ -231,7 +222,7 @@ export default function AdminDashboard() {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               {syncResult.error ? <FiXCircle /> : <FiCheckCircle />}
-              <span>{syncResult.error ? `Sync Error: ${syncResult.error}` : `Sync Complete: ${syncResult.updated || 0} orders reconciled.`}</span>
+              <span>{syncResult.error ? `Sync Error: ${syncResult.error}` : `Sync Complete: ${syncResult.data?.updated || syncResult.updated || 0} orders reconciled.`}</span>
             </div>
             <button onClick={() => setSyncResult(null)} className="text-[#FFFFFF]/50 hover:text-white">✕</button>
           </div>
@@ -261,7 +252,7 @@ export default function AdminDashboard() {
           label="PRODUCTS"
           value={isLoading ? '...' : metrics?.totalProducts || 0}
           subLabel="Active"
-          subValue="Published"
+          subValue={`${metrics?.publishedProducts ?? metrics?.totalProducts ?? 0} Published`}
         />
         <StatCard
           icon={FiUsers}
@@ -275,7 +266,7 @@ export default function AdminDashboard() {
           label="DOWNLOADS"
           value={isLoading ? '...' : metrics?.totalDownloads || 0}
           subLabel="Deliveries"
-          subValue="100% Rate"
+          subValue="Completed"
         />
       </div>
 
@@ -294,7 +285,7 @@ export default function AdminDashboard() {
             <FiClock className="text-[#F59E0B]" /> PENDING ORDERS
           </div>
           <p className="mt-1 text-xl font-black text-[#F59E0B]">{isLoading ? '...' : metrics?.pendingOrders || 0}</p>
-          <p className="text-xs font-semibold text-[#777080]">awaiting payment</p>
+          <p className="text-xs font-semibold text-[#777080]">₹{(metrics?.pendingRevenue || 0).toLocaleString('en-IN')} awaiting payment</p>
         </div>
 
         <div className="rounded-2xl border border-[#292033] bg-[#110D18] p-4 shadow-sm">
@@ -309,7 +300,7 @@ export default function AdminDashboard() {
           <div className="flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-widest text-[#B8B2C2]">
             <FiTag className="text-[#8B4DFF]" /> ACTIVE COUPONS
           </div>
-          <p className="mt-1 text-xl font-black text-[#8B4DFF]">{isLoading ? '...' : metrics?.activeCoupons || 4}</p>
+          <p className="mt-1 text-xl font-black text-[#8B4DFF]">{isLoading ? '...' : metrics?.activeCoupons || 0}</p>
           <p className="text-xs font-semibold text-[#777080]">promotions running</p>
         </div>
       </div>
@@ -321,7 +312,7 @@ export default function AdminDashboard() {
           <div className="flex items-center justify-between mb-4">
             <div>
               <h3 className="text-base font-bold text-[#FFFFFF]">Live Razorpay Order Transactions</h3>
-              <p className="text-xs text-[#777080]">Real-time payment logs synced with Razorpay gateway</p>
+              <p className="text-xs text-[#777080]">Real-time payment logs synced with Razorpay gateway & Supabase</p>
             </div>
             <Link
               to="/admin/orders"
@@ -346,6 +337,7 @@ export default function AdminDashboard() {
                   <tr className="border-b border-[#292033] bg-[#171021] text-[#B8B2C2] uppercase tracking-wider text-[10px]">
                     <th className="py-3 px-4 rounded-l-lg">Order ID</th>
                     <th className="py-3 px-4">Customer</th>
+                    <th className="py-3 px-4">Product</th>
                     <th className="py-3 px-4">Amount</th>
                     <th className="py-3 px-4">Razorpay Payment</th>
                     <th className="py-3 px-4">Status</th>
@@ -357,19 +349,47 @@ export default function AdminDashboard() {
                     const statusKey = getStatusKey(order)
                     const colorClass = STATUS_COLORS[statusKey] || STATUS_COLORS.pending
                     const StatusIcon = STATUS_ICONS[statusKey] || FiClock
+                    const rzpPayment = order.razorpay_payment_id || null
 
                     return (
                       <tr key={order.id} className="hover:bg-[#171021] transition-colors">
-                        <td className="py-3 px-4 font-mono font-bold text-[#FFFFFF]">#{order.order_id || order.razorpay_order_id || order.id}</td>
+                        <td className="py-3 px-4 font-mono font-bold text-[#FFFFFF]">
+                          <div className="flex items-center gap-1.5">
+                            <span title={order.id}>{formatShort(order.id)}</span>
+                            <button
+                              type="button"
+                              onClick={() => handleCopy(order.id, `ord_${order.id}`)}
+                              className="text-[10px] text-[#8B4DFF] hover:text-[#A875FF]"
+                              title="Copy Order ID"
+                            >
+                              {copiedKey === `ord_${order.id}` ? <FiCheck className="text-emerald-400" /> : <FiCopy />}
+                            </button>
+                          </div>
+                        </td>
                         <td className="py-3 px-4">
                           <div>
                             <p className="font-semibold text-[#FFFFFF]">{order.customer_name || 'Customer'}</p>
-                            <p className="text-[10px] text-[#777080]">{order.customer_email || order.user_email || order.email || ''}</p>
+                            <p className="text-[10px] text-[#777080] truncate max-w-[140px]">{order.customer_email || '—'}</p>
                           </div>
                         </td>
-                        <td className="py-3 px-4 font-bold text-[#22C55E]">₹{order.amount || order.total_amount || 0}</td>
+                        <td className="py-3 px-4 font-semibold text-[#FFFFFF]">{order.product_name || 'Luts'}</td>
+                        <td className="py-3 px-4 font-bold text-[#22C55E]">₹{order.amount || 0}</td>
                         <td className="py-3 px-4 font-mono text-[10px] text-[#707873]">
-                          {order.razorpay_payment_id || order.razorpay_order_id || 'N/A'}
+                          {rzpPayment ? (
+                            <div className="flex items-center gap-1.5">
+                              <span className="text-[#22C55E]" title={rzpPayment}>{formatShort(rzpPayment)}</span>
+                              <button
+                                type="button"
+                                onClick={() => handleCopy(rzpPayment, `pay_${order.id}`)}
+                                className="text-[10px] text-[#8B4DFF] hover:text-[#A875FF]"
+                                title="Copy Payment ID"
+                              >
+                                {copiedKey === `pay_${order.id}` ? <FiCheck className="text-emerald-400" /> : <FiCopy />}
+                              </button>
+                            </div>
+                          ) : (
+                            '—'
+                          )}
                         </td>
                         <td className="py-3 px-4">
                           <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-semibold text-[10px] ${colorClass}`}>

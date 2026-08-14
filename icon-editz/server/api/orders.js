@@ -496,6 +496,8 @@ async function verifyPayment(req, res) {
     r2Url: delivery?.r2Url || null,
     expiresAt: delivery?.expiresAt || null,
     orderId: order.id,
+    razorpayOrderId: normalizedRazorpayOrderId || order.razorpay_order_id || null,
+    razorpayPaymentId: input.razorpay_payment_id || order.razorpay_payment_id || null,
     product: order.product_name,
     amount: order.amount,
     customerEmail: order.customer_email || order.user_email || order.email || '',
