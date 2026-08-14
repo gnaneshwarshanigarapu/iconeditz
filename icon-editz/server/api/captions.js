@@ -139,14 +139,17 @@ async function generateCaptionHandler(req, res) {
 
   let aiResult = null
   try {
+    const effectiveLanguage = body.language || body.caption_language || 'Tanglish'
     // 3. Call AI Service (Unified Provider Abstraction)
     aiResult = await generateCaption({
       platform: body.platform,
       style: body.style,
       spokenLanguage: body.spoken_language,
-      captionLanguage: body.caption_language,
+      captionLanguage: effectiveLanguage,
       videoDescription: body.video_description,
       transcript: body.transcript,
+      videoName: body.video_name,
+      videoDuration: body.video_duration,
     })
 
     // 4. Record generation entry in DB
@@ -160,7 +163,7 @@ async function generateCaptionHandler(req, res) {
         platform: body.platform,
         style: body.style,
         spoken_language: body.spoken_language,
-        caption_language: body.caption_language,
+        caption_language: effectiveLanguage,
         main_caption: aiResult.main_caption,
         short_caption: aiResult.short_caption,
         hook: aiResult.hook,

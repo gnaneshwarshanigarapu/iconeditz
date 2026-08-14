@@ -17,6 +17,7 @@ import {
   parseTimeToSeconds,
   formatSecondsToTime,
   createTimedSegmentsFromText,
+  generateSrt,
 } from '../../utils/captionTiming'
 
 // Sub-components
@@ -435,7 +436,21 @@ export default function TanglishCaptionDashboard() {
 
       // Convert generated main caption into real timed segments scaled to video duration
       const realDuration = videoMetadata.duration || 15
-      const newSegs = createTimedSegmentsFromText(result.main_caption || mainTxt, realDuration)
+      let newSegs = []
+      if (Array.isArray(result.segments) && result.segments.length > 0) {
+        newSegs = result.segments.map((s, i) => {
+          const startSec = parseTimeToSeconds(s.startTime)
+          const endSec = parseTimeToSeconds(s.endTime)
+          return {
+            id: `seg_${i + 1}`,
+            startTime: formatSecondsToTime(startSec),
+            endTime: formatSecondsToTime(endSec),
+            text: s.text || '',
+          }
+        })
+      } else {
+        newSegs = createTimedSegmentsFromText(result.main_caption || mainTxt, realDuration)
+      }
 
       setSegments(newSegs)
       setActiveSegmentId(newSegs[0]?.id || null)
@@ -466,6 +481,26 @@ export default function TanglishCaptionDashboard() {
     const fullText = `HOOK:\n${editedCaptions.hook}\n\nCAPTION:\n${editedCaptions.main_caption}\n\nSHORT:\n${editedCaptions.short_caption}\n\nCTA:\n${editedCaptions.cta}\n\nHASHTAGS:\n${editedCaptions.hashtags.join(' ')}`
     navigator.clipboard.writeText(fullText)
     showToast('✓ Copied complete caption suite to clipboard!')
+  }
+
+  const handleDownloadSrt = () => {
+    const srtContent = generateSrt(segments)
+    const blob = new Blob([srtContent], { type: 'text/plain;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `${(videoMetadata.name || 'captions').replace(/\.[^/.]+$/, '')}.srt`
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    URL.revokeObjectURL(url)
+    showToast('📥 Downloaded captions.srt file!')
+  }
+
+  const handleCopySrt = () => {
+    const srtContent = generateSrt(segments)
+    navigator.clipboard.writeText(srtContent)
+    showToast('📋 Copied SRT subtitles to clipboard!')
   }
 
   // Segment operations
@@ -530,7 +565,7 @@ export default function TanglishCaptionDashboard() {
         )}
       </AnimatePresence>
 
-      <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 space-y-4">
+      <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-24 sm:pt-28 space-y-4">
         
         {/* COMPACT APPLICATION TOOLBAR HEADER */}
         <div className="flex flex-col gap-3 rounded-2xl border border-white/10 bg-[#120c24]/90 px-4 py-3 sm:px-5 sm:py-3.5 shadow-xl backdrop-blur-xl sm:flex-row sm:items-center sm:justify-between">
@@ -578,28 +613,28 @@ export default function TanglishCaptionDashboard() {
         {/* STEP 1: INITIAL CLEAN UPLOAD STATE */}
         {/* ==================================================================== */}
         {editorState === EDITOR_STATES.UPLOAD && (
-          <div className="w-full max-w-[760px] mx-auto mt-2 sm:mt-4">
-            <div className="rounded-3xl border border-white/10 bg-[#120c24]/90 p-8 sm:p-10 shadow-2xl backdrop-blur-xl text-center space-y-6">
-              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-purple text-white shadow-glow-purple">
-                <FiUploadCloud size={32} />
+          <div className="w-full max-w-[760px] mx-auto mt-2 sm:mt-3">
+            <div className="rounded-3xl border border-white/10 bg-[#120c24]/90 p-6 sm:p-8 shadow-2xl backdrop-blur-xl text-center space-y-5">
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-purple text-white shadow-glow-purple">
+                <FiUploadCloud size={28} />
               </div>
 
               <div>
-                <h2 className="text-xl font-extrabold text-white">Upload your video</h2>
+                <h2 className="text-lg sm:text-xl font-extrabold text-white">Upload your video</h2>
                 <p className="mt-1 text-xs text-text-muted">
                   Drag & drop your short-form video to start generating Tanglish captions.
                 </p>
               </div>
 
               {validationError && (
-                <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs font-semibold flex items-center gap-2 text-left">
+                <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs font-semibold flex items-center gap-2 text-left">
                   <FiAlertCircle className="shrink-0 text-base" /> {validationError}
                 </div>
               )}
 
               <div
                 onClick={() => fileInputRef.current?.click()}
-                className="group border-2 border-dashed border-white/15 hover:border-primary/50 rounded-2xl p-8 cursor-pointer transition-all duration-300 bg-white/[0.02] hover:bg-white/[0.04]"
+                className="group border-2 border-dashed border-white/15 hover:border-primary/50 rounded-2xl p-6 sm:p-8 cursor-pointer transition-all duration-300 bg-white/[0.02] hover:bg-white/[0.04]"
               >
                 <input
                   type="file"
@@ -613,7 +648,7 @@ export default function TanglishCaptionDashboard() {
                 </p>
                 <p className="text-xs text-text-muted mt-1">or click to browse from device</p>
                 
-                <div className="mt-6 flex items-center justify-center gap-3 text-[10px] font-semibold text-text-muted uppercase tracking-wider">
+                <div className="mt-4 flex items-center justify-center gap-3 text-[10px] font-semibold text-text-muted uppercase tracking-wider">
                   <span>MP4 • MOV • WebM</span>
                   <span>•</span>
                   <span>Max 50 MB</span>
@@ -669,6 +704,50 @@ export default function TanglishCaptionDashboard() {
               <h3 className="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-2">
                 <FiSliders className="text-primary" /> CAPTION SETTINGS
               </h3>
+
+              {/* CAPTION LANGUAGE SELECTOR */}
+              <div>
+                <label className="block text-xs font-bold text-white mb-2 uppercase tracking-wider">
+                  CAPTION LANGUAGE (REQUIRED)
+                </label>
+                <div className="grid grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setCaptionLanguage('Tanglish')}
+                    className={`p-3.5 rounded-2xl border text-left transition flex items-center justify-between ${
+                      captionLanguage === 'Tanglish'
+                        ? 'border-primary bg-gradient-to-r from-primary/25 to-purple-900/30 text-white shadow-glow-purple ring-1 ring-primary'
+                        : 'border-white/10 bg-white/5 text-text-muted hover:text-white hover:bg-white/10'
+                    }`}
+                  >
+                    <div>
+                      <div className="flex items-center gap-1.5 font-extrabold text-xs text-white">
+                        <span>🇮🇳 Tanglish</span>
+                      </div>
+                      <p className="text-[10px] text-text-muted mt-0.5 font-medium">Telugu + English (Roman)</p>
+                    </div>
+                    {captionLanguage === 'Tanglish' && <FiCheck className="text-primary text-base shrink-0" />}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setCaptionLanguage('English')}
+                    className={`p-3.5 rounded-2xl border text-left transition flex items-center justify-between ${
+                      captionLanguage === 'English'
+                        ? 'border-primary bg-gradient-to-r from-primary/25 to-purple-900/30 text-white shadow-glow-purple ring-1 ring-primary'
+                        : 'border-white/10 bg-white/5 text-text-muted hover:text-white hover:bg-white/10'
+                    }`}
+                  >
+                    <div>
+                      <div className="flex items-center gap-1.5 font-extrabold text-xs text-white">
+                        <span>🇬🇧 English</span>
+                      </div>
+                      <p className="text-[10px] text-text-muted mt-0.5 font-medium">Natural English Subtitles</p>
+                    </div>
+                    {captionLanguage === 'English' && <FiCheck className="text-primary text-base shrink-0" />}
+                  </button>
+                </div>
+              </div>
 
               <div>
                 <label className="block text-xs font-semibold text-text-muted mb-2">Platform</label>
@@ -769,20 +848,34 @@ export default function TanglishCaptionDashboard() {
         {editorState === EDITOR_STATES.GENERATED && generationResult && (
           <div className="w-full max-w-[900px] mx-auto mt-2 sm:mt-4">
             <div className="rounded-3xl border border-white/10 bg-[#120c24]/90 p-6 sm:p-8 shadow-2xl backdrop-blur-xl space-y-6">
-              <div className="flex items-center justify-between border-b border-white/10 pb-4">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-white/10 pb-4">
                 <div className="flex items-center gap-2">
                   <span className="px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 text-xs font-extrabold flex items-center gap-1.5">
-                    <FiCheckCircle /> CAPTION READY
+                    <FiCheckCircle /> CAPTION & SRT READY
                   </span>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <button
+                    type="button"
+                    onClick={handleDownloadSrt}
+                    className="px-3.5 py-2 rounded-xl bg-gradient-purple text-xs font-extrabold text-white shadow-glow-purple hover:scale-105 transition flex items-center gap-1.5"
+                  >
+                    <FiDownload /> Download SRT
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleCopySrt}
+                    className="px-3.5 py-2 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-xs font-bold text-white transition flex items-center gap-1.5"
+                  >
+                    <FiCopy /> Copy SRT
+                  </button>
                   <button
                     type="button"
                     onClick={handleCopyAll}
                     className="px-3.5 py-2 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-xs font-bold text-white transition flex items-center gap-1.5"
                   >
-                    <FiCopy /> Copy All
+                    <FiCopy /> Copy Social Caption
                   </button>
                   <button
                     type="button"
@@ -794,8 +887,13 @@ export default function TanglishCaptionDashboard() {
                 </div>
               </div>
 
-              {/* Summary Cards */}
+              {/* OUTPUT A: SOCIAL MEDIA POST CAPTION */}
               <div className="space-y-4 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-black uppercase text-primary tracking-wider">OUTPUT A — SOCIAL MEDIA POST CAPTION</span>
+                  <span className="text-[10px] text-text-muted">For Instagram / Shorts Description</span>
+                </div>
+
                 <div className="p-4 rounded-2xl border border-white/10 bg-black/40 space-y-1">
                   <span className="text-[10px] font-extrabold uppercase text-primary tracking-wider">MAIN CAPTION</span>
                   <p className="text-white text-sm leading-relaxed">{editedCaptions.main_caption}</p>
@@ -814,7 +912,7 @@ export default function TanglishCaptionDashboard() {
                 </div>
 
                 <div className="p-4 rounded-2xl border border-white/10 bg-black/40 space-y-2">
-                  <span className="text-[10px] font-extrabold uppercase text-primary tracking-wider">RECOMMENDED HASHTAGS</span>
+                  <span className="text-[10px] font-extrabold uppercase text-primary tracking-wider">HASHTAGS</span>
                   <div className="flex flex-wrap gap-2">
                     {editedCaptions.hashtags.map((tag, idx) => (
                       <span key={idx} className="px-2.5 py-1 rounded-lg bg-primary/20 text-primary border border-primary/30 text-xs font-semibold">
@@ -825,6 +923,25 @@ export default function TanglishCaptionDashboard() {
                 </div>
               </div>
 
+              {/* OUTPUT B: TIMED VIDEO SUBTITLES / SRT TRACK */}
+              <div className="space-y-3 pt-2 border-t border-white/10 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-black uppercase text-emerald-400 tracking-wider">OUTPUT B — TIMED VIDEO SUBTITLES / SRT TRACK ({segments.length} Segments)</span>
+                  <span className="text-[10px] text-text-muted">Exact Audio Speech Timestamps</span>
+                </div>
+
+                <div className="p-4 rounded-2xl border border-white/10 bg-black/50 space-y-2.5 max-h-[220px] overflow-y-auto">
+                  {segments.map((seg, idx) => (
+                    <div key={seg.id || idx} className="flex items-start gap-3 p-2.5 rounded-xl border border-white/5 bg-white/[0.02]">
+                      <span className="px-2 py-0.5 rounded bg-primary/20 text-primary font-mono text-[11px] font-bold shrink-0">
+                        {seg.startTime} → {seg.endTime}
+                      </span>
+                      <p className="text-xs font-medium text-white leading-relaxed">{seg.text}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
               {/* PRIMARY CTA TO OPEN FULL EDITOR */}
               <div className="pt-2 border-t border-white/10">
                 <button
@@ -832,7 +949,7 @@ export default function TanglishCaptionDashboard() {
                   onClick={() => setEditorState(EDITOR_STATES.EDITING)}
                   className="w-full py-4 rounded-2xl bg-gradient-purple text-sm font-black text-white shadow-glow-purple hover:scale-[1.01] transition flex items-center justify-center gap-2"
                 >
-                  <FiEdit3 /> ✨ Edit Caption (Open Full Workspace) <FiArrowRight />
+                  <FiEdit3 /> ✨ Open Full Workspace Editor <FiArrowRight />
                 </button>
               </div>
             </div>

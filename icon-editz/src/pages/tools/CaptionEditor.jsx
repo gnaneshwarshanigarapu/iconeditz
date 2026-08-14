@@ -150,7 +150,7 @@ export default function CaptionEditor() {
   }
 
   return (
-    <div className="min-h-screen bg-[#07050d] text-white flex flex-col pt-16">
+    <div className="min-h-screen bg-[#07050d] text-white flex flex-col pt-24 sm:pt-28">
       {/* TOP NAVBAR */}
       <div className="h-14 border-b border-white/10 px-4 flex items-center justify-between bg-surface/90">
         <div className="flex items-center gap-3">

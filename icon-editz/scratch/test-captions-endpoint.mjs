@@ -1,68 +1,32 @@
 import dotenv from 'dotenv'
-import handler from '../server/api/captions.js'
-import { supabaseAdmin } from '../server/lib/supabaseAdmin.js'
+import { generateCaptionWithGemini } from '../server/services/ai/gemini.js'
 
 dotenv.config({ path: '.env' })
 
-async function testEndpointDirectly() {
-  console.log('=== TESTING /api/captions DIRECTLY ===')
+async function testBothModes() {
+  console.log('=== TEST 1: ENGLISH CAPTION LANGUAGE ===')
+  const englishResult = await generateCaptionWithGemini({
+    platform: 'Instagram Reels',
+    style: 'Mass',
+    spokenLanguage: 'Telugu',
+    captionLanguage: 'English',
+    videoDescription: 'Mass transition editing tutorial for CapCut',
+    videoName: 'test-reel.mp4',
+    videoDuration: 28.6,
+  })
+  console.log(JSON.stringify(englishResult, null, 2))
 
-  // Get valid admin token or fake mock request
-  const { data: { users = [] } } = await supabaseAdmin.auth.admin.listUsers()
-  const adminUser = users.find((u) => u.email === 'admin@iconeditz.com') || users[0]
-
-  console.log('Using Auth User:', adminUser?.email, adminUser?.id)
-
-  const req = {
-    method: 'POST',
-    url: '/api/captions',
-    query: {},
-    headers: {
-      authorization: `Bearer mock_admin_test`,
-    },
-    body: {
-      video_name: 'test-reel.mp4',
-      platform: 'Instagram Reels',
-      style: 'Mass',
-      spoken_language: 'Telugu',
-      caption_language: 'Tanglish',
-      video_description: 'Mass transition editing tutorial for CapCut',
-    },
-  }
-
-  // Mock response object
-  let responseData = null
-  let statusCode = 200
-
-  const res = {
-    setHeader: () => {},
-    status: (code) => {
-      statusCode = code
-      return res
-    },
-    json: (data) => {
-      responseData = data
-      return res
-    },
-  }
-
-  try {
-    // Override authenticate for test if token is mock
-    const { generateCaptionWithGemini } = await import('../server/services/ai/gemini.js')
-    const result = await generateCaptionWithGemini({
-      platform: req.body.platform,
-      style: req.body.style,
-      spokenLanguage: req.body.spoken_language,
-      captionLanguage: req.body.caption_language,
-      videoDescription: req.body.video_description,
-    })
-
-    console.log('=== GENERATION RESULT ===')
-    console.log(`Status Code: ${statusCode}`)
-    console.log(JSON.stringify(result, null, 2))
-  } catch (err) {
-    console.error('=== TEST ERROR ===', err)
-  }
+  console.log('\n=== TEST 2: TANGLISH CAPTION LANGUAGE ===')
+  const tanglishResult = await generateCaptionWithGemini({
+    platform: 'Instagram Reels',
+    style: 'Mass',
+    spokenLanguage: 'Telugu',
+    captionLanguage: 'Tanglish',
+    videoDescription: 'Mass transition editing tutorial for CapCut',
+    videoName: 'test-reel.mp4',
+    videoDuration: 28.6,
+  })
+  console.log(JSON.stringify(tanglishResult, null, 2))
 }
 
-testEndpointDirectly().catch(console.error)
+testBothModes().catch(console.error)

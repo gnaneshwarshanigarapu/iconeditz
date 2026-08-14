@@ -37,6 +37,39 @@ export function formatSecondsToTime(seconds, includeMs = true) {
 }
 
 /**
+ * Format seconds into SubRip SRT timestamp format "HH:MM:SS,mmm"
+ */
+export function formatSrtTimestamp(seconds) {
+  const s = Math.max(0, Number(seconds) || 0)
+  const hrs = Math.floor(s / 3600)
+  const mins = Math.floor((s % 3600) / 60)
+  const secs = Math.floor(s % 60)
+  const ms = Math.floor((s % 1) * 1000)
+
+  return `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')},${String(ms).padStart(3, '0')}`
+}
+
+/**
+ * Generate standard SubRip (.srt) string from caption segments
+ */
+export function generateSrt(segments = []) {
+  if (!Array.isArray(segments) || segments.length === 0) return ''
+
+  return segments
+    .map((seg, idx) => {
+      const index = seg.index || idx + 1
+      const startSec = parseTimeToSeconds(seg.startTimeSeconds ?? seg.startTime)
+      const endSec = parseTimeToSeconds(seg.endTimeSeconds ?? seg.endTime)
+      const startFormatted = formatSrtTimestamp(startSec)
+      const endFormatted = formatSrtTimestamp(endSec)
+      const text = (seg.text || '').trim()
+
+      return `${index}\n${startFormatted} --> ${endFormatted}\n${text}`
+    })
+    .join('\n\n')
+}
+
+/**
  * Split caption text into timed segments scaled to total video duration.
  */
 export function createTimedSegmentsFromText(mainCaption, videoDurationSeconds = 15) {
@@ -82,7 +115,6 @@ export function createTimedSegmentsFromText(mainCaption, videoDurationSeconds = 
     const share = charLength / totalChars
     let segDuration = Number((duration * share).toFixed(2))
     
-    // Minimum 1.5 seconds per segment unless video is very short
     if (segDuration < 1.5 && duration >= sentences.length * 1.5) {
       segDuration = 1.5
     }

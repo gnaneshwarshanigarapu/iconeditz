@@ -164,23 +164,37 @@ export default function CaptionVideoPreview({
               }}
               className={`leading-tight shadow-2xl ${getAnimationClass(styleConfig.animation)}`}
             >
-              {words.map((word, idx) => {
-                const isHighlightWord =
-                  styleConfig.highlightEnabled && (idx === 1 || idx === Math.floor(words.length / 2))
-                return (
-                  <span
-                    key={idx}
-                    style={{
-                      color: isHighlightWord
-                        ? styleConfig.highlightColor || '#FACA15'
-                        : styleConfig.color || '#FFFFFF',
-                    }}
-                    className={isHighlightWord ? 'font-black scale-105 inline-block mx-1 drop-shadow' : 'mx-0.5'}
-                  >
-                    {word}{' '}
-                  </span>
-                )
-              })}
+              {(() => {
+                const segStart = parseTimeToSeconds(activeSegment?.startTime)
+                const segEnd = parseTimeToSeconds(activeSegment?.endTime)
+                const segDuration = Math.max(0.1, segEnd - segStart)
+                const progress = Math.max(0, Math.min(1, (currentTime - segStart) / segDuration))
+                const activeWordIdx = Math.min(words.length - 1, Math.floor(progress * words.length))
+
+                return words.map((word, idx) => {
+                  const isActiveWord = idx === activeWordIdx
+                  const isHighlightWord =
+                    styleConfig.highlightEnabled && (isActiveWord || idx === 1 || idx === Math.floor(words.length / 2))
+
+                  return (
+                    <span
+                      key={idx}
+                      style={{
+                        color: isHighlightWord
+                          ? styleConfig.highlightColor || '#FACA15'
+                          : styleConfig.color || '#FFFFFF',
+                        transform: isActiveWord ? 'scale(1.08)' : 'scale(1)',
+                        transition: 'transform 0.1s ease, color 0.1s ease',
+                      }}
+                      className={`inline-block ${
+                        isHighlightWord ? 'font-black mx-1 drop-shadow-md' : 'mx-0.5'
+                      }`}
+                    >
+                      {word}{' '}
+                    </span>
+                  )
+                })
+              })()}
             </div>
           </div>
         )}
