@@ -259,7 +259,7 @@ export default function TanglishCaptionDashboard() {
         video_description: videoDescription,
       }
 
-      let res = await fetch('/api/captions?route=captions/generate', {
+      let res = await fetch('/api/captions', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -274,7 +274,7 @@ export default function TanglishCaptionDashboard() {
         const { data: refreshData, error: refreshErr } = await supabase.auth.refreshSession()
         if (!refreshErr && refreshData?.session?.access_token) {
           token = refreshData.session.access_token
-          res = await fetch('/api/captions?route=captions/generate', {
+          res = await fetch('/api/captions', {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',

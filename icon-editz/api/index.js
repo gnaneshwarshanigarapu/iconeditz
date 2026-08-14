@@ -66,7 +66,11 @@ const parseJsonBody = async (req) => {
 }
 
 export default async function handler(req, res) {
-  const route = String(req.query.route || '').replace(/^\/+|\/+$/g, '')
+  let rawRoute = req.query.route
+  if (Array.isArray(rawRoute)) {
+    rawRoute = rawRoute.find((r) => r.includes('/')) || rawRoute[rawRoute.length - 1] || ''
+  }
+  const route = String(rawRoute || '').replace(/^\/+|\/+$/g, '')
   const [resource, id] = route.split('/')
   const endpoint = handlers[resource]
   if (!endpoint) return res.status(404).json({ success: false, message: 'API endpoint not found' })

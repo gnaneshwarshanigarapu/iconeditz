@@ -84,12 +84,17 @@ export function AuthProvider({ children }) {
       if (requireAdmin) {
         if (resolvedUser?.adminStatus === 'disabled' || resolvedUser?.adminStatus === 'revoked') {
           await signOut()
-          throw new Error('Your administrator account has been disabled or revoked.')
+          throw new Error('Your admin account is disabled. Please contact the super administrator.')
         }
         if (!isAdminUser(resolvedUser)) {
           await signOut()
-          throw new Error('You don\'t have permission to access the Admin Portal.')
+          throw new Error("You don't have permission to access the Admin Portal.")
         }
+      }
+      if (isAdminUser(resolvedUser)) {
+        try {
+          await supabase.from('admins').update({ updated_at: new Date().toISOString() }).eq('user_id', data.user.id)
+        } catch {}
       }
       setUser(resolvedUser)
       return data.user

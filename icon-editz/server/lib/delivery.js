@@ -100,46 +100,100 @@ export async function createDelivery(order) {
 }
 
 export async function sendDeliveryEmail(order, delivery) {
-  const isResendEnabled = process.env.RESEND_ENABLED === 'true'
+  const isResendEnabled = process.env.RESEND_ENABLED === 'true' || Boolean(process.env.RESEND_API_KEY)
   const apiKey = process.env.RESEND_API_KEY
 
   if (!isResendEnabled || !apiKey) {
-    console.log('[Email Sending] RESEND_ENABLED is false or RESEND_API_KEY is not configured. Email skipped.')
-    return { skipped: true, message: 'Email disabled or unconfigured' }
+    console.log('[Email Sending] RESEND_API_KEY is not configured. Email skipped.')
+    return { skipped: true, message: 'Email unconfigured' }
+  }
+
+  // Idempotency check: Do not send duplicate email if already sent
+  if (order.email_status === 'sent' || order.payment_success_email_sent_at) {
+    console.log(`[Email Sending] Email already sent for order ${order.id}. Skipping.`)
+    return { skipped: true, message: 'Email already sent' }
   }
 
   const resend = new Resend(apiKey)
-  const recipient = order.customer_email
-  const customerName = order.customer_name || 'valued customer'
-  const productName = order.product_name || 'your purchased creative asset'
-  const downloadLink = delivery?.downloadUrl || '#'
+  const recipient = order.customer_email || order.user_email || order.email
+  if (!recipient || !recipient.includes('@')) {
+    console.warn(`[Email Sending] Invalid or missing customer email for order ${order.id}. Skipped.`)
+    return { skipped: true, message: 'Invalid recipient email' }
+  }
+
+  const customerName = order.customer_name || order.name || 'Valued Customer'
+  const productName = order.product_name || order.products?.title || 'Creative Asset'
+  const amountPaid = order.amount ?? order.total_amount ?? 0
+  const displayOrderId = order.razorpay_order_id || order.order_id || order.id
+  const displayPaymentId = order.razorpay_payment_id || order.payment_id || 'N/A'
+  const downloadLink = delivery?.downloadUrl || delivery?.driveUrl || delivery?.r2Url || '#'
   const fromEmail = process.env.RESEND_FROM_EMAIL || 'Icon Editz <orders@iconeditz.com>'
 
-  console.log(`[Email Sending] Initiating delivery email to ${recipient} via Resend...`)
+  const dateStr = order.created_at
+    ? new Date(order.created_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+    : new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+
+  console.log(`[Email Sending] Sending payment success email to ${recipient} for order ${displayOrderId}...`)
 
   const sendEmailAttempt = async () => {
     return resend.emails.send({
       from: fromEmail,
       to: [recipient],
-      subject: `Your Purchase: ${productName} - Icon Editz`,
+      subject: 'Payment Successful — Icon Editz',
       html: `
-        <div style="font-family: Arial, sans-serif; background-color: #0b0717; color: #ffffff; padding: 32px; border-radius: 16px;">
-          <h2 style="color: #a855f7; margin-bottom: 16px;">Thank you for your purchase!</h2>
-          <p style="font-size: 16px; color: #e2e8f0;">Hi ${customerName},</p>
-          <p style="font-size: 15px; color: #cbd5e1;">Your payment for <strong>${productName}</strong> was successful.</p>
-          ${delivery?.downloadUrl ? `
-            <div style="margin: 28px 0;">
-              <a href="${downloadLink}" style="background-color: #7c3aed; color: #ffffff; padding: 14px 28px; text-decoration: none; font-weight: bold; border-radius: 9999px; display: inline-block;">⬇ Download Your File</a>
+        <div style="font-family: Arial, sans-serif; background-color: #0b0717; color: #ffffff; padding: 32px; border-radius: 16px; max-w: 600px; margin: 0 auto;">
+          <div style="text-align: center; margin-bottom: 24px;">
+            <h1 style="color: #8B4DFF; font-size: 24px; margin: 0; font-weight: bold;">ICON EDITZ</h1>
+            <p style="color: #22c55e; font-size: 18px; font-weight: bold; margin-top: 8px;">Payment Successful ✓</p>
+          </div>
+
+          <p style="font-size: 15px; color: #e2e8f0; margin-bottom: 20px;">Hi ${customerName},</p>
+          <p style="font-size: 15px; color: #cbd5e1;">Thank you for your purchase!</p>
+
+          <table style="width: 100%; border-collapse: collapse; margin: 24px 0; background-color: #110d18; border-radius: 12px; padding: 16px; border: 1px solid #292033;">
+            <tr style="border-b: 1px solid #292033;">
+              <td style="padding: 10px 16px; color: #94a3b8; font-size: 13px;">Product</td>
+              <td style="padding: 10px 16px; font-weight: bold; color: #ffffff; font-size: 13px; text-align: right;">${productName}</td>
+            </tr>
+            <tr style="border-b: 1px solid #292033;">
+              <td style="padding: 10px 16px; color: #94a3b8; font-size: 13px;">Amount Paid</td>
+              <td style="padding: 10px 16px; font-weight: bold; color: #ffffff; font-size: 13px; text-align: right;">₹${amountPaid}</td>
+            </tr>
+            <tr style="border-b: 1px solid #292033;">
+              <td style="padding: 10px 16px; color: #94a3b8; font-size: 13px;">Order ID</td>
+              <td style="padding: 10px 16px; font-family: monospace; color: #8B4DFF; font-size: 12px; text-align: right;">${displayOrderId}</td>
+            </tr>
+            <tr style="border-b: 1px solid #292033;">
+              <td style="padding: 10px 16px; color: #94a3b8; font-size: 13px;">Payment ID</td>
+              <td style="padding: 10px 16px; font-family: monospace; color: #8B4DFF; font-size: 12px; text-align: right;">${displayPaymentId}</td>
+            </tr>
+            <tr style="border-b: 1px solid #292033;">
+              <td style="padding: 10px 16px; color: #94a3b8; font-size: 13px;">Status</td>
+              <td style="padding: 10px 16px; font-weight: bold; color: #22c55e; font-size: 13px; text-align: right;">PAID</td>
+            </tr>
+            <tr>
+              <td style="padding: 10px 16px; color: #94a3b8; font-size: 13px;">Date</td>
+              <td style="padding: 10px 16px; color: #cbd5e1; font-size: 13px; text-align: right;">${dateStr}</td>
+            </tr>
+          </table>
+
+          <p style="font-size: 15px; color: #ffffff; font-weight: bold; margin-bottom: 20px;">Your purchase is ready.</p>
+
+          ${downloadLink && downloadLink !== '#' ? `
+            <div style="margin: 28px 0; text-align: center;">
+              <a href="${downloadLink}" style="background-color: #8B4DFF; color: #ffffff; padding: 14px 32px; text-decoration: none; font-weight: bold; border-radius: 12px; display: inline-block; font-size: 14px; shadow: 0 4px 12px rgba(139,77,255,0.4);">Download Your Files</a>
             </div>
-            <p style="font-size: 12px; color: #94a3b8;">This secure download link expires in 15 minutes. You can also generate fresh download links anytime from your dashboard.</p>
+            <p style="font-size: 12px; color: #94a3b8; margin-top: 16px;">If the button does not work, use: <br /><a href="${downloadLink}" style="color: #8B4DFF; word-break: break-all;">${downloadLink}</a></p>
           ` : `
             <p style="font-size: 14px; color: #fef08a;">Your purchase is confirmed. Please contact support@iconeditz.com if you need assistance retrieving your file.</p>
           `}
+
           <hr style="border: 0; border-top: 1px solid rgba(255,255,255,0.1); margin: 24px 0;" />
-          <p style="font-size: 12px; color: #64748b;">Icon Editz • Premium Video Editing & Motion Graphics<br />Questions? Contact support@iconeditz.com</p>
+          <p style="font-size: 12px; color: #64748b; margin-bottom: 4px;">Please keep your Order ID and Payment ID for future download assistance.</p>
+          <p style="font-size: 12px; color: #64748b; margin: 0;">Icon Editz • Premium Creative Assets • Questions? Contact support@iconeditz.com</p>
         </div>
       `,
-      text: `Hi ${customerName},\n\nThank you for purchasing ${productName}!\n\nDownload your file here:\n${downloadLink}\n\nNeed help? Contact support@iconeditz.com`,
+      text: `ICON EDITZ\n\nPayment Successful ✓\n\nHi ${customerName},\nThank you for your purchase!\n\nProduct: ${productName}\nAmount Paid: ₹${amountPaid}\nOrder ID: ${displayOrderId}\nPayment ID: ${displayPaymentId}\nStatus: PAID\nDate: ${dateStr}\n\nYour purchase is ready.\n\nDownload Your Files:\n${downloadLink}\n\nPlease keep your Order ID and Payment ID for future download assistance.\n\nSupport: support@iconeditz.com`,
     })
   }
 
@@ -153,9 +207,18 @@ export async function sendDeliveryEmail(order, delivery) {
         throw new Error(retryResult.error.message || 'Failed to send email via Resend after retry')
       }
       console.log(`[Email Sending] SUCCESS on retry 2 for ${recipient}!`)
-      return retryResult
+    } else {
+      console.log(`[Email Sending] SUCCESS on attempt 1 for ${recipient}!`)
     }
-    console.log(`[Email Sending] SUCCESS on attempt 1 for ${recipient}!`)
+
+    // Mark email as sent in orders table
+    Promise.resolve(
+      supabaseAdmin.from('orders').update({
+        email_status: 'sent',
+        payment_success_email_sent_at: new Date().toISOString(),
+      }).eq('id', order.id)
+    ).catch(() => {})
+
     return result
   } catch (err) {
     console.error(`[Email Sending] FAILED for ${recipient}:`, err.message)

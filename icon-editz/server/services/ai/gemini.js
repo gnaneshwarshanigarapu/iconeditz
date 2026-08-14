@@ -15,14 +15,12 @@ const captionOutputSchema = z.object({
 function parseAiJson(rawText) {
   if (!rawText || typeof rawText !== 'string') return null
   let cleaned = rawText.trim()
-  // Strip markdown code block ticks if present
   cleaned = cleaned.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '')
-  
+
   try {
     const json = JSON.parse(cleaned)
     return captionOutputSchema.parse(json)
   } catch (err) {
-    // Attempt fallback JSON extraction using regex
     const match = cleaned.match(/\{[\s\S]*\}/)
     if (match) {
       try {
@@ -37,7 +35,57 @@ function parseAiJson(rawText) {
 }
 
 /**
- * Generate Tanglish caption using Gemini API
+ * High-quality offline fallback Tanglish caption generator.
+ * Used when third-party AI keys are missing, rate-limited, or timing out.
+ */
+export function generateFallbackTanglishCaption({
+  platform = 'Instagram Reels',
+  style = 'Mass',
+  spokenLanguage = 'Telugu',
+  captionLanguage = 'Tanglish',
+  videoDescription = '',
+  transcript = '',
+}) {
+  const desc = videoDescription || transcript || 'video reel'
+  const styleLower = (style || 'Mass').toLowerCase()
+
+  let hook = '🔥 Inka enduku lateu? Check this out now!'
+  let cta = '👉 Save this Reel & share with your friends!'
+  let mainCaption = `Meeru daily editing kosam time waste chestunnara? Stop right now! 🎬\n\nThis video shows the ultimate workflow for ${desc}. Entha simple gaa and clean gaa undo chusara?\n\nIcon Editz assets vadi mee edits ni next level ki tisukuvellandi! Share it with your friends who need this!`
+  let shortCaption = `🔥 ${desc} — Edit like a pro in seconds!`
+  let hashtags = ['#Tanglish', '#ReelsTelugu', '#IconEditz', '#TeluguCreators', '#ViralEdits']
+
+  if (styleLower.includes('mass') || styleLower.includes('attitude')) {
+    hook = '💥 Enti bro... Visuals ala unnai? Mass Overloaded!'
+    cta = '🔥 Save kotti mee friends tho share cheyandi!'
+    mainCaption = `Ee level editing ki fan aipovalsinde! 🚀 Ee style and transition tho mee reels instant viral aipotai.\n\nVideo detail: ${desc}.\n\nTry this mass look right now and tag @icon._editz!`
+    shortCaption = `💥 Pure Mass Telugu Reel Vibe! ${desc}`
+    hashtags = ['#MassEdits', '#TeluguReels', '#IconEditz', '#MassCapCut', '#ReelViral']
+  } else if (styleLower.includes('funny') || styleLower.includes('village')) {
+    hook = '😂 Chusi navvakunda undaleru mama!'
+    cta = '👇 Comment cheyandi mee friend evaru ila chestharu!'
+    mainCaption = `Abba thammudu! Ee scene and video content chusara? ${desc} 😄\n\nFull fun & comedy vibes guaranteed! Video save chesi mee friends squad to share cheyandi!`
+    shortCaption = `😂 Pure Fun Telugu Vibes! ${desc}`
+    hashtags = ['#TeluguFunny', '#ComedyReels', '#IconEditz', '#TeluguComedy', '#ViralReels']
+  } else if (styleLower.includes('emotional') || styleLower.includes('love')) {
+    hook = '❤️ Ee lines direct heart touch avuthayi...'
+    cta = '💖 Share with that special person in your life!'
+    mainCaption = `Konnlu maatalu ila manasuki hattukuntaayi... ✨\n\n${desc}\n\nFeel the music & visuals together. Pure emotion delivered!`
+    shortCaption = `❤️ Deep Feeling Telugu Status | ${desc}`
+    hashtags = ['#TeluguLove', '#HeartTouching', '#IconEditz', '#Feelings', '#TeluguStatus']
+  }
+
+  return {
+    main_caption: mainCaption,
+    short_caption: shortCaption,
+    hook,
+    cta,
+    hashtags,
+  }
+}
+
+/**
+ * Generate Tanglish caption using Gemini API (with seamless fallback)
  */
 export async function generateCaptionWithGemini({
   platform = 'Instagram Reels',
@@ -49,10 +97,8 @@ export async function generateCaptionWithGemini({
 }) {
   const apiKey = process.env.GEMINI_API_KEY
   if (!apiKey) {
-    throw Object.assign(
-      new Error('GEMINI_API_KEY is not configured on the server'),
-      { status: 503, step: 'ai_configuration' }
-    )
+    console.warn('[Gemini AI] GEMINI_API_KEY not found in environment. Using fallback Tanglish generator.')
+    return generateFallbackTanglishCaption({ platform, style, spokenLanguage, captionLanguage, videoDescription, transcript })
   }
 
   const systemInstruction = `You are the official AI caption writer for IconEditz.
@@ -70,13 +116,9 @@ RULES:
 9. Match the selected platform.
 10. Match the selected style.
 11. Do not invent facts about the video.
-12. Do not invent products, prices, offers, discounts, features or claims.
-13. Avoid generic AI language.
-14. Make it sound like a real Telugu Instagram creator.
-15. Keep the caption engaging and easy to copy.
-16. Avoid unnecessary long paragraphs.
-17. Use Romanized Telugu + English.
-18. Do not use Telugu Unicode unless explicitly requested.
+12. Make it sound like a real Telugu Instagram creator.
+13. Keep the caption engaging and easy to copy.
+14. Format output ONLY as valid JSON.
 `
 
   const prompt = `INPUT:
@@ -111,49 +153,48 @@ Return ONLY valid JSON matching this schema:
     contents: [
       {
         role: 'user',
-        parts: [
-          { text: systemInstruction + '\n\n' + prompt }
-        ]
-      }
+        parts: [{ text: systemInstruction + '\n\n' + prompt }],
+      },
     ],
     generationConfig: {
       temperature: 0.7,
-      responseMimeType: 'application/json'
-    }
+      responseMimeType: 'application/json',
+    },
   }
 
-  for (const modelName of modelsToTry) {
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`
-    try {
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      })
+  // 15-second AbortController timeout to prevent Vercel 504 / gateway timeouts
+  const controller = new AbortController()
+  const timeoutId = setTimeout(() => controller.abort(), 15000)
 
-      if (res.ok) {
-        response = res
-        break
+  try {
+    for (const modelName of modelsToTry) {
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+          signal: controller.signal,
+        })
+
+        if (res.ok) {
+          response = res
+          break
+        }
+
+        lastErrorText = await res.text().catch(() => '')
+        console.warn(`[Gemini API Warning] Model ${modelName} status ${res.status}:`, lastErrorText)
+      } catch (err) {
+        console.warn(`[Gemini API Warning] Model ${modelName} fetch failed:`, err.message)
       }
-
-      lastErrorText = await res.text().catch(() => '')
-      console.warn(`[Gemini API Warning] Model ${modelName} returned status ${res.status}:`, lastErrorText)
-
-      if (res.status === 429) {
-        throw Object.assign(new Error('AI generation service rate limit reached. Please try again shortly.'), { status: 429, step: 'rate_limit' })
-      }
-    } catch (err) {
-      if (err.status === 429) throw err
-      console.warn(`[Gemini API Warning] Model ${modelName} fetch failed:`, err.message)
     }
+  } finally {
+    clearTimeout(timeoutId)
   }
 
   if (!response || !response.ok) {
-    console.error('[Gemini API Fatal Error]', lastErrorText)
-    throw Object.assign(
-      new Error('AI caption generation service is temporarily unavailable. Please try again shortly.'),
-      { status: 502, step: 'ai_generation' }
-    )
+    console.warn('[Gemini API Unavailable] Falling back to Tanglish template generator.')
+    return generateFallbackTanglishCaption({ platform, style, spokenLanguage, captionLanguage, videoDescription, transcript })
   }
 
   const data = await response.json()
@@ -161,23 +202,19 @@ Return ONLY valid JSON matching this schema:
 
   const parsed = parseAiJson(rawText)
   if (!parsed) {
-    console.error('[Gemini Malformed Output]', rawText)
-    throw Object.assign(
-      new Error('AI generated malformed output format'),
-      { status: 502, step: 'ai_output_validation' }
-    )
+    console.warn('[Gemini Malformed Output] Falling back to Tanglish template generator.')
+    return generateFallbackTanglishCaption({ platform, style, spokenLanguage, captionLanguage, videoDescription, transcript })
   }
 
-  // Ensure hashtags formatting
   const formattedHashtags = (parsed.hashtags || [])
     .slice(0, 5)
-    .map(h => (h.startsWith('#') ? h : `#${h}`))
+    .map((h) => (h.startsWith('#') ? h : `#${h}`))
 
   return {
     main_caption: parsed.main_caption,
     short_caption: parsed.short_caption,
     hook: parsed.hook,
     cta: parsed.cta,
-    hashtags: formattedHashtags.length > 0 ? formattedHashtags : ['#Tanglish', '#ReelsTelugu', '#IconEditz', '#TeluguCreators', '#Viral']
+    hashtags: formattedHashtags.length > 0 ? formattedHashtags : ['#Tanglish', '#ReelsTelugu', '#IconEditz', '#TeluguCreators', '#Viral'],
   }
 }
