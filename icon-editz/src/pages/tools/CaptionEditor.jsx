@@ -160,7 +160,7 @@ export default function CaptionEditor() {
           >
             <FiArrowLeft size={18} />
           </Link>
-          <span className="text-sm font-bold text-white">Kalakar Caption Editor</span>
+          <span className="text-sm font-bold text-white">Icon Caption Editor</span>
           <span className="px-2 py-0.5 rounded bg-primary/20 text-primary text-[10px] font-semibold">
             {aspectRatio}
           </span>

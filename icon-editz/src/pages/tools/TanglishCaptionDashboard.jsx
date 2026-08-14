@@ -501,7 +501,7 @@ export default function TanglishCaptionDashboard() {
   return (
     <div className="min-h-screen bg-[#090514] text-text font-sans pb-16 selection:bg-primary selection:text-white">
       <Seo
-        title="Icon AI Tanglish Caption Generator & Video Editor | IconEditz"
+        title="Icon Caption Editor | Icon Editz"
         description="Create viral Telugu + English Tanglish captions for Instagram Reels, YouTube Shorts and Facebook Reels with IconEditz AI Caption Editor."
       />
 
@@ -530,61 +530,46 @@ export default function TanglishCaptionDashboard() {
         )}
       </AnimatePresence>
 
-      <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
+      <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 space-y-4">
         
-        {/* HEADER & CREDIT BAR */}
-        <div className="flex flex-col gap-4 rounded-3xl border border-white/10 bg-gradient-to-r from-[#120c24] via-[#170e30] to-[#0f0a1f] p-6 shadow-2xl backdrop-blur-xl sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <div className="flex items-center gap-2 text-[11px] font-semibold text-text-muted">
+        {/* COMPACT APPLICATION TOOLBAR HEADER */}
+        <div className="flex flex-col gap-3 rounded-2xl border border-white/10 bg-[#120c24]/90 px-4 py-3 sm:px-5 sm:py-3.5 shadow-xl backdrop-blur-xl sm:flex-row sm:items-center sm:justify-between">
+          <div className="space-y-0.5">
+            <div className="flex items-center gap-1.5 text-[10px] font-semibold text-text-muted">
               <span>ICON EDITZ</span>
-              <FiChevronRight className="text-[10px]" />
+              <FiChevronRight className="text-[9px]" />
               <span>AI TOOLS</span>
-              <FiChevronRight className="text-[10px]" />
-              <span className="text-primary font-bold">KALAKAR CAPTION EDITOR</span>
+              <FiChevronRight className="text-[9px]" />
+              <span className="text-primary font-bold">ICON CAPTION EDITOR</span>
             </div>
-            <h1 className="mt-2 text-2xl sm:text-3xl font-black text-white tracking-tight flex items-center gap-2.5">
-              <FiZap className="text-primary animate-pulse" /> Kalakar Caption Editor
-            </h1>
-            <p className="mt-1 text-xs text-text-muted">
-              Create powerful Telugu + English Tanglish captions for your videos.
-            </p>
+            <div className="flex items-center gap-2">
+              <h1 className="text-lg sm:text-xl font-extrabold text-white tracking-tight flex items-center gap-2">
+                <FiZap className="text-primary shrink-0" size={18} /> Icon Caption Editor
+              </h1>
+              <span className="hidden md:inline text-xs text-text-muted">• Create powerful Telugu + English Tanglish captions for your videos</span>
+            </div>
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3 shrink-0">
             {isUserAdmin ? (
-              <div className="flex items-center gap-3 p-3.5 rounded-2xl border border-white/10 bg-[#120c24]/90 shadow-xl">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-purple text-white shadow-glow-purple">
-                  <FiZap size={18} />
-                </div>
-                <div>
-                  <div className="flex items-center gap-1.5">
-                    <span className="px-2 py-0.5 rounded bg-primary/20 text-primary border border-primary/30 text-[10px] font-extrabold uppercase">
-                      ADMIN
-                    </span>
-                    <span className="text-xs font-bold text-white">UNLIMITED FREE</span>
-                  </div>
-                </div>
+              <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl border border-white/10 bg-white/5">
+                <span className="px-1.5 py-0.5 rounded bg-primary/20 text-primary border border-primary/30 text-[9px] font-extrabold uppercase">
+                  ADMIN
+                </span>
+                <span className="text-[11px] font-bold text-white">UNLIMITED FREE</span>
               </div>
             ) : (
-              <div className="p-3.5 rounded-2xl border border-white/10 bg-[#120c24]/90 shadow-xl space-y-1">
-                <div className="flex items-center justify-between text-[10px] font-bold text-text-muted uppercase">
-                  <span>AI CREDITS</span>
-                  <span>{usage.available_credits} / 30</span>
-                </div>
-                <div className="w-32 h-1.5 bg-white/10 rounded-full overflow-hidden">
-                  <div 
-                    className="h-full bg-gradient-purple rounded-full"
-                    style={{ width: `${Math.min(100, (usage.available_credits / 30) * 100)}%` }}
-                  />
-                </div>
+              <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl border border-white/10 bg-white/5">
+                <span className="text-[10px] font-bold text-text-muted uppercase">CREDITS:</span>
+                <span className="text-[11px] font-bold text-white">{usage.available_credits} / 30</span>
               </div>
             )}
 
             <Link
               to="/tools/tanglish-caption/history"
-              className="p-2.5 rounded-xl border border-white/10 bg-white/5 text-white hover:bg-white/10 transition text-xs font-semibold flex items-center gap-1.5"
+              className="px-3 py-1.5 rounded-xl border border-white/10 bg-white/5 text-white hover:bg-white/10 transition text-xs font-semibold flex items-center gap-1.5"
             >
-              <FiClock size={16} /> History
+              <FiClock size={14} /> History
             </Link>
           </div>
         </div>
