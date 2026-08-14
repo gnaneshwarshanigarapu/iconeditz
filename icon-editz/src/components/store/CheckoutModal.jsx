@@ -133,14 +133,7 @@ export default function CheckoutModal({ product, onClose }) {
     }
   };
 
-  const driveUrl =
-    purchase?.driveUrl ||
-    purchase?.drive_url ||
-    product?.driveUrl ||
-    product?.drive_url ||
-    product?.google_drive_url ||
-    (purchase?.downloadUrl?.includes('drive.google.com') ? purchase.downloadUrl : null) ||
-    ((product?.downloadUrl || product?.zip_path || '').includes('drive.google.com') ? (product.downloadUrl || product.zip_path) : null)
+  const driveUrl = purchase?.downloadUrl || product?.downloadUrl || product?.zip_path || null
 
   const r2UrlOrKey =
     purchase?.r2Url ||

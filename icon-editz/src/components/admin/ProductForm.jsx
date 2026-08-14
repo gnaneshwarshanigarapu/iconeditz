@@ -45,7 +45,6 @@ export default function ProductForm({ mode = 'create', initialData = {}, onSubmi
     seo_title: initialData.seoTitle || initialData.seo_title || '',
     seo_description: initialData.seoDescription || initialData.seo_description || initialData.meta_description || '',
     published: initialData.published !== undefined ? Boolean(initialData.published) : true,
-    payment_link: initialData.paymentLink || initialData.payment_link || initialData.razorpayPaymentLinkUrl || '',
   })
 
   const [newFeature, setNewFeature] = useState('')
@@ -91,7 +90,6 @@ export default function ProductForm({ mode = 'create', initialData = {}, onSubmi
         seo_title: initialData.seoTitle || initialData.seo_title || '',
         seo_description: initialData.seoDescription || initialData.seo_description || initialData.meta_description || '',
         published: initialData.published !== undefined ? Boolean(initialData.published) : true,
-        payment_link: initialData.paymentLink || initialData.payment_link || initialData.razorpayPaymentLinkUrl || '',
       })
     }
   }, [initialData])

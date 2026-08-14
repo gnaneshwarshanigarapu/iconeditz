@@ -7,20 +7,14 @@ const ProductsContext = createContext(null)
 export function ProductsProvider({ children }) {
   const normalize = (product) => {
     if (!product || typeof product !== 'object') return null
-    const rawDrive = product.drive_url || product.driveUrl || product.google_drive_url || product.googleDriveLink || product.driveLink || ''
-    const rawZip = product.zip_path || product.downloadUrl || product.download_url || ''
-    const driveUrl = rawDrive || (rawZip.includes('drive.google.com') ? rawZip : '')
+    const rawZip = product.zip_path || ''
     const downloadKey = product.download_key || product.r2_object_key || product.downloadKey || null
-    const downloadUrl = rawZip.includes('drive.google.com') ? '' : rawZip
+    const downloadUrl = rawZip
     const paymentLinkUrl = getProductPaymentLink(product)
     const privateDownloadUrl = getPrivateDownloadUrl(product)
 
     const paymentLinkId =
-      product.payment_link_id ||
-      product.paymentLinkId ||
-      product.razorpay_payment_link_id ||
-      product.razorpayPaymentLinkId ||
-      null
+      product.payment_link_id || product.paymentLinkId || null
 
     return {
       ...product,
@@ -35,11 +29,7 @@ export function ProductsProvider({ children }) {
       price: Number(product.price || 0),
       discountPrice: product.discountPrice ?? product.discount_price ?? product.salePrice ?? product.sale_price ?? null,
       salePrice: product.discountPrice ?? product.discount_price ?? product.salePrice ?? product.sale_price ?? null,
-      driveUrl: driveUrl || '',
-      drive_url: driveUrl || '',
-      google_drive_url: driveUrl || '',
       downloadUrl: downloadUrl || '',
-      download_url: downloadUrl || '',
       zip_path: downloadUrl || '',
       privateDownloadUrl,
       downloadKey,
@@ -47,13 +37,8 @@ export function ProductsProvider({ children }) {
       r2_object_key: downloadKey,
       paymentLinkUrl,
       payment_link_url: paymentLinkUrl,
-      paymentLink: paymentLinkUrl,
-      payment_link: paymentLinkUrl,
-      razorpay_payment_link_url: paymentLinkUrl,
       paymentLinkId,
       payment_link_id: paymentLinkId,
-      razorpayPaymentLinkId: paymentLinkId,
-      razorpay_payment_link_id: paymentLinkId,
       published: Boolean(product.published ?? (product.status === 'published')),
     }
   }
@@ -75,7 +60,6 @@ export function ProductsProvider({ children }) {
   const toRecord = (product) => ({
     ...product,
     thumbnail_path: product.thumbnail || product.thumbnailUrl || product.image || null,
-    drive_url: product.driveUrl || product.drive_url || product.google_drive_url || (product.downloadUrl?.includes('drive.google.com') ? product.downloadUrl : null),
     download_key: product.downloadKey || product.download_key || product.r2_object_key || null,
     // Never include payment fields in ordinary product updates. The dedicated
     // endpoint owns them, preventing an edit from clearing a stored link.

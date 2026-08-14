@@ -37,21 +37,9 @@ const slugify = (value) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/(^-|-$)/g, '') || 'product'
 
-export const getProductPaymentLink = (product = {}) =>
-  product.payment_link_url ||
-  product.payment_link ||
-  product.razorpay_payment_link_url ||
-  product.razorpay_payment_link ||
-  product.payment_url ||
-  ''
+export const getProductPaymentLink = (product = {}) => product.payment_link_url || ''
 
-export const getPrivateDownloadUrl = (product = {}) =>
-  product.private_download_url ||
-  product.zip_path ||
-  product.download_url ||
-  product.drive_url ||
-  product.google_drive_url ||
-  ''
+export const getPrivateDownloadUrl = (product = {}) => product.zip_path || ''
 
 async function uniqueSlug(value, excludeId) {
   const base = slugify(value)
@@ -103,9 +91,9 @@ function sanitizeCoreProductPayload(body) {
     const thumb = body.thumbnail ?? body.thumbnail_path ?? body.thumbnailUrl
     payload.thumbnail_path = thumb ? String(thumb).trim() : null
   }
-  if (body.privateDownloadUrl !== undefined || body.downloadUrl !== undefined || body.zip_path !== undefined || body.download_url !== undefined) {
+  if (body.privateDownloadUrl !== undefined) {
     // Live schema uses zip_path as the established private-download column.
-    const zip = body.privateDownloadUrl ?? body.downloadUrl ?? body.zip_path ?? body.download_url
+    const zip = body.privateDownloadUrl
     payload.zip_path = zip ? String(zip).trim() : null
   }
   if (body.download_key !== undefined || body.downloadKey !== undefined || body.r2_object_key !== undefined) {
@@ -190,9 +178,7 @@ function formatProductRecord(p) {
   const paymentLinkUrl = getProductPaymentLink(p) || null
 
   const paymentLinkId =
-    p.payment_link_id ||
-    p.razorpay_payment_link_id ||
-    null
+    p.payment_link_id || null
 
   const downloadUrl = getPrivateDownloadUrl(p)
 
@@ -215,7 +201,6 @@ function formatProductRecord(p) {
     discountPrice: p.discount_price ?? p.price ?? 0,
     description: p.description || '',
     downloadUrl,
-    download_url: downloadUrl,
     privateDownloadUrl: downloadUrl,
     thumbnail: p.thumbnail_path || p.thumbnail || '/assets/images/og-icon-editz.png',
     thumbnailUrl: p.thumbnail_path || p.thumbnail || '/assets/images/og-icon-editz.png',
@@ -345,7 +330,7 @@ async function handleCreatePaymentLink(req, res) {
       reused: true,
       existing: true,
       productId: product.id,
-      paymentLinkId: product.payment_link_id || product.razorpay_payment_link_id || null,
+      paymentLinkId: product.payment_link_id || null,
       paymentLinkUrl: existingPaymentLink,
       payment_link_url: existingPaymentLink,
     })
@@ -365,7 +350,7 @@ async function handleCreatePaymentLink(req, res) {
       reused: true,
       existing: true,
       productId: product.id,
-      paymentLinkId: doubleCheck.payment_link_id || doubleCheck.razorpay_payment_link_id || null,
+      paymentLinkId: doubleCheck.payment_link_id || null,
       paymentLinkUrl: doubleCheckPaymentLink,
       payment_link_url: doubleCheckPaymentLink,
     })

@@ -76,7 +76,7 @@ export default function ProductList() {
     setMessage('')
     try {
       const res = await createPaymentLink(product.id)
-      const linkUrl = res.payment_link_url || res.paymentLinkUrl || res.payment_link || res.paymentLink
+      const linkUrl = res.payment_link_url || res.paymentLinkUrl
 
       setItems((prev) =>
         prev.map((item) =>
@@ -85,9 +85,6 @@ export default function ProductList() {
                 ...item,
                 payment_link_url: linkUrl,
                 paymentLinkUrl: linkUrl,
-                payment_link: linkUrl,
-                paymentLink: linkUrl,
-                razorpay_payment_link_url: linkUrl,
               }
             : item,
         ),
