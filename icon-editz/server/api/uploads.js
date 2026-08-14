@@ -37,6 +37,27 @@ const upload = multer({
 
 export const config = { api: { bodyParser: false } }
 
+function normalizeUrl(url = '') {
+  if (!url) return ''
+  try {
+    const u = new URL(url)
+    u.search = ''
+    u.hash = ''
+    return u.toString().replace(/\/$/, '')
+  } catch {
+    return String(url).split('?')[0].split('#')[0].replace(/\/$/, '')
+  }
+}
+
+function getBaseSlug(filenameOrPath = '') {
+  let name = String(filenameOrPath).split('/').pop() || ''
+  name = name.split('?')[0].split('#')[0]
+  name = name.replace(/^[0-9]{10,14}-[a-f0-9]{6,12}-/i, '')
+  name = name.replace(/(\.mp4|\.webm|\.mov|\.mkv|\.avi)?\.opt(\.mp4|\.webm|\.mov|\.mkv|\.avi)?$/i, '')
+  name = name.replace(/\.(mp4|webm|mov|mkv|ogg|avi|jpeg|jpg|png|webp|gif|svg|zip|pdf|rar|7z)$/i, '')
+  return name.toLowerCase().trim()
+}
+
 function detectMediaType(nameOrUrl = '', mimeType = '') {
   const str = String(nameOrUrl || '').toLowerCase()
   const mime = String(mimeType || '').toLowerCase()
@@ -66,20 +87,63 @@ function detectMediaType(nameOrUrl = '', mimeType = '') {
   return 'other'
 }
 
-function getCleanFileName(urlOrPath) {
-  if (!urlOrPath) return 'unnamed-file'
-  try {
-    const u = new URL(urlOrPath)
-    return u.pathname.split('/').pop() || 'unnamed-file'
-  } catch {
-    return String(urlOrPath).split('/').pop() || 'unnamed-file'
+function deduplicateMediaAssets(rawAssets = []) {
+  const assetMap = new Map()
+
+  for (const item of rawAssets) {
+    if (!item) continue
+    const url = item.url || item.key || ''
+    if (!url) continue
+
+    const normUrl = normalizeUrl(url)
+    const type = item.type || detectMediaType(item.name || url, item.mimeType)
+    const slug = getBaseSlug(item.name || item.key || url)
+    const ext = (item.name || url).split('?')[0].split('.').pop()?.toLowerCase() || ''
+
+    const canonicalId = slug ? `${type}:${slug}` : `url:${normUrl}`
+
+    if (!assetMap.has(canonicalId)) {
+      const cleanTitle = slug
+        ? slug.replace(/[-_]/g, ' ').replace(/\b\w/g, (l) => l.toUpperCase())
+        : (item.name || 'Untitled')
+
+      assetMap.set(canonicalId, {
+        id: canonicalId,
+        canonicalId,
+        key: item.key || normUrl,
+        name: item.name || `${slug}.${ext}`,
+        displayName: cleanTitle,
+        url: normUrl,
+        type,
+        mimeType: item.mimeType || (type === 'video' ? `video/${ext}` : type === 'image' ? `image/${ext}` : 'application/octet-stream'),
+        extension: ext,
+        size: item.size || 0,
+        storageProvider: item.storageProvider || (process.env.STORAGE_PROVIDER === 'r2' ? 'Cloudflare R2' : 'Supabase Storage'),
+        storagePath: item.storagePath || item.key || normUrl,
+        updatedAt: item.updatedAt || new Date().toISOString(),
+        createdAt: item.createdAt || new Date().toISOString(),
+        variantsCount: 1,
+      })
+    } else {
+      const existing = assetMap.get(canonicalId)
+      existing.variantsCount = (existing.variantsCount || 1) + 1
+
+      if (item.size && (!existing.size || item.size > existing.size)) {
+        existing.size = item.size
+      }
+      if (normUrl.includes('.opt.') && !existing.url.includes('.opt.')) {
+        existing.url = normUrl
+      }
+    }
   }
+
+  return Array.from(assetMap.values())
 }
 
 export default withApi(['POST', 'DELETE', 'GET'], async (req, res) => {
   if (req.method === 'GET') {
     try {
-      // 1. Fetch storage items recursively from storage service
+      // 1. Fetch storage items recursively
       const storageItems = await storageService.list({ folder: '' }).catch(() => [])
 
       // 2. Fetch media/video references from CMS tables (page_content, products, projects)
@@ -104,7 +168,6 @@ export default withApi(['POST', 'DELETE', 'GET'], async (req, res) => {
         projects = data || []
       } catch {}
 
-      // Extract URLs from page_content
       for (const p of pages || []) {
         const str = JSON.stringify(p.content_json || {})
         const matches = str.match(/https?:\/\/[^"\s]+\.(mp4|webm|mov|mkv|ogg|avi|jpg|jpeg|png|webp|gif|svg|zip|pdf)/gi)
@@ -113,71 +176,46 @@ export default withApi(['POST', 'DELETE', 'GET'], async (req, res) => {
         }
       }
 
-      // Extract URLs from products
       for (const prod of products || []) {
         if (prod.demo_video) cmsUrls.add(prod.demo_video)
         if (prod.video_thumbnail_url) cmsUrls.add(prod.video_thumbnail_url)
         if (prod.thumbnail_path) cmsUrls.add(prod.thumbnail_path)
       }
 
-      // Extract URLs from projects
       for (const proj of projects || []) {
         if (proj.video_url) cmsUrls.add(proj.video_url)
         if (proj.thumbnail) cmsUrls.add(proj.thumbnail)
       }
 
-      // 3. Consolidate & normalize assets
-      const urlMap = new Map()
+      // 3. Raw items collection
+      const rawList = []
 
-      // Add storage items
       for (const item of storageItems) {
-        const url = item.url
-        if (!url) continue
-        const filename = item.name || getCleanFileName(url)
-        const type = detectMediaType(filename, item.type)
-        const ext = filename.split('.').pop()?.toLowerCase() || ''
-
-        urlMap.set(url, {
-          id: item.key || url,
-          key: item.key || url,
-          name: filename,
-          url,
-          type,
-          mimeType: item.type || (type === 'video' ? `video/${ext}` : type === 'image' ? `image/${ext}` : 'application/octet-stream'),
-          extension: ext,
-          size: item.size || 0,
+        if (!item.url) continue
+        rawList.push({
+          key: item.key,
+          name: item.name,
+          url: item.url,
+          size: item.size,
+          updatedAt: item.updatedAt,
           storageProvider: process.env.STORAGE_PROVIDER === 'r2' ? 'Cloudflare R2' : 'Supabase Storage',
-          storagePath: item.key,
-          updatedAt: item.updatedAt || new Date().toISOString(),
-          createdAt: item.updatedAt || new Date().toISOString(),
         })
       }
 
-      // Add CMS-referenced URLs if not already in storage list
       for (const url of Array.from(cmsUrls)) {
-        if (!url || urlMap.has(url)) continue
-        const filename = getCleanFileName(url)
-        const type = detectMediaType(filename)
-        const ext = filename.split('.').pop()?.toLowerCase() || ''
-
-        urlMap.set(url, {
-          id: url,
+        rawList.push({
           key: url,
-          name: filename,
+          name: url.split('/').pop() || 'cms-media',
           url,
-          type,
-          mimeType: type === 'video' ? `video/${ext}` : type === 'image' ? `image/${ext}` : 'application/octet-stream',
-          extension: ext,
           size: 0,
           storageProvider: 'CMS Media Reference',
-          storagePath: url,
-          updatedAt: new Date().toISOString(),
-          createdAt: new Date().toISOString(),
         })
       }
 
-      const normalizedList = Array.from(urlMap.values())
-      return res.status(200).json({ success: true, data: normalizedList })
+      // 4. Deduplicate using canonical ID strategy
+      const deduplicatedList = deduplicateMediaAssets(rawList)
+
+      return res.status(200).json({ success: true, data: deduplicatedList })
     } catch (err) {
       console.error('[GET /api/uploads] Error retrieving media library:', err.message)
       throw Object.assign(new Error(`Failed to load media library: ${err.message}`), { status: 500 })

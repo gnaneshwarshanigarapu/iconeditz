@@ -3,11 +3,9 @@ import { useQuery } from '@tanstack/react-query'
 import {
   FiUploadCloud,
   FiSearch,
-  FiFilter,
   FiTrash2,
   FiCopy,
   FiCheck,
-  FiImage,
   FiVideo,
   FiFileText,
   FiFolder,
@@ -19,6 +17,7 @@ import {
   FiAlertTriangle,
 } from 'react-icons/fi'
 import ConfirmDialog from '../../components/admin/ConfirmDialog'
+import VideoPreviewModal from '../../components/common/VideoPreviewModal'
 
 function getMediaType(item) {
   if (item.type) return item.type
@@ -54,7 +53,7 @@ export default function MediaLibraryPage() {
   const [previewItem, setPreviewItem] = useState(null)
   const [deleteModalOpen, setDeleteModalOpen] = useState(false)
 
-  // Fetch items from /api/uploads
+  // Fetch items from /api/uploads (backend already deduplicates via canonical ID)
   const { data: rawMediaItems = [], isLoading, isError, error, refetch } = useQuery({
     queryKey: ['mediaLibraryFilesFull'],
     queryFn: async () => {
@@ -142,7 +141,7 @@ export default function MediaLibraryPage() {
 
   const filteredItems = useMemo(() => {
     return mediaItems.filter((item) => {
-      const name = (item.name || '').toLowerCase()
+      const name = (item.displayName || item.name || '').toLowerCase()
       const url = (item.url || '').toLowerCase()
       const q = search.toLowerCase().trim()
       const matchesSearch = !q || name.includes(q) || url.includes(q)
@@ -165,7 +164,7 @@ export default function MediaLibraryPage() {
           </div>
           <div>
             <h2 className="text-base font-bold text-white">Media Asset Library</h2>
-            <p className="text-xs text-text-muted">Cloudflare R2 & Supabase Storage file assets ({counts.all} total)</p>
+            <p className="text-xs text-text-muted">Cloudflare R2 & Supabase Storage file assets ({counts.all} unique assets)</p>
           </div>
         </div>
 
@@ -271,12 +270,13 @@ export default function MediaLibraryPage() {
       ) : (
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
           {filteredItems.map((item) => {
-            const isSelected = selectedItems.has(item.key)
+            const isSelected = selectedItems.has(item.key || item.canonicalId)
             const type = item.normalizedType
+            const reactKey = item.canonicalId || item.id || item.key || item.url
 
             return (
               <div
-                key={item.key || item.url}
+                key={reactKey}
                 onClick={() => setPreviewItem(item)}
                 className={`group relative flex aspect-square flex-col justify-between overflow-hidden rounded-2xl border p-2 shadow-lg transition-all duration-300 cursor-pointer ${
                   isSelected
@@ -287,7 +287,7 @@ export default function MediaLibraryPage() {
                 {/* Media Preview Container */}
                 <div className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-xl bg-black/40">
                   {type === 'image' ? (
-                    <img src={item.url} alt={item.name} className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" />
+                    <img src={item.url} alt={item.displayName || item.name} className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" />
                   ) : type === 'video' ? (
                     <div className="relative h-full w-full flex items-center justify-center bg-black/80">
                       <video
@@ -302,14 +302,14 @@ export default function MediaLibraryPage() {
                           <FiPlay className="ml-0.5 text-lg" />
                         </div>
                         <span className="mt-1 text-[9px] font-bold text-white/90 truncate max-w-[90%] px-1 bg-black/60 rounded px-1.5 py-0.5">
-                          {item.name}
+                          {item.displayName || item.name}
                         </span>
                       </div>
                     </div>
                   ) : (
                     <div className="flex flex-col items-center justify-center p-2 text-center">
                       <FiFileText className="text-3xl text-amber-400 mb-1" />
-                      <span className="text-[10px] text-text-muted truncate max-w-full px-1 font-mono">{item.name}</span>
+                      <span className="text-[10px] text-text-muted truncate max-w-full px-1 font-mono">{item.displayName || item.name}</span>
                     </div>
                   )}
 
@@ -324,7 +324,7 @@ export default function MediaLibraryPage() {
                 {/* Selection Checkbox */}
                 <button
                   type="button"
-                  onClick={(e) => toggleSelectItem(item.key, e)}
+                  onClick={(e) => toggleSelectItem(item.key || item.canonicalId, e)}
                   className="absolute top-3 left-3 z-20 text-white drop-shadow-md"
                 >
                   {isSelected ? (
@@ -363,47 +363,17 @@ export default function MediaLibraryPage() {
 
       {/* Asset Preview Modal */}
       {previewItem && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-4">
-          <div className="w-full max-w-3xl rounded-2xl border border-white/10 bg-[#120c24] p-6 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between border-b border-white/10 pb-4">
-              <div>
-                <h3 className="text-base font-bold text-white truncate max-w-lg">{previewItem.name}</h3>
-                <p className="text-xs text-text-muted mt-0.5">
-                  {previewItem.storageProvider || 'Supabase Storage'} {previewItem.size ? `• ${formatBytes(previewItem.size)}` : ''}
-                </p>
-              </div>
-              <button onClick={() => setPreviewItem(null)} className="text-text-muted hover:text-white text-xl p-1">
-                ✕
-              </button>
-            </div>
-
-            <div className="flex aspect-video w-full items-center justify-center overflow-hidden rounded-xl bg-black/80 border border-white/10">
-              {previewItem.normalizedType === 'image' ? (
-                <img src={previewItem.url} alt={previewItem.name} className="h-full w-full object-contain" />
-              ) : previewItem.normalizedType === 'video' ? (
-                <video src={previewItem.url} controls preload="auto" className="h-full w-full object-contain" />
-              ) : (
-                <div className="text-center p-8">
-                  <FiFileText className="mx-auto text-5xl text-amber-400 mb-2" />
-                  <p className="text-xs text-text-muted">Document / ZIP Archive</p>
-                </div>
-              )}
-            </div>
-
-            <div className="flex flex-col gap-2 rounded-xl bg-white/[0.03] p-3 text-xs font-mono text-text-muted border border-white/5">
-              <div className="flex items-center justify-between">
-                <span>Public Asset URL:</span>
-                <button
-                  onClick={(e) => copyToClipboard(previewItem.url, e)}
-                  className="flex items-center gap-1 text-primary hover:underline font-bold"
-                >
-                  <FiCopy /> {copiedUrl === previewItem.url ? 'Copied to Clipboard!' : 'Copy Link'}
-                </button>
-              </div>
-              <span className="truncate text-emerald-400 bg-black/40 p-2 rounded border border-white/5">{previewItem.url}</span>
-            </div>
-          </div>
-        </div>
+        <VideoPreviewModal
+          isOpen={!!previewItem}
+          onClose={() => setPreviewItem(null)}
+          src={previewItem.url}
+          poster={previewItem.thumbnailUrl}
+          title={previewItem.displayName || previewItem.name}
+          subtitle={`${(previewItem.normalizedType || 'MEDIA').toUpperCase()} • ${formatBytes(previewItem.size)}`}
+          storageProvider={previewItem.storageProvider || 'Supabase Storage'}
+          formattedSize={formatBytes(previewItem.size)}
+          url={previewItem.url}
+        />
       )}
 
       {/* Delete Confirmation Dialog */}

@@ -97,31 +97,7 @@ export default function ProductDetail() {
       </div>
       <div className="grid grid-cols-1 gap-12 lg:grid-cols-2">
         <div>
-          <div className="group relative aspect-video overflow-hidden rounded-xl border border-white/10 bg-surface-dark">
-            {isPlaying && demoVideo ? (
-              <video src={demoVideo} className="h-full w-full object-cover" controls autoPlay onEnded={() => setIsPlaying(false)} />
-            ) : (
-              <>
-                <img
-                  src={image}
-                  alt={title}
-                  className="h-full w-full object-cover"
-                  onError={(event) => {
-                    event.currentTarget.src = fallbackImage
-                  }}
-                />
-                {demoVideo && (
-                  <button
-                    onClick={() => setIsPlaying(true)}
-                    className="absolute inset-0 flex items-center justify-center bg-black/40 transition-colors group-hover:bg-black/20"
-                    aria-label="Play demo video"
-                  >
-                    <span className="grid h-16 w-16 place-items-center rounded-full bg-primary text-white shadow-lg">▶</span>
-                  </button>
-                )}
-              </>
-            )}
-          </div>
+          <ProductVideoPlayer demoVideo={demoVideo} image={image} title={title} fallbackImage={fallbackImage} />
           <div className="mt-8 rounded-xl border border-white/5 bg-surface p-6">
             <h3 className="mb-4 text-xl font-bold text-white">Features</h3>
             <ul className="space-y-3 text-text-muted">
@@ -190,6 +166,60 @@ export default function ProductDetail() {
         </div>
       )}
       {showCheckout && <CheckoutModal product={product} onClose={() => setShowCheckout(false)} />}
+    </div>
+  )
+}
+
+function ProductVideoPlayer({ demoVideo, image, title, fallbackImage }) {
+  const [isPlaying, setIsPlaying] = useState(false)
+  const [aspectStyle, setAspectStyle] = useState('16 / 9')
+  const [isPortrait, setIsPortrait] = useState(false)
+
+  const handleMetadata = (e) => {
+    const v = e.currentTarget
+    if (v.videoWidth && v.videoHeight) {
+      setAspectStyle(`${v.videoWidth} / ${v.videoHeight}`)
+      setIsPortrait(v.videoWidth / v.videoHeight < 0.85)
+    }
+  }
+
+  return (
+    <div
+      className={`group relative overflow-hidden rounded-xl border border-white/10 bg-black/90 flex items-center justify-center transition-all ${
+        isPortrait ? 'max-w-[360px] sm:max-w-[400px] mx-auto' : 'w-full aspect-video'
+      }`}
+      style={isPortrait ? { aspectRatio: aspectStyle } : undefined}
+    >
+      {isPlaying && demoVideo ? (
+        <video
+          src={demoVideo}
+          controls
+          autoPlay
+          onLoadedMetadata={handleMetadata}
+          onEnded={() => setIsPlaying(false)}
+          className="h-full w-full object-contain"
+        />
+      ) : (
+        <>
+          <img
+            src={image}
+            alt={title}
+            className={`h-full w-full ${isPortrait ? 'object-contain' : 'object-cover'}`}
+            onError={(event) => {
+              event.currentTarget.src = fallbackImage
+            }}
+          />
+          {demoVideo && (
+            <button
+              onClick={() => setIsPlaying(true)}
+              className="absolute inset-0 flex items-center justify-center bg-black/40 transition-colors group-hover:bg-black/20"
+              aria-label="Play demo video"
+            >
+              <span className="grid h-16 w-16 place-items-center rounded-full bg-primary text-white shadow-lg">▶</span>
+            </button>
+          )}
+        </>
+      )}
     </div>
   )
 }

@@ -74,6 +74,15 @@ export default function CmsVideo({
     }
   }
 
+  const [detectedRatio, setDetectedRatio] = useState(null)
+
+  const handleLoadedMetadata = (e) => {
+    const v = e.currentTarget
+    if (v.videoWidth && v.videoHeight) {
+      setDetectedRatio(`${v.videoWidth} / ${v.videoHeight}`)
+    }
+  }
+
   // Calculate Aspect Ratio container classes
   const aspectClass =
     aspectRatio === '16:9'
@@ -82,7 +91,9 @@ export default function CmsVideo({
       ? 'aspect-[9/16]'
       : aspectRatio === '1:1'
       ? 'aspect-square'
-      : 'aspect-auto min-h-[220px]'
+      : detectedRatio
+      ? ''
+      : 'aspect-video'
 
   const objectFitClass = fitMode === 'cover' ? 'object-cover' : 'object-contain'
 
@@ -90,6 +101,7 @@ export default function CmsVideo({
     <div
       ref={containerRef}
       className={`relative w-full overflow-hidden bg-[#07040e] rounded-xl flex items-center justify-center ${aspectClass} ${className}`}
+      style={aspectRatio === 'auto' && detectedRatio ? { aspectRatio: detectedRatio } : undefined}
     >
       {resolvedVideo ? (
         <>
@@ -103,6 +115,7 @@ export default function CmsVideo({
             controls={isAutoplay ? Boolean(showControls) : hasStarted ? Boolean(showControls) : false}
             playsInline={playsInline}
             preload="metadata"
+            onLoadedMetadata={handleLoadedMetadata}
             onPlay={() => { setIsPlaying(true); setHasStarted(true) }}
             onPause={() => setIsPlaying(false)}
             className={`h-full w-full ${objectFitClass} transition-opacity duration-300`}
