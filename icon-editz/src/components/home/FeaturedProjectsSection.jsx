@@ -1,8 +1,10 @@
-import React, { memo } from 'react'
+import React, { memo, useState } from 'react'
 import { motion } from 'framer-motion'
 import { ArrowRight } from 'lucide-react'
+import { FiPlay } from 'react-icons/fi'
 import SectionShell from './SectionShell'
-import CmsVideo from '../common/CmsVideo'
+import VideoPreviewModal from '../common/VideoPreviewModal'
+import { resolveVideoUrl, resolveMediaUrl } from '../../utils/media'
 
 const cardMotion = {
   hidden: { opacity: 0, y: 20 },
@@ -10,6 +12,8 @@ const cardMotion = {
 }
 
 const FeaturedProjectsSection = memo(function FeaturedProjectsSection({ visibleProjects = [], content = {} }) {
+  const [selectedProject, setSelectedProject] = useState(null)
+
   const eyebrow = content.eyebrow || 'PORTFOLIO'
   const title = content.heading || 'Featured Projects'
   const description = content.description || 'Explore recent motion graphics, color grading, and editorial projects crafted for creators and brands.'
@@ -18,46 +22,90 @@ const FeaturedProjectsSection = memo(function FeaturedProjectsSection({ visibleP
 
   return (
     <SectionShell id="projects-home" eyebrow={eyebrow} title={title} description={description}>
-      <div className="grid gap-6 md:grid-cols-3">
-        {visibleProjects.map((project, index) => (
-          <motion.div
-            key={project.id || project.title || index}
-            variants={cardMotion}
-            transition={{ duration: 0.35, delay: index * 0.05 }}
-            className="group rounded-2xl border border-[#292033] bg-[#110D18] overflow-hidden hover:border-[#46315C] transition-all h-full flex flex-col shadow-sm"
-          >
-            <CmsVideo
-              videoUrl={project.videoUrl || project.video}
-              thumbnailUrl={project.thumbnailUrl || project.thumbnail || project.image_url || project.image}
-              aspectRatio={project.aspectRatio || '16:9'}
-              fitMode={project.fitMode || 'contain'}
-              autoplay={Boolean(project.autoplay ?? project.videoSettings?.autoplay ?? false)}
-              muted={Boolean((project.autoplay ?? project.videoSettings?.autoplay ?? false) ? true : (project.muted ?? project.videoSettings?.muted ?? true))}
-              loop={Boolean(project.loop ?? project.videoSettings?.loop ?? false)}
-              showControls={Boolean(project.showControls ?? project.videoSettings?.controls ?? true)}
-              playsInline
-              title={project.title}
-            />
+      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        {visibleProjects.map((project, index) => {
+          const videoSrc = resolveVideoUrl(project.videoUrl || project.video || project.demo_video || '')
+          const posterSrc = resolveMediaUrl(project.thumbnailUrl || project.thumbnail || project.image_url || project.image || '')
 
-            <div className="p-6 flex-1 flex flex-col justify-between">
-              <div>
-                <p className="text-[#8B4DFF] text-xs font-semibold uppercase tracking-wider mb-1">
-                  {project.category || 'Featured'}
-                </p>
-                <h3 className="text-lg font-bold text-[#FFFFFF] mb-2">{project.title}</h3>
-                <p className="text-[#B8B2C2] text-xs leading-relaxed line-clamp-2">{project.description}</p>
-              </div>
-
-              <a
-                href="/projects"
-                className="mt-6 inline-flex items-center gap-2 text-xs font-bold text-[#8B4DFF] hover:underline"
+          return (
+            <motion.div
+              key={project.id || project.title || index}
+              variants={cardMotion}
+              transition={{ duration: 0.35, delay: index * 0.05 }}
+              className="group flex flex-col h-full"
+            >
+              <div
+                className="rounded-2xl border border-[#292033] bg-[#110D18] overflow-hidden hover:border-[#46315C] transition-all h-full flex flex-col shadow-sm cursor-pointer"
+                onClick={() => setSelectedProject(project)}
               >
-                <span>View Details</span> <ArrowRight className="h-3.5 w-3.5" />
-              </a>
-            </div>
-          </motion.div>
-        ))}
+                {/* Fixed Responsive 16:9 Thumbnail Area */}
+                <div className="relative aspect-video w-full overflow-hidden bg-[#07040e]">
+                  {posterSrc ? (
+                    <img
+                      src={posterSrc}
+                      alt={project.title}
+                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                    />
+                  ) : videoSrc ? (
+                    <video
+                      src={videoSrc}
+                      preload="metadata"
+                      muted
+                      playsInline
+                      className="h-full w-full object-cover opacity-85 group-hover:opacity-100 transition-opacity"
+                    />
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center p-6 text-center text-xs font-semibold text-[#777080]">
+                      No preview available
+                    </div>
+                  )}
+
+                  {/* Centered Circular Purple Play Button */}
+                  <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/30 transition-opacity duration-300 group-hover:bg-black/15">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#8B4DFF] text-white shadow-xl shadow-[#8B4DFF]/40 transition-transform duration-300 group-hover:scale-110">
+                      <FiPlay className="text-xl ml-0.5 fill-white text-white" />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="p-6 flex-1 flex flex-col justify-between">
+                  <div>
+                    <p className="text-[#8B4DFF] text-xs font-semibold uppercase tracking-wider mb-1">
+                      {project.category || 'Featured'}
+                    </p>
+                    <h3 className="text-lg font-bold text-[#FFFFFF] mb-2 line-clamp-1">{project.title}</h3>
+                    <p className="text-[#B8B2C2] text-xs leading-relaxed line-clamp-2">{project.description}</p>
+                  </div>
+
+                  <a
+                    href="/projects"
+                    onClick={(e) => e.stopPropagation()}
+                    className="mt-6 inline-flex items-center gap-2 text-xs font-bold text-[#8B4DFF] hover:underline"
+                  >
+                    <span>View Details</span> <ArrowRight className="h-3.5 w-3.5" />
+                  </a>
+                </div>
+              </div>
+            </motion.div>
+          )
+        })}
       </div>
+
+      {/* Video Preview Modal */}
+      {selectedProject && (
+        <VideoPreviewModal
+          isOpen={!!selectedProject}
+          onClose={() => setSelectedProject(null)}
+          src={resolveVideoUrl(selectedProject.videoUrl || selectedProject.video || selectedProject.demo_video || '')}
+          poster={resolveMediaUrl(selectedProject.thumbnailUrl || selectedProject.thumbnail || selectedProject.image_url || selectedProject.image || '')}
+          title={selectedProject.title}
+          category={selectedProject.category}
+          client={selectedProject.client}
+          description={selectedProject.description}
+          tags={selectedProject.tags}
+          projectLink={selectedProject.projectLink || selectedProject.url}
+        />
+      )}
     </SectionShell>
   )
 })
