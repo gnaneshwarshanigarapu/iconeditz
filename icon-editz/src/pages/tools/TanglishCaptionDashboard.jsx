@@ -1,5 +1,5 @@
 // src/pages/tools/TanglishCaptionDashboard.jsx
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useState, useEffect, useRef, useMemo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Link, useNavigate } from 'react-router-dom'
 import { 
@@ -11,6 +11,13 @@ import {
 import { useAuth } from '../../hooks/useAuth'
 import CaptionPricingModal from '../../components/tools/CaptionPricingModal'
 import Seo from '../../components/Seo'
+
+// Utility for precise video & caption timing
+import {
+  parseTimeToSeconds,
+  formatSecondsToTime,
+  createTimedSegmentsFromText,
+} from '../../utils/captionTiming'
 
 // Sub-components
 import CaptionPresetsGrid, { CAPTION_PRESETS } from '../../components/tools/caption/CaptionPresetsGrid'
@@ -100,13 +107,15 @@ export default function TanglishCaptionDashboard() {
     hashtags: [],
   })
 
-  // Segments state
+  // Segments state & Single Source of Truth
   const [segments, setSegments] = useState([])
   const [activeSegmentId, setActiveSegmentId] = useState(null)
 
-  // Video Player Controls
+  // Video Player Controls & Time Sync Source
+  const videoRef = useRef(null)
   const [currentTime, setCurrentTime] = useState(0)
   const [isPlaying, setIsPlaying] = useState(false)
+  const [isMuted, setIsMuted] = useState(false)
 
   // Feedback & Dialogs
   const [toastMessage, setToastMessage] = useState('')
@@ -114,6 +123,105 @@ export default function TanglishCaptionDashboard() {
   const [isRegenConfirmOpen, setIsRegenConfirmOpen] = useState(false)
 
   const fileInputRef = useRef(null)
+
+  // Calculate active caption segment based on video currentTime
+  const activeSegment = useMemo(() => {
+    if (!segments || segments.length === 0) return null
+    return (
+      segments.find((s) => {
+        const start = parseTimeToSeconds(s.startTime)
+        const end = parseTimeToSeconds(s.endTime)
+        return currentTime >= start && currentTime < end
+      }) || null
+    )
+  }, [segments, currentTime])
+
+  // Synchronize activeSegmentId when activeSegment changes from video playback
+  useEffect(() => {
+    if (activeSegment && activeSegment.id !== activeSegmentId) {
+      setActiveSegmentId(activeSegment.id)
+    }
+  }, [activeSegment, activeSegmentId])
+
+  // Video Event Handlers (Single Source of Truth)
+  const handleTimeUpdate = () => {
+    if (videoRef.current) {
+      const ct = videoRef.current.currentTime
+      const dur = videoRef.current.duration || videoMetadata.duration || 0
+      setCurrentTime(ct)
+      if (dur > 0 && Math.abs(dur - videoMetadata.duration) > 0.5) {
+        setVideoMetadata((prev) => ({ ...prev, duration: Math.round(dur) }))
+      }
+    }
+  }
+
+  const handleLoadedMetadata = () => {
+    if (videoRef.current) {
+      const dur = Math.round(videoRef.current.duration) || 0
+      setVideoMetadata((prev) => ({ ...prev, duration: dur }))
+    }
+  }
+
+  const handleEnded = () => {
+    setIsPlaying(false)
+    setCurrentTime(0)
+  }
+
+  const handleTogglePlay = () => {
+    if (videoRef.current) {
+      if (isPlaying) {
+        videoRef.current.pause()
+        setIsPlaying(false)
+      } else {
+        videoRef.current
+          .play()
+          .then(() => setIsPlaying(true))
+          .catch(() => setIsPlaying(false))
+      }
+    } else {
+      setIsPlaying(!isPlaying)
+    }
+  }
+
+  const handleSeek = (targetTimeInSeconds) => {
+    const clamped = Math.max(0, Math.min(targetTimeInSeconds, videoMetadata.duration || 60))
+    if (videoRef.current) {
+      videoRef.current.currentTime = clamped
+    }
+    setCurrentTime(clamped)
+  }
+
+  const handleSelectSegment = (id, startTimeSec) => {
+    setActiveSegmentId(id)
+    if (typeof startTimeSec === 'number') {
+      handleSeek(startTimeSec)
+    } else {
+      const seg = segments.find((s) => s.id === id)
+      if (seg) {
+        handleSeek(parseTimeToSeconds(seg.startTime))
+      }
+    }
+  }
+
+  const handlePrevSegment = () => {
+    if (segments.length === 0) return
+    const idx = segments.findIndex((s) => s.id === activeSegmentId)
+    const prevIdx = idx > 0 ? idx - 1 : segments.length - 1
+    const prevSeg = segments[prevIdx]
+    if (prevSeg) {
+      handleSelectSegment(prevSeg.id, parseTimeToSeconds(prevSeg.startTime))
+    }
+  }
+
+  const handleNextSegment = () => {
+    if (segments.length === 0) return
+    const idx = segments.findIndex((s) => s.id === activeSegmentId)
+    const nextIdx = idx < segments.length - 1 ? idx + 1 : 0
+    const nextSeg = segments[nextIdx]
+    if (nextSeg) {
+      handleSelectSegment(nextSeg.id, parseTimeToSeconds(nextSeg.startTime))
+    }
+  }
 
   // Helper to obtain fresh valid Supabase access token with auto-refresh & retry capability
   const getValidAccessToken = async () => {
@@ -125,7 +233,6 @@ export default function TanglishCaptionDashboard() {
       throw Object.assign(new Error('Please sign in to generate captions.'), { status: 401 })
     }
 
-    // Check if token is expired or expiring in under 30 seconds
     const expiresAt = session.expires_at ? session.expires_at * 1000 : 0
     const now = Date.now()
     if (expiresAt > 0 && now >= expiresAt - 30000) {
@@ -147,7 +254,7 @@ export default function TanglishCaptionDashboard() {
     try {
       const token = await getValidAccessToken()
       const res = await fetch('/api/captions?action=usage', {
-        headers: { Authorization: `Bearer ${token}` }
+        headers: { Authorization: `Bearer ${token}` },
       })
       const data = await res.json()
       if (data.success && data.data) {
@@ -171,7 +278,7 @@ export default function TanglishCaptionDashboard() {
     showToast(`✓ Applied ${preset.name} style preset!`)
   }
 
-  // File Upload Handlers
+  // File Upload Handlers (Resetting old video state completely)
   const handleFileSelect = (file) => {
     setValidationError('')
     setGenError('')
@@ -194,11 +301,15 @@ export default function TanglishCaptionDashboard() {
     const objectUrl = URL.createObjectURL(file)
     setSelectedFile(file)
     setVideoPreviewUrl(objectUrl)
+    setSegments([])
+    setActiveSegmentId(null)
+    setCurrentTime(0)
+    setIsPlaying(false)
 
     const tempVideo = document.createElement('video')
     tempVideo.src = objectUrl
     tempVideo.onloadedmetadata = () => {
-      const durationSeconds = Math.round(tempVideo.duration)
+      const durationSeconds = Math.round(tempVideo.duration) || 15
       if (durationSeconds > 60) {
         setValidationError('Video duration exceeds maximum limit of 60 seconds.')
         setSelectedFile(null)
@@ -219,6 +330,10 @@ export default function TanglishCaptionDashboard() {
     setVideoPreviewUrl(null)
     setVideoMetadata({ duration: 0, size: 0, name: '' })
     setValidationError('')
+    setSegments([])
+    setActiveSegmentId(null)
+    setCurrentTime(0)
+    setIsPlaying(false)
     setEditorState(EDITOR_STATES.UPLOAD)
     if (fileInputRef.current) fileInputRef.current.value = ''
   }
@@ -268,7 +383,6 @@ export default function TanglishCaptionDashboard() {
         body: JSON.stringify(payload),
       })
 
-      // Single controlled retry on 401 after token refresh
       if (res.status === 401) {
         const { supabase } = await import('../../utils/supabase')
         const { data: refreshData, error: refreshErr } = await supabase.auth.refreshSession()
@@ -301,7 +415,10 @@ export default function TanglishCaptionDashboard() {
         throw Object.assign(new Error('Too many requests. Please wait a moment and try again.'), { status: 429 })
       }
       if (!res.ok || !json.success) {
-        throw Object.assign(new Error(json.message || 'Something went wrong while generating your caption. Your credit has not been charged.'), { status: res.status || 500 })
+        throw Object.assign(
+          new Error(json.message || 'Something went wrong while generating your caption. Your credit has not been charged.'),
+          { status: res.status || 500 }
+        )
       }
 
       const result = json.data
@@ -316,25 +433,21 @@ export default function TanglishCaptionDashboard() {
         hashtags: Array.isArray(result.hashtags) ? result.hashtags : [],
       })
 
-      // Convert generated main caption into timed segments
-      const parts = (result.main_caption || '').split(/(?<=[.!?])\s+/)
-      const newSegs = parts.length > 0 ? parts.map((txt, i) => ({
-        id: `seg_${i + 1}`,
-        startTime: `00:0${i * 3}.00`,
-        endTime: `00:0${(i + 1) * 3}.00`,
-        text: txt,
-      })) : [
-        { id: 'seg_1', startTime: '00:00.00', endTime: '00:03.00', text: mainTxt }
-      ]
+      // Convert generated main caption into real timed segments scaled to video duration
+      const realDuration = videoMetadata.duration || 15
+      const newSegs = createTimedSegmentsFromText(result.main_caption || mainTxt, realDuration)
 
       setSegments(newSegs)
-      setActiveSegmentId(newSegs[0]?.id || 'seg_1')
+      setActiveSegmentId(newSegs[0]?.id || null)
+      setCurrentTime(0)
       fetchUsage()
       setEditorState(EDITOR_STATES.GENERATED)
       showToast('✨ Icon Tanglish Caption generated successfully!')
     } catch (err) {
       clearInterval(interval)
-      setGenError(err.message || 'Something went wrong while generating your caption. Your credit has not been charged.')
+      setGenError(
+        err.message || 'Something went wrong while generating your caption. Your credit has not been charged.'
+      )
       setEditorState(EDITOR_STATES.ERROR)
     }
   }
@@ -360,19 +473,16 @@ export default function TanglishCaptionDashboard() {
     setSegments((prev) =>
       prev.map((s) => (s.id === id ? { ...s, ...fields } : s))
     )
-    const activeSeg = segments.find((s) => s.id === id)
-    if (activeSeg && fields.text) {
-      setCaptionText(fields.text)
-    }
   }
 
   const handleAddSegment = () => {
     const newId = `seg_${Date.now()}`
-    const lastSeg = segments[segments.length - 1]
+    const startSec = currentTime
+    const endSec = Math.min(startSec + 3, videoMetadata.duration || startSec + 3)
     const newSeg = {
       id: newId,
-      startTime: lastSeg ? lastSeg.endTime : '00:00.00',
-      endTime: '00:12.00',
+      startTime: formatSecondsToTime(startSec),
+      endTime: formatSecondsToTime(endSec),
       text: 'New Tanglish caption line...',
     }
     setSegments([...segments, newSeg])
@@ -381,8 +491,11 @@ export default function TanglishCaptionDashboard() {
 
   const handleDeleteSegment = (id) => {
     if (segments.length <= 1) return
-    setSegments(segments.filter((s) => s.id !== id))
-    setActiveSegmentId(segments[0]?.id)
+    const nextSegs = segments.filter((s) => s.id !== id)
+    setSegments(nextSegs)
+    if (activeSegmentId === id) {
+      setActiveSegmentId(nextSegs[0]?.id || null)
+    }
   }
 
   return (
@@ -545,7 +658,7 @@ export default function TanglishCaptionDashboard() {
               <div className="p-3.5 rounded-2xl border border-white/10 bg-white/5 text-xs flex items-center justify-between">
                 <div className="truncate pr-2">
                   <p className="font-bold text-white truncate">{videoMetadata.name}</p>
-                  <p className="text-[11px] text-text-muted mt-0.5">{videoMetadata.size} MB • 00:{String(videoMetadata.duration).padStart(2, '0')}</p>
+                  <p className="text-[11px] text-text-muted mt-0.5">{videoMetadata.size} MB • {formatSecondsToTime(videoMetadata.duration, false)}</p>
                 </div>
                 <div className="flex items-center gap-2">
                   <button
@@ -705,7 +818,7 @@ export default function TanglishCaptionDashboard() {
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="p-4 rounded-2xl border border-white/10 bg-black/40 space-y-1">
-                    <span className="text-[10px] font-extrabold uppercase text-primary tracking-wider">FIRST 3 SECONDS HOOK</span>
+                    <span className="text-[10px] font-extrabold uppercase text-primary tracking-wider">FIRST HOOK</span>
                     <p className="text-white font-semibold">{editedCaptions.hook}</p>
                   </div>
 
@@ -762,15 +875,21 @@ export default function TanglishCaptionDashboard() {
               <div className="lg:col-span-5 space-y-6">
                 <CaptionVideoPreview
                   videoUrl={videoPreviewUrl}
-                  captionText={captionText}
+                  videoRef={videoRef}
+                  activeSegment={activeSegment}
                   styleConfig={styleConfig}
                   currentTime={currentTime}
                   duration={videoMetadata.duration}
                   isPlaying={isPlaying}
-                  onTogglePlay={() => setIsPlaying(!isPlaying)}
-                  onSeek={(val) => setCurrentTime(val)}
-                  onPrevSegment={() => {}}
-                  onNextSegment={() => {}}
+                  isMuted={isMuted}
+                  onToggleMute={() => setIsMuted(!isMuted)}
+                  onTimeUpdate={handleTimeUpdate}
+                  onLoadedMetadata={handleLoadedMetadata}
+                  onEnded={handleEnded}
+                  onTogglePlay={handleTogglePlay}
+                  onSeek={handleSeek}
+                  onPrevSegment={handlePrevSegment}
+                  onNextSegment={handleNextSegment}
                 />
               </div>
 
@@ -789,11 +908,9 @@ export default function TanglishCaptionDashboard() {
               <CaptionTimeline
                 segments={segments}
                 activeSegmentId={activeSegmentId}
-                onSelectSegment={(id) => {
-                  setActiveSegmentId(id)
-                  const seg = segments.find((s) => s.id === id)
-                  if (seg) setCaptionText(seg.text)
-                }}
+                currentTime={currentTime}
+                duration={videoMetadata.duration}
+                onSelectSegment={handleSelectSegment}
                 onUpdateSegment={handleUpdateSegment}
                 onAddSegment={handleAddSegment}
                 onDeleteSegment={handleDeleteSegment}
