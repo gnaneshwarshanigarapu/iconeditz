@@ -37,6 +37,22 @@ const slugify = (value) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/(^-|-$)/g, '') || 'product'
 
+export const getProductPaymentLink = (product = {}) =>
+  product.payment_link_url ||
+  product.payment_link ||
+  product.razorpay_payment_link_url ||
+  product.razorpay_payment_link ||
+  product.payment_url ||
+  ''
+
+export const getPrivateDownloadUrl = (product = {}) =>
+  product.private_download_url ||
+  product.zip_path ||
+  product.download_url ||
+  product.drive_url ||
+  product.google_drive_url ||
+  ''
+
 async function uniqueSlug(value, excludeId) {
   const base = slugify(value)
   let candidate = base
@@ -87,8 +103,9 @@ function sanitizeCoreProductPayload(body) {
     const thumb = body.thumbnail ?? body.thumbnail_path ?? body.thumbnailUrl
     payload.thumbnail_path = thumb ? String(thumb).trim() : null
   }
-  if (body.downloadUrl !== undefined || body.zip_path !== undefined || body.download_url !== undefined) {
-    const zip = body.downloadUrl ?? body.zip_path ?? body.download_url
+  if (body.privateDownloadUrl !== undefined || body.downloadUrl !== undefined || body.zip_path !== undefined || body.download_url !== undefined) {
+    // Live schema uses zip_path as the established private-download column.
+    const zip = body.privateDownloadUrl ?? body.downloadUrl ?? body.zip_path ?? body.download_url
     payload.zip_path = zip ? String(zip).trim() : null
   }
   if (body.download_key !== undefined || body.downloadKey !== undefined || body.r2_object_key !== undefined) {
@@ -170,19 +187,14 @@ function sanitizeProductPayload(body) {
 }
 
 function formatProductRecord(p) {
-  const paymentLinkUrl =
-    p.payment_link_url ||
-    p.payment_link ||
-    p.razorpay_payment_link_url ||
-    p.payment_url ||
-    null
+  const paymentLinkUrl = getProductPaymentLink(p) || null
 
   const paymentLinkId =
     p.payment_link_id ||
     p.razorpay_payment_link_id ||
     null
 
-  const downloadUrl = p.zip_path || p.drive_url || p.google_drive_url || p.download_url || ''
+  const downloadUrl = getPrivateDownloadUrl(p)
 
   const parseArray = (val) =>
     Array.isArray(val)
@@ -204,6 +216,7 @@ function formatProductRecord(p) {
     description: p.description || '',
     downloadUrl,
     download_url: downloadUrl,
+    privateDownloadUrl: downloadUrl,
     thumbnail: p.thumbnail_path || p.thumbnail || '/assets/images/og-icon-editz.png',
     thumbnailUrl: p.thumbnail_path || p.thumbnail || '/assets/images/og-icon-editz.png',
     imageUrl: p.main_image || p.thumbnail_path || p.thumbnail || '',
@@ -312,7 +325,7 @@ async function handleCreatePaymentLink(req, res) {
   // 1. Fetch current product from Database using CANONICAL columns only
   const { data: product, error: fetchErr } = await supabaseAdmin
     .from('products')
-    .select('id, title, slug, price, discount_price, payment_link_url, payment_link_id')
+    .select('*')
     .eq('id', productId)
     .maybeSingle()
 
@@ -325,35 +338,36 @@ async function handleCreatePaymentLink(req, res) {
   }
 
   // 2. IDEMPOTENCY CHECK: Does payment_link_url already exist?
-  if (product.payment_link_url) {
-    console.log(`[Create Payment Link] Idempotency hit: Product ${productId} already has payment_link_url ${product.payment_link_url}`)
+  const existingPaymentLink = getProductPaymentLink(product)
+  if (existingPaymentLink) {
     return res.json({
       success: true,
       reused: true,
       existing: true,
       productId: product.id,
-      paymentLinkId: product.payment_link_id || null,
-      paymentLinkUrl: product.payment_link_url,
-      payment_link_url: product.payment_link_url,
+      paymentLinkId: product.payment_link_id || product.razorpay_payment_link_id || null,
+      paymentLinkUrl: existingPaymentLink,
+      payment_link_url: existingPaymentLink,
     })
   }
 
   // 3. Double-check protection: Re-query immediately before creating link
   const { data: doubleCheck } = await supabaseAdmin
     .from('products')
-    .select('payment_link_url, payment_link_id')
+    .select('*')
     .eq('id', productId)
     .maybeSingle()
 
-  if (doubleCheck?.payment_link_url) {
+  const doubleCheckPaymentLink = getProductPaymentLink(doubleCheck)
+  if (doubleCheckPaymentLink) {
     return res.json({
       success: true,
       reused: true,
       existing: true,
       productId: product.id,
-      paymentLinkId: doubleCheck.payment_link_id || null,
-      paymentLinkUrl: doubleCheck.payment_link_url,
-      payment_link_url: doubleCheck.payment_link_url,
+      paymentLinkId: doubleCheck.payment_link_id || doubleCheck.razorpay_payment_link_id || null,
+      paymentLinkUrl: doubleCheckPaymentLink,
+      payment_link_url: doubleCheckPaymentLink,
     })
   }
 

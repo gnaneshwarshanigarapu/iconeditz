@@ -2,6 +2,7 @@ import React, { useEffect, useState, useRef } from 'react'
 import { useForm } from 'react-hook-form'
 import { FiSave, FiUpload, FiFolder, FiTrash2, FiZap, FiCheckCircle, FiAlertCircle } from 'react-icons/fi'
 import { supabase } from '../../utils/supabase'
+import { request } from '../../utils/api'
 import MediaPickerModal from '../../components/admin/MediaPickerModal'
 
 export default function Settings() {
@@ -53,31 +54,17 @@ export default function Settings() {
   const headerLogoImage = watch('headerLogoImage')
 
   useEffect(() => {
-    supabase
-      .from('settings')
-      .select('*')
-      .eq('key', 'site')
-      .maybeSingle()
+    request('/api/settings')
       .then(({ data }) => {
-        if (data?.value) {
-          reset(data.value)
-        }
+        if (data?.site) reset((defaults) => ({ ...defaults, ...data.site }))
       })
+      .catch((err) => setNotice(`Unable to load settings: ${err.message}`))
   }, [reset])
 
   const onSubmit = async (formValues) => {
     setNotice('')
     try {
-      const { error } = await supabase.from('settings').upsert(
-        {
-          key: 'site',
-          value: formValues,
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: 'key' }
-      )
-
-      if (error) throw error
+      await request('/api/settings', { method: 'PUT', body: { settings: { site: formValues } } })
       setNotice('✅ Settings saved successfully!')
     } catch (err) {
       setNotice(`🔴 Save failed: ${err.message}`)
@@ -169,11 +156,11 @@ export default function Settings() {
   }
 
   return (
-    <div className="flex flex-col gap-6 max-w-5xl mx-auto pb-12">
+    <div className="flex flex-col gap-6 max-w-6xl mx-auto pb-12">
       {/* Top Title Banner */}
-      <div>
+      <div className="rounded-3xl border border-[#292033] bg-[#110D18] px-8 py-7 shadow-sm">
         <h1 className="text-2xl sm:text-3xl font-bold text-[#FFFFFF]">Settings</h1>
-        <p className="text-xs text-[#777080] mt-1">Manage global site settings. Page content lives under Website.</p>
+        <p className="mt-3 text-sm text-[#93A7C7]">Manage global site settings. Page content lives under Website.</p>
       </div>
 
       {notice && (
@@ -185,8 +172,7 @@ export default function Settings() {
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
         {/* CARD 1: Global Site Settings */}
-        <div className="rounded-2xl border border-[#292033] bg-[#110D18] p-6 shadow-sm space-y-4">
-          <h2 className="text-base font-bold text-[#FFFFFF]">Global Site Settings</h2>
+        <div className="rounded-3xl border border-[#243047] bg-[#050917] p-8 shadow-sm space-y-6">
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
@@ -335,7 +321,7 @@ export default function Settings() {
         </div>
 
         {/* CARD 2: Header & Branding */}
-        <div className="rounded-2xl border border-[#292033] bg-[#110D18] p-6 shadow-sm space-y-4">
+        <div className="rounded-3xl border border-[#243047] bg-[#111827] p-7 shadow-sm space-y-4">
           <h2 className="text-base font-bold text-[#FFFFFF]">Header & Branding</h2>
 
           <div>
@@ -444,7 +430,7 @@ export default function Settings() {
         </div>
 
         {/* CARD 3: Footer / Global Content */}
-        <div className="rounded-2xl border border-[#292033] bg-[#110D18] p-6 shadow-sm space-y-4">
+        <div className="rounded-3xl border border-[#243047] bg-[#111827] p-7 shadow-sm space-y-4">
           <h2 className="text-base font-bold text-[#FFFFFF]">Footer / Global Content</h2>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">

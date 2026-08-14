@@ -13,6 +13,7 @@ import {
 } from 'react-icons/fi'
 import ConfirmDialog from '../../../components/admin/ConfirmDialog'
 import { useProducts } from '../../../hooks/useProducts'
+import { getProductPaymentLink } from '../../../utils/productFields'
 
 export default function ProductList() {
   const navigate = useNavigate()
@@ -57,7 +58,7 @@ export default function ProductList() {
   }
 
   const handleCopyLink = (product) => {
-    const url = product.payment_link_url || product.paymentLinkUrl || product.payment_link || product.razorpay_payment_link_url || `${window.location.origin}/store/${product.slug || product.id}`
+    const url = getProductPaymentLink(product) || `${window.location.origin}/store/${product.slug || product.id}`
     navigator.clipboard.writeText(url)
     setMessage(`✅ Copied link to clipboard: ${url}`)
   }
@@ -65,7 +66,7 @@ export default function ProductList() {
   const handleCreateRazorpayLink = async (product) => {
     if (creatingLinkId === product.id) return
 
-    const existingUrl = product.payment_link_url || product.paymentLinkUrl || product.payment_link || product.razorpay_payment_link_url
+    const existingUrl = getProductPaymentLink(product)
     if (existingUrl) {
       setMessage(`ℹ️ Payment Link Already Exists for "${product.title}": ${existingUrl}`)
       return
@@ -231,7 +232,7 @@ export default function ProductList() {
               <tbody className="divide-y divide-[#292033]">
                 {filteredProducts.map((product) => {
                   const isPublished = product.published || product.status === 'published'
-                  const rzpUrl = product.payment_link_url || product.paymentLinkUrl || product.payment_link || product.razorpay_payment_link_url
+                  const rzpUrl = getProductPaymentLink(product)
                   const isLinkCreated = Boolean(rzpUrl)
                   const thumbUrl = product.thumbnailUrl || product.thumbnail || product.mainImage || product.image
 

@@ -14,6 +14,7 @@ import {
 } from 'react-icons/fi'
 import MediaPickerModal from './MediaPickerModal'
 import { supabase } from '../../utils/supabase'
+import { getPrivateDownloadUrl, getProductPaymentLink } from '../../utils/productFields'
 
 export default function ProductForm({ mode = 'create', initialData = {}, onSubmit, isSubmitting = false, onCancel }) {
   const isEditMode = mode === 'edit' || Boolean(initialData.id)
@@ -25,10 +26,10 @@ export default function ProductForm({ mode = 'create', initialData = {}, onSubmi
     price: initialData.price ?? '',
     sale_price: initialData.salePrice ?? initialData.sale_price ?? initialData.discountPrice ?? initialData.discount_price ?? '',
     description: initialData.description || '',
-    download_url: initialData.downloadUrl || initialData.download_url || initialData.zip_path || '',
+    privateDownloadUrl: getPrivateDownloadUrl(initialData),
     thumbnail: initialData.thumbnailUrl || initialData.thumbnail || initialData.thumbnail_path || '',
     main_image: initialData.imageUrl || initialData.mainImage || initialData.main_image || initialData.thumbnail || '',
-    also_create_razorpay: Boolean(initialData.also_create_razorpay ?? (!initialData.payment_link_url && !initialData.paymentLinkUrl && mode === 'add')),
+    also_create_razorpay: Boolean(initialData.also_create_razorpay ?? (!getProductPaymentLink(initialData) && mode === 'add')),
     features: Array.isArray(initialData.features) ? initialData.features : [],
     benefits: Array.isArray(initialData.benefits) ? initialData.benefits : [],
     gallery_images: Array.isArray(initialData.galleryImages || initialData.gallery_images || initialData.screenshots)
@@ -71,10 +72,10 @@ export default function ProductForm({ mode = 'create', initialData = {}, onSubmi
         price: initialData.price ?? '',
         sale_price: initialData.salePrice ?? initialData.sale_price ?? initialData.discountPrice ?? initialData.discount_price ?? '',
         description: initialData.description || '',
-        download_url: initialData.downloadUrl || initialData.download_url || initialData.zip_path || '',
+        privateDownloadUrl: getPrivateDownloadUrl(initialData),
         thumbnail: initialData.thumbnailUrl || initialData.thumbnail || initialData.thumbnail_path || '',
         main_image: initialData.imageUrl || initialData.mainImage || initialData.main_image || initialData.thumbnail || '',
-        also_create_razorpay: Boolean(initialData.also_create_razorpay ?? !initialData.payment_link),
+        also_create_razorpay: Boolean(initialData.also_create_razorpay ?? !getProductPaymentLink(initialData)),
         features: Array.isArray(initialData.features) ? initialData.features : [],
         benefits: Array.isArray(initialData.benefits) ? initialData.benefits : [],
         gallery_images: Array.isArray(initialData.galleryImages || initialData.gallery_images || initialData.screenshots)
@@ -219,16 +220,16 @@ export default function ProductForm({ mode = 'create', initialData = {}, onSubmi
     onSubmit(formData)
   }
 
-  const existingPaymentLink = formData.payment_link_url || initialData.payment_link_url || initialData.paymentLinkUrl
+  const existingPaymentLink = getProductPaymentLink(initialData)
 
   return (
     <div className="max-w-5xl mx-auto space-y-6 pb-12">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-[#292033] pb-4">
+      <div className="flex items-center justify-between rounded-3xl border border-[#292033] bg-[#110D18] px-8 py-7 shadow-sm">
         <div>
           <span className="text-xs font-semibold text-[#8B4DFF] uppercase tracking-wider">PRODUCTS & ASSETS</span>
           <h1 className="text-2xl sm:text-3xl font-bold text-[#FFFFFF] mt-0.5">
-            {isEditMode ? 'Edit Product' : 'New Product'}
+            {isEditMode ? 'Edit Product' : 'Add Product'}
           </h1>
         </div>
 
@@ -341,15 +342,16 @@ export default function ProductForm({ mode = 'create', initialData = {}, onSubmi
         </div>
 
         {/* CARD 2: Private Paid Download File */}
-        <div className="rounded-2xl border border-[#292033] bg-[#110D18] p-6 shadow-sm space-y-3">
+        <div className="rounded-3xl border border-[#243047] bg-[#111827] p-6 shadow-sm space-y-3">
           <h2 className="text-base font-bold text-[#FFFFFF]">Private Paid Download</h2>
+          <p className="text-xs leading-relaxed text-[#93A7C7]">Use this for ZIP files, project files, LUT packs, templates, and paid course materials. Customers can access it only after successful payment.</p>
           <div>
             <label className="block text-xs font-semibold text-[#B8B2C2] mb-1.5">Legacy Download File URL</label>
             <div className="flex gap-2">
               <input
                 type="text"
-                name="download_url"
-                value={formData.download_url}
+                name="privateDownloadUrl"
+                value={formData.privateDownloadUrl}
                 onChange={handleChange}
                 placeholder="https://..."
                 className="flex-1 font-mono rounded-xl border border-[#292033] bg-[#110D18] px-4 py-2.5 text-xs text-[#FFFFFF] placeholder:text-[#777080] outline-none focus:border-[#8B4DFF]"
@@ -357,7 +359,7 @@ export default function ProductForm({ mode = 'create', initialData = {}, onSubmi
               <input
                 type="file"
                 ref={fileDownloadRef}
-                onChange={(e) => handleFileUpload(e, 'download_url')}
+                onChange={(e) => handleFileUpload(e, 'privateDownloadUrl')}
                 className="hidden"
               />
               <button

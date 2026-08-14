@@ -21,7 +21,7 @@ export default function AddProduct() {
         price: Number(formData.price) || 0,
         discountPrice: formData.sale_price !== '' && formData.sale_price !== null ? Number(formData.sale_price) : null,
         description: formData.description || '',
-        downloadUrl: formData.download_url || '',
+        privateDownloadUrl: formData.privateDownloadUrl || '',
         thumbnail: formData.thumbnail || '',
         mainImage: formData.main_image || formData.thumbnail || '',
         features: formData.features || [],

@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useMemo } from 'react'
 import { request } from '../../utils/api'
+import { getPrivateDownloadUrl, getProductPaymentLink } from '../../utils/productFields'
 
 const ProductsContext = createContext(null)
 
@@ -11,15 +12,8 @@ export function ProductsProvider({ children }) {
     const driveUrl = rawDrive || (rawZip.includes('drive.google.com') ? rawZip : '')
     const downloadKey = product.download_key || product.r2_object_key || product.downloadKey || null
     const downloadUrl = rawZip.includes('drive.google.com') ? '' : rawZip
-    const paymentLinkUrl =
-      product.payment_link_url ||
-      product.paymentLinkUrl ||
-      product.payment_link ||
-      product.paymentLink ||
-      product.razorpay_payment_link_url ||
-      product.razorpay_payment_link ||
-      product.payment_url ||
-      null
+    const paymentLinkUrl = getProductPaymentLink(product)
+    const privateDownloadUrl = getPrivateDownloadUrl(product)
 
     const paymentLinkId =
       product.payment_link_id ||
@@ -47,6 +41,7 @@ export function ProductsProvider({ children }) {
       downloadUrl: downloadUrl || '',
       download_url: downloadUrl || '',
       zip_path: downloadUrl || '',
+      privateDownloadUrl,
       downloadKey,
       download_key: downloadKey,
       r2_object_key: downloadKey,
@@ -81,12 +76,10 @@ export function ProductsProvider({ children }) {
     ...product,
     thumbnail_path: product.thumbnail || product.thumbnailUrl || product.image || null,
     drive_url: product.driveUrl || product.drive_url || product.google_drive_url || (product.downloadUrl?.includes('drive.google.com') ? product.downloadUrl : null),
-    zip_path: (product.downloadUrl || product.zip_path || '').includes('drive.google.com') ? null : (product.downloadUrl || product.zip_path || null),
     download_key: product.downloadKey || product.download_key || product.r2_object_key || null,
-    payment_link_url: product.paymentLinkUrl || product.payment_link_url || product.payment_link || undefined,
-    payment_link_id: product.paymentLinkId || product.payment_link_id || product.razorpay_payment_link_id || undefined,
-    payment_link: product.paymentLinkUrl || product.payment_link_url || product.payment_link || undefined,
-    razorpay_payment_link_id: product.paymentLinkId || product.payment_link_id || product.razorpay_payment_link_id || undefined,
+    // Never include payment fields in ordinary product updates. The dedicated
+    // endpoint owns them, preventing an edit from clearing a stored link.
+    zip_path: product.privateDownloadUrl?.trim() || product.downloadUrl || product.zip_path || null,
     demo_video: product.demoVideo || product.videoUrl || null,
     discount_price: product.discountPrice == null || product.discountPrice === '' ? null : Number(product.discountPrice),
     published: product.status ? product.status === 'published' : Boolean(product.published),

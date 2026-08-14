@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import ProductForm from '../../../components/admin/ProductForm'
 import { useProducts } from '../../../hooks/useProducts'
+import { getProductPaymentLink } from '../../../utils/productFields'
 
 export default function EditProduct() {
   const { id } = useParams()
@@ -60,7 +61,7 @@ export default function EditProduct() {
         price: Number(formData.price) || 0,
         discountPrice: formData.sale_price !== '' && formData.sale_price !== null ? Number(formData.sale_price) : null,
         description: formData.description || '',
-        downloadUrl: formData.download_url || '',
+        privateDownloadUrl: formData.privateDownloadUrl || '',
         thumbnail: formData.thumbnail || '',
         mainImage: formData.main_image || formData.thumbnail || '',
         features: formData.features || [],
@@ -82,7 +83,7 @@ export default function EditProduct() {
       await updateProduct(id, patch)
 
       // Create Razorpay Payment Link ONLY if checkbox was checked AND no payment link already exists
-      const existingLink = product.payment_link_url || product.paymentLinkUrl
+      const existingLink = getProductPaymentLink(product)
       if (formData.also_create_razorpay && !existingLink) {
         try {
           await createPaymentLink(id)
