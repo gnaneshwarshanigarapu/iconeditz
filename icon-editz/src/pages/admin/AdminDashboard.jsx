@@ -83,17 +83,19 @@ export default function AdminDashboard() {
   }
 
   // Fetch live metrics directly from backend endpoint
-  const { data: metrics, isLoading, isError, error, refetch, dataUpdatedAt } = useQuery({
+  const { data: response, isLoading, isError, error, refetch, dataUpdatedAt } = useQuery({
     queryKey: ['adminDashboardMetricsRealtime'],
     queryFn: async () => {
       const res = await api.get('/api/admin')
-      if (res && res.data) return res.data
-      if (res && res.totalOrders !== undefined) return res
+      if (res && (res.stats || res.data)) return res
       throw new Error(res?.message || 'Failed to load dashboard metrics from backend')
     },
     staleTime: 30_000,
     refetchOnWindowFocus: false,
   })
+
+  const stats = response?.stats || response?.data || {}
+  const transactions = response?.transactions || response?.data?.latestOrders || []
 
   // Razorpay Live Sync
   const handleRazorpaySync = useCallback(async () => {
@@ -137,8 +139,8 @@ export default function AdminDashboard() {
     return () => clearInterval(dailySyncTimer)
   }, [handleRazorpaySync])
 
-  const lastSyncTime = metrics?.syncedAt
-    ? new Date(metrics.syncedAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'medium' })
+  const lastSyncTime = response?.syncedAt || stats?.syncedAt
+    ? new Date(response?.syncedAt || stats?.syncedAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'medium' })
     : dataUpdatedAt
     ? new Date(dataUpdatedAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'medium' })
     : null
@@ -234,37 +236,37 @@ export default function AdminDashboard() {
         <StatCard
           icon={FiDollarSign}
           label="PAID REVENUE"
-          value={isLoading ? '...' : `₹${(metrics?.totalRevenue || 0).toLocaleString('en-IN')}`}
+          value={isLoading ? '...' : `₹${(stats.paidRevenue ?? stats.totalRevenue ?? 0).toLocaleString('en-IN')}`}
           subLabel="Pending"
-          subValue={`₹${(metrics?.pendingRevenue || 0).toLocaleString('en-IN')}`}
+          subValue={`₹${(stats.pendingRevenue || 0).toLocaleString('en-IN')}`}
           subColor="text-[#F59E0B]"
         />
         <StatCard
           icon={FiShoppingBag}
           label="TOTAL ORDERS"
-          value={isLoading ? '...' : metrics?.totalOrders || 0}
+          value={isLoading ? '...' : stats.totalOrders || 0}
           subLabel="Paid"
-          subValue={`${metrics?.paidOrders || 0}`}
+          subValue={`${stats.paidOrders || 0}`}
           subColor="text-[#22C55E]"
         />
         <StatCard
           icon={FiBox}
           label="PRODUCTS"
-          value={isLoading ? '...' : metrics?.totalProducts || 0}
+          value={isLoading ? '...' : stats.products ?? stats.totalProducts ?? 0}
           subLabel="Active"
-          subValue={`${metrics?.publishedProducts ?? metrics?.totalProducts ?? 0} Published`}
+          subValue={`${stats.publishedProducts ?? stats.products ?? stats.totalProducts ?? 0} Published`}
         />
         <StatCard
           icon={FiUsers}
           label="CUSTOMERS"
-          value={isLoading ? '...' : metrics?.totalCustomers || 0}
+          value={isLoading ? '...' : stats.customers ?? stats.totalCustomers ?? 0}
           subLabel="Active LTV"
           subValue="Verified"
         />
         <StatCard
           icon={FiDownload}
           label="DOWNLOADS"
-          value={isLoading ? '...' : metrics?.totalDownloads || 0}
+          value={isLoading ? '...' : stats.downloads ?? stats.totalDownloads ?? 0}
           subLabel="Deliveries"
           subValue="Completed"
         />
@@ -276,23 +278,23 @@ export default function AdminDashboard() {
           <div className="flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-widest text-[#B8B2C2]">
             <FiTrendingUp className="text-[#8B4DFF]" /> {"TODAY'S SALES"}
           </div>
-          <p className="mt-1 text-xl font-black text-[#FFFFFF]">{isLoading ? '...' : metrics?.todayOrders || 0} orders</p>
-          <p className="text-xs font-semibold text-[#22C55E]">₹{(metrics?.todayRevenue || 0).toLocaleString('en-IN')}</p>
+          <p className="mt-1 text-xl font-black text-[#FFFFFF]">{isLoading ? '...' : stats.todayOrders || 0} orders</p>
+          <p className="text-xs font-semibold text-[#22C55E]">₹{(stats.todayRevenue || 0).toLocaleString('en-IN')}</p>
         </div>
 
         <div className="rounded-2xl border border-[#292033] bg-[#110D18] p-4 shadow-sm">
           <div className="flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-widest text-[#B8B2C2]">
             <FiClock className="text-[#F59E0B]" /> PENDING ORDERS
           </div>
-          <p className="mt-1 text-xl font-black text-[#F59E0B]">{isLoading ? '...' : metrics?.pendingOrders || 0}</p>
-          <p className="text-xs font-semibold text-[#777080]">₹{(metrics?.pendingRevenue || 0).toLocaleString('en-IN')} awaiting payment</p>
+          <p className="mt-1 text-xl font-black text-[#F59E0B]">{isLoading ? '...' : stats.pendingOrders || 0}</p>
+          <p className="text-xs font-semibold text-[#777080]">₹{(stats.pendingRevenue || 0).toLocaleString('en-IN')} awaiting payment</p>
         </div>
 
         <div className="rounded-2xl border border-[#292033] bg-[#110D18] p-4 shadow-sm">
           <div className="flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-widest text-[#B8B2C2]">
             <FiXCircle className="text-[#EF4444]" /> FAILED PAYMENTS
           </div>
-          <p className="mt-1 text-xl font-black text-[#EF4444]">{isLoading ? '...' : metrics?.failedOrders || 0}</p>
+          <p className="mt-1 text-xl font-black text-[#EF4444]">{isLoading ? '...' : stats.failedPayments ?? stats.failedOrders ?? 0}</p>
           <p className="text-xs font-semibold text-[#777080]">checkout drop-off</p>
         </div>
 
@@ -300,7 +302,7 @@ export default function AdminDashboard() {
           <div className="flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-widest text-[#B8B2C2]">
             <FiTag className="text-[#8B4DFF]" /> ACTIVE COUPONS
           </div>
-          <p className="mt-1 text-xl font-black text-[#8B4DFF]">{isLoading ? '...' : metrics?.activeCoupons || 0}</p>
+          <p className="mt-1 text-xl font-black text-[#8B4DFF]">{isLoading ? '...' : stats.activeCoupons || 0}</p>
           <p className="text-xs font-semibold text-[#777080]">promotions running</p>
         </div>
       </div>
@@ -328,7 +330,7 @@ export default function AdminDashboard() {
                 <div key={i} className="h-12 w-full animate-pulse rounded-xl bg-[#171021]" />
               ))}
             </div>
-          ) : !metrics?.latestOrders || metrics.latestOrders.length === 0 ? (
+          ) : !transactions || transactions.length === 0 ? (
             <div className="py-8 text-center text-xs text-[#777080]">No order transactions found.</div>
           ) : (
             <div className="overflow-x-auto">
@@ -345,7 +347,7 @@ export default function AdminDashboard() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#292033]">
-                  {metrics.latestOrders.map((order) => {
+                  {transactions.map((order) => {
                     const statusKey = getStatusKey(order)
                     const colorClass = STATUS_COLORS[statusKey] || STATUS_COLORS.pending
                     const StatusIcon = STATUS_ICONS[statusKey] || FiClock
@@ -431,7 +433,7 @@ export default function AdminDashboard() {
               </Link>
               <Link
                 to="/admin/reports"
-                className="flex items-center gap-2 p-3 rounded-xl border border-[#292033] bg-[#171021] hover:border-[#46315C] text-[#FFFFFF] font-medium transition-all"
+                className="flex items-center gap-2 p-3 rounded-xl border border-[#292033] bg-[#110D18] bg-[#171021] hover:border-[#46315C] text-[#FFFFFF] font-medium transition-all"
               >
                 <FiDownload className="text-[#8B4DFF]" /> Export Data
               </Link>

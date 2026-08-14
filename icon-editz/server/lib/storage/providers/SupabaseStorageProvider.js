@@ -74,19 +74,37 @@ export class SupabaseStorageProvider extends StorageProvider {
 
   async list({ folder = '' } = {}) {
     const cleanFolder = folder.replace(/^\/+|\/+$/g, '')
-    const { data, error } = await this.client.storage.from(this.bucketName).list(cleanFolder)
-    if (error) {
-      throw Object.assign(new Error(`Supabase Storage list failed: ${error.message}`), { status: 500 })
-    }
-    return (data || []).map((item) => {
-      const key = cleanFolder ? `${cleanFolder}/${item.name}` : item.name
-      return {
-        key,
-        name: item.name,
-        size: item.metadata?.size || 0,
-        updatedAt: item.updated_at || item.created_at,
-        url: this.getPublicUrl(key),
+    const results = []
+
+    const fetchFolder = async (dirPath) => {
+      const cleanDir = dirPath.replace(/^\/+|\/+$/g, '')
+      const { data, error } = await this.client.storage.from(this.bucketName).list(cleanDir, { limit: 500 })
+      if (error) {
+        console.warn(`[Supabase Storage] List error for directory '${cleanDir}':`, error.message)
+        return
       }
-    })
+
+      for (const item of data || []) {
+        // Skip hidden system files
+        if (item.name.startsWith('.')) continue
+
+        const itemKey = cleanDir ? `${cleanDir}/${item.name}` : item.name
+        // If metadata is missing or null, item is a subfolder directory
+        if (!item.id && !item.metadata) {
+          await fetchFolder(itemKey)
+        } else {
+          results.push({
+            key: itemKey,
+            name: item.name,
+            size: item.metadata?.size || item.size || 0,
+            updatedAt: item.updated_at || item.created_at,
+            url: this.getPublicUrl(itemKey),
+          })
+        }
+      }
+    }
+
+    await fetchFolder(cleanFolder)
+    return results
   }
 }

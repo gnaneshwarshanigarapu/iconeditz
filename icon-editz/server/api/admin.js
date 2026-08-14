@@ -68,7 +68,7 @@ async function dashboard(req, res) {
     })
   }
 
-  // Run all queries in parallel for maximum performance
+  // Query actual database columns safely without invalid field references like orders.user_email
   const [
     { data: productsList = [], count: productCount, error: productError },
     { data: allOrders = [], error: orderError },
@@ -78,15 +78,22 @@ async function dashboard(req, res) {
     { data: couponsList = [], error: couponError },
   ] = await Promise.all([
     supabaseAdmin.from('products').select('id, published, status', { count: 'exact' }),
-    supabaseAdmin.from('orders').select('id, amount, total_amount, payment_status, status, customer_email, customer_name, customer_phone, user_email, email, razorpay_order_id, razorpay_payment_id, payment_method, product_name, created_at').order('created_at', { ascending: false }),
+    supabaseAdmin
+      .from('orders')
+      .select('id, amount, total_amount, payment_status, status, customer_name, customer_email, customer_phone, razorpay_order_id, razorpay_payment_id, payment_method, product_name, created_at')
+      .order('created_at', { ascending: false }),
     supabaseAdmin.from('customers').select('id, email', { count: 'exact' }),
     supabaseAdmin.from('payment_attempts').select('id, order_id, razorpay_order_id, razorpay_payment_id, status, created_at').order('created_at', { ascending: false }),
     supabaseAdmin.from('download_logs').select('id', { count: 'exact', head: true }),
-    supabaseAdmin.from('coupons').select('id, active_immediately, is_active, enabled', { count: 'exact' }),
+    supabaseAdmin.from('coupons').select('id, active_immediately', { count: 'exact' }),
   ])
 
   if (productError) console.warn('[GET /api/admin] Products query notice:', productError.message)
-  if (orderError) throw orderError
+  if (orderError) {
+    console.error('[GET /api/admin] Orders query error:', orderError)
+    throw orderError
+  }
+  if (couponError) console.warn('[GET /api/admin] Coupons query notice:', couponError.message)
 
   // 1. Products metrics
   const totalProducts = productCount !== null ? productCount : (productsList ? productsList.length : 0)
@@ -104,9 +111,9 @@ async function dashboard(req, res) {
   const paidRevenue = paidOrders.reduce((sum, o) => sum + Number(o.amount || o.total_amount || 0), 0)
   const pendingRevenue = pendingOrders.reduce((sum, o) => sum + Number(o.amount || o.total_amount || 0), 0)
 
-  // 3. Customers metric (merge customers table count & unique customer emails from orders)
+  // 3. Customers metric (merged customers table count & distinct customer_email values from orders)
   const uniqueOrderEmails = new Set(
-    allOrders.map((o) => (o.customer_email || o.user_email || o.email || '').trim().toLowerCase()).filter(Boolean)
+    allOrders.map((o) => (o.customer_email || '').trim().toLowerCase()).filter(Boolean)
   )
   const totalCustomers = Math.max(customerCount || 0, uniqueOrderEmails.size)
 
@@ -134,7 +141,7 @@ async function dashboard(req, res) {
 
   // 6. Active Coupons metric
   const activeCoupons = (couponsList || []).filter(
-    (c) => c.active_immediately !== false && c.is_active !== false && c.enabled !== false
+    (c) => c.active_immediately !== false
   ).length
 
   // 7. Today's Sales calculation (UTC / Local date comparison)
@@ -144,7 +151,7 @@ async function dashboard(req, res) {
   const todayRevenue = todayPaidOrders.reduce((sum, o) => sum + Number(o.amount || 0), 0)
 
   // 8. Format latest orders for live transaction table
-  const latestOrders = allOrders.slice(0, 15).map((o) => {
+  const transactions = allOrders.slice(0, 15).map((o) => {
     const isPaid = paidStatuses.has((o.payment_status || o.status || '').toLowerCase())
     const isPending = (o.payment_status || o.status || '').toLowerCase() === 'pending'
     const isFailed = (o.payment_status || o.status || '').toLowerCase() === 'failed'
@@ -161,7 +168,7 @@ async function dashboard(req, res) {
       razorpay_order_id: o.razorpay_order_id || null,
       razorpay_payment_id: o.razorpay_payment_id || null,
       customer_name: o.customer_name || 'Customer',
-      customer_email: o.customer_email || o.user_email || o.email || '—',
+      customer_email: o.customer_email || '—',
       customer_phone: o.customer_phone || '',
       product_name: o.product_name || 'Luts',
       amount: Number(o.amount || o.total_amount || 0),
@@ -172,26 +179,37 @@ async function dashboard(req, res) {
     }
   })
 
+  const stats = {
+    paidRevenue,
+    pendingRevenue,
+    totalOrders: allOrders.length,
+    paidOrders: paidOrders.length,
+    pendingOrders: pendingOrders.length,
+    failedOrders: failedAttemptsCount || failedOrders.length,
+    refundedOrders: refundedOrders.length,
+    products: totalProducts,
+    totalProducts,
+    publishedProducts,
+    customers: totalCustomers,
+    totalCustomers,
+    downloads: totalDownloads,
+    totalDownloads,
+    activeCoupons,
+    todayOrders: todayPaidOrders.length,
+    todayRevenue,
+    failedPayments: failedAttemptsCount || failedOrders.length,
+  }
+
   return res.json({
     success: true,
+    stats,
+    transactions,
     data: {
-      totalRevenue: paidRevenue,
-      pendingRevenue,
-      totalOrders: allOrders.length,
-      paidOrders: paidOrders.length,
-      pendingOrders: pendingOrders.length,
-      failedOrders: failedAttemptsCount || failedOrders.length,
-      refundedOrders: refundedOrders.length,
-      totalProducts,
-      publishedProducts,
-      totalCustomers,
-      totalDownloads,
-      activeCoupons,
-      todayOrders: todayPaidOrders.length,
-      todayRevenue,
-      latestOrders,
+      ...stats,
+      latestOrders: transactions,
       syncedAt: new Date().toISOString(),
     },
+    syncedAt: new Date().toISOString(),
   })
 }
 
@@ -228,40 +246,34 @@ async function razorpaySync(req, res) {
   for (const dbOrder of dbOrders) {
     const currentStatus = (dbOrder.payment_status || dbOrder.status || '').toLowerCase()
 
-    // Skip already-refunded orders (final state)
     if (currentStatus === 'refunded') {
       synced++
       continue
     }
 
     try {
-      // Fetch live order from Razorpay
       const rzpOrder = await razorpay.orders.fetch(dbOrder.razorpay_order_id)
 
       let newPaymentStatus = null
       let newStatus = null
       let razorpayPaymentId = dbOrder.razorpay_payment_id
 
-      // Map Razorpay order status to our DB status
       if (rzpOrder.status === 'paid' && currentStatus !== 'paid') {
         newPaymentStatus = 'PAID'
         newStatus = 'paid'
 
-        // Fetch the payment for this order to get payment ID
         try {
           const payments = await razorpay.orders.fetchPayments(dbOrder.razorpay_order_id)
           const capturedPayment = (payments?.items || []).find((p) => p.status === 'captured')
           if (capturedPayment) {
             razorpayPaymentId = capturedPayment.id
           }
-        } catch { /* payment fetch is best-effort */ }
+        } catch { /* best-effort */ }
 
       } else if (rzpOrder.status === 'attempted' && currentStatus === 'pending') {
-        // Order was attempted but not paid — mark as failed
         newPaymentStatus = 'failed'
         newStatus = 'failed'
       }
-      // 'created' status in Razorpay = pending in our system, no change needed
 
       if (newPaymentStatus && newPaymentStatus.toLowerCase() !== currentStatus) {
         const updatePayload = {
@@ -275,7 +287,6 @@ async function razorpaySync(req, res) {
           .update(updatePayload)
           .eq('id', dbOrder.id)
 
-        // If newly marked as PAID, sync customer LTV
         if (newPaymentStatus === 'PAID') {
           await syncCustomerOnPayment({
             name: dbOrder.customer_name,
@@ -284,7 +295,6 @@ async function razorpaySync(req, res) {
           })
         }
 
-        // Log the sync event as a payment attempt
         await logPaymentAttempt({
           order_id: dbOrder.id,
           razorpay_order_id: dbOrder.razorpay_order_id,
