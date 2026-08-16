@@ -6,6 +6,7 @@ import { commerceData, metaEvent } from '../../lib/metaPixel'
 import { trackGaCommerce } from '../../utils/tracking'
 import { api } from '../../services/api'
 import { executeAssetDownload } from '../../utils/downloadHelper'
+import { trackIntentEvent } from '../../services/marketingApi'
 import { Loader2, CheckCircle2, Download, Mail, ExternalLink } from 'lucide-react'
 
 export const prefetchRazorpayScript = () => {
@@ -66,6 +67,14 @@ export default function CheckoutModal({ product, onClose }) {
 
       const razorpayOrder = await createOrder.mutateAsync({ productId: product.id, name: formData.name, email: formData.email, phone: formData.phone })
       metaEvent('InitiateCheckout', commerceData(product)); trackGaCommerce('begin_checkout', product)
+      trackIntentEvent({
+        productId: product.id,
+        productName: product.title,
+        price: amount,
+        eventType: 'checkout_started',
+        customerEmail: formData.email,
+        customerPhone: formData.phone,
+      })
       if (!razorpayOrder.key_id || !razorpayOrder.order_id || !razorpayOrder.amount || !razorpayOrder.currency) throw new Error('Payment initialization failed.')
 
       let paymentReceived = false;
@@ -89,6 +98,14 @@ export default function CheckoutModal({ product, onClose }) {
               })
               metaEvent('Purchase', commerceData(product), verifyData.eventId)
               trackGaCommerce('purchase', product, verifyData.orderId)
+              trackIntentEvent({
+                productId: product.id,
+                productName: product.title,
+                price: amount,
+                eventType: 'purchase_completed',
+                customerEmail: formData.email,
+                customerPhone: formData.phone,
+              })
               setStatusMessage('Payment verified! Your download is ready.')
               setStatusType('success');
             } else {

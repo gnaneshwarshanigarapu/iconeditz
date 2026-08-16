@@ -4,6 +4,7 @@ import CheckoutModal from '../../components/store/CheckoutModal'
 import { commerceData, metaEvent } from '../../lib/metaPixel'
 import { trackGaCommerce } from '../../utils/tracking'
 import { useProduct } from '../../hooks/useProduct'
+import { trackProductView, trackIntentEvent } from '../../services/marketingApi'
 
 const fallbackImage = '/assets/images/og-icon-editz.png'
 
@@ -62,12 +63,19 @@ export default function ProductDetail() {
     if (!product || unpublished) return
     metaEvent('ViewContent', commerceData(product))
     trackGaCommerce('view_item', product)
-  }, [product, unpublished])
+    trackProductView({ product })
+  }, [product?.id, unpublished])
 
   useEffect(() => {
     if (showCheckout && product && !unpublished) {
       metaEvent('AddToCart', commerceData(product))
       trackGaCommerce('add_to_cart', product)
+      trackIntentEvent({
+        productId: product.id,
+        productName: product.title,
+        price: product.discount_price ?? product.price,
+        eventType: 'add_to_cart',
+      })
     }
   }, [showCheckout, product, unpublished])
 

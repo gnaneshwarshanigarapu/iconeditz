@@ -23,6 +23,7 @@ import {
   FiCopy,
 } from 'react-icons/fi'
 import { api } from '../../services/api'
+import { fetchMarketingStats } from '../../services/marketingApi'
 
 const STATUS_COLORS = {
   paid: 'bg-[#22C55E]/15 border-[#22C55E]/30 text-[#22C55E]',
@@ -94,6 +95,18 @@ export default function AdminDashboard() {
     refetchOnWindowFocus: false,
   })
 
+  // Fetch Marketing Stats
+  const { data: mktData } = useQuery({
+    queryKey: ['adminMarketingStats'],
+    queryFn: async () => {
+      const res = await fetchMarketingStats()
+      return res.data || {}
+    },
+    staleTime: 30_000,
+    refetchOnWindowFocus: false,
+  })
+
+  const mktStats = mktData || {}
   const stats = response?.stats || response?.data || {}
   const transactions = response?.transactions || response?.data?.latestOrders || []
 
@@ -270,6 +283,36 @@ export default function AdminDashboard() {
           subLabel="Deliveries"
           subValue="Completed"
         />
+      </div>
+
+      {/* Remarketing Engine Card */}
+      <div className="rounded-2xl border border-[#8B4DFF]/30 bg-[#110D18] p-5 shadow-lg flex flex-col md:flex-row items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#8B4DFF]/20 text-[#8B4DFF] border border-[#8B4DFF]/30 shrink-0">
+            <FiZap className="text-xl" />
+          </div>
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#8B4DFF]">
+                PRICE-VIEW REMARKETING
+              </span>
+              <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[9px] font-bold text-amber-400 border border-amber-500/30">
+                {mktStats.high_intent || 0} High Intent
+              </span>
+            </div>
+            <h3 className="text-lg font-bold text-white mt-0.5">Potential Customers ({mktStats.potential_customers || 0})</h3>
+            <p className="text-xs text-[#777080]">
+              Offers Sent: {mktStats.offers_sent || 0} | Conversions: {mktStats.conversions || 0} | Revenue Attributed: ₹{(mktStats.revenue_generated || 0).toLocaleString('en-IN')}
+            </p>
+          </div>
+        </div>
+        <Link
+          to="/admin/marketing/price-viewers"
+          className="inline-flex items-center gap-2 rounded-xl bg-[#8B4DFF] hover:bg-[#A66BFF] px-4 py-2.5 text-xs font-bold text-white transition shadow shrink-0"
+        >
+          <span>Target Candidates</span>
+          <FiArrowUpRight />
+        </Link>
       </div>
 
       {/* Callout Cards: Today's Sales, Pending Orders, Failed Payments, Active Coupons */}

@@ -164,6 +164,12 @@ export default function Sidebar({ mobileOpen = false, onMobileClose, collapsed =
           {!collapsed && <span>Customers</span>}
         </NavLink>
 
+        {/* 7b. Potential Customers / Remarketing */}
+        <NavLink to="/admin/marketing/price-viewers" className={navClass} title="Potential Customers">
+          <FiZap className="text-base shrink-0 text-[#8B4DFF]" />
+          {!collapsed && <span>Potential Customers</span>}
+        </NavLink>
+
         {/* 8. Reports */}
         <NavLink to="/admin/reports" className={navClass} title="Reports">
           <FiBarChart2 className="text-base shrink-0 text-[#8B4DFF]" />

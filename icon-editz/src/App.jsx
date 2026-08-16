@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react'
-import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom'
+import { BrowserRouter as Router, Routes, Route, useLocation, Navigate } from 'react-router-dom'
 import Home from './pages/Home'
 import AboutPage from './pages/AboutPage'
 import ServicesPage from './pages/ServicesPage'
@@ -13,7 +13,6 @@ import Footer from './components/Footer'
 import StoreRoutes from './routes/StoreRoutes'
 import AdminRoutes from './routes/AdminRoutes'
 import PaymentRoutes from './routes/PaymentRoutes'
-import CaptionRoutes from './routes/CaptionRoutes'
 import { ProductsProvider } from './features/admin/productsStore.jsx'
 import { AuthProvider } from './hooks/useAuth.jsx'
 import { LoadingProvider } from './components/loading/LoadingProvider'
@@ -53,7 +52,10 @@ function AppChrome() {
               <Route path="/store/*" element={<StoreRoutes />} />
               <Route path="/payments/*" element={<PaymentRoutes />} />
               <Route path="/admin/*" element={<AdminRoutes />} />
-              <Route path="/tools/tanglish-caption/*" element={<CaptionRoutes />} />
+              <Route path="/tools/tanglish-caption/*" element={<Navigate to="/" replace />} />
+              <Route path="/captions" element={<Navigate to="/" replace />} />
+              <Route path="/ai-captions" element={<Navigate to="/" replace />} />
+              <Route path="/caption-editor" element={<Navigate to="/" replace />} />
               <Route path="*" element={<NotFoundPage />} />
             </Routes>
           </PageTransition>

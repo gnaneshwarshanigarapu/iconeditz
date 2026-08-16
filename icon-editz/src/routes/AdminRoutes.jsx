@@ -27,6 +27,7 @@ const AiAdminPage = lazy(() => import('../pages/admin/AiAdminPage'))
 const ProjectManagerPage = lazy(() => import('../pages/admin/ProjectManagerPage'))
 const AdminManagementPage = lazy(() => import('../pages/admin/AdminManagementPage'))
 const AdminProfilePage = lazy(() => import('../pages/admin/AdminProfilePage'))
+const PriceViewersPage = lazy(() => import('../pages/admin/PriceViewersPage'))
 
 function AdminPage({ title, children }) {
   return (
@@ -43,12 +44,13 @@ export default function AdminRoutes() {
         <Route path="/login" element={<AdminLogin />} />
         <Route path="/" element={<Navigate to="/admin/dashboard" replace />} />
 
-        {/* 12 Core Sidebar Modules */}
+        {/* Core Sidebar Modules */}
         <Route path="/dashboard" element={<AdminPage title="Enterprise Dashboard"><AdminDashboard /></AdminPage>} />
         <Route path="/content" element={<AdminPage title="Website Pages Overview"><WebsitePagesPage /></AdminPage>} />
         <Route path="/services" element={<Navigate to="/admin/content/services" replace />} />
         <Route path="/products" element={<AdminPage title="Products / Assets"><ProductList /></AdminPage>} />
         <Route path="/coupons" element={<AdminPage title="Coupons & Offers"><CouponsPage /></AdminPage>} />
+        <Route path="/marketing/price-viewers" element={<AdminPage title="Potential Customers"><PriceViewersPage /></AdminPage>} />
         <Route path="/orders" element={<AdminPage title="Customer Orders"><OrdersPage /></AdminPage>} />
         <Route path="/payment-attempts" element={<AdminPage title="Payment Attempts"><PaymentAttemptsPage /></AdminPage>} />
         <Route path="/customers" element={<AdminPage title="Customer Profiles"><CustomersPage /></AdminPage>} />

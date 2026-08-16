@@ -17,6 +17,8 @@ import chat from '../server/api/chat.js'
 import aiAdmin from '../server/api/ai-admin.js'
 import captions from '../server/api/captions.js'
 import adminUsers from '../server/api/admin-users.js'
+import tracking from '../server/api/tracking.js'
+import marketing from '../server/api/marketing.js'
 
 import fs from 'node:fs'
 import path from 'node:path'
@@ -54,6 +56,8 @@ const handlers = {
   'ai-admin': aiAdmin,
   captions,
   'admin-users': adminUsers,
+  tracking,
+  marketing,
 }
 
 const parseJsonBody = async (req) => {
