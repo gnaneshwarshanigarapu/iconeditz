@@ -14,13 +14,16 @@ export const CAPTION_FONTS = [
 
 export const CAPTION_ANIMATIONS = [
   { id: 'none', name: 'None' },
-  { id: 'word_pop', name: 'Word Pop' },
-  { id: 'pop', name: 'Pop' },
   { id: 'fade', name: 'Fade' },
-  { id: 'fade_up', name: 'Fade Up' },
+  { id: 'pop', name: 'Pop' },
   { id: 'bounce', name: 'Bounce' },
   { id: 'typewriter', name: 'Typewriter' },
-  { id: 'highlight', name: 'Highlight' },
+  { id: 'word_pop', name: 'Word Pop' },
+  { id: 'karaoke', name: 'Karaoke' },
+  { id: 'slide_up', name: 'Slide Up' },
+  { id: 'slide_down', name: 'Slide Down' },
+  { id: 'zoom', name: 'Zoom' },
+  { id: 'punch', name: 'Punch' },
 ]
 
 export default function CaptionStylePanel({ styleConfig, onChangeStyle }) {

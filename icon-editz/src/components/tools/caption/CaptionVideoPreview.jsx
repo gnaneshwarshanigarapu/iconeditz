@@ -66,12 +66,20 @@ export default function CaptionVideoPreview({
         return 'animate-[popIn_0.3s_ease-out_forwards]'
       case 'fade':
         return 'animate-[fadeIn_0.3s_ease-out_forwards]'
+      case 'slide_up':
       case 'fade_up':
-        return 'animate-[fadeUp_0.35s_ease-out_forwards]'
+        return 'animate-[slideUp_0.35s_ease-out_forwards]'
+      case 'slide_down':
+        return 'animate-[slideDown_0.35s_ease-out_forwards]'
+      case 'zoom':
+        return 'animate-[zoomIn_0.3s_ease-out_forwards]'
+      case 'punch':
+        return 'animate-[punchIn_0.25s_cubic-bezier(0.175,0.885,0.32,1.275)_forwards]'
       case 'bounce':
         return 'animate-bounce'
       case 'typewriter':
         return 'animate-[typewriter_0.4s_steps(20)_forwards]'
+      case 'karaoke':
       case 'highlight':
         return 'animate-[pulseHighlight_0.4s_ease-out_forwards]'
       default:
@@ -95,9 +103,21 @@ export default function CaptionVideoPreview({
           0% { opacity: 0; }
           100% { opacity: 1; }
         }
-        @keyframes fadeUp {
-          0% { transform: translateY(18px); opacity: 0; }
+        @keyframes slideUp {
+          0% { transform: translateY(22px); opacity: 0; }
           100% { transform: translateY(0); opacity: 1; }
+        }
+        @keyframes slideDown {
+          0% { transform: translateY(-22px); opacity: 0; }
+          100% { transform: translateY(0); opacity: 1; }
+        }
+        @keyframes zoomIn {
+          0% { transform: scale(0.4); opacity: 0; }
+          100% { transform: scale(1); opacity: 1; }
+        }
+        @keyframes punchIn {
+          0% { transform: scale(1.3); opacity: 0; }
+          100% { transform: scale(1); opacity: 1; }
         }
         @keyframes pulseHighlight {
           0% { transform: scale(0.95); }

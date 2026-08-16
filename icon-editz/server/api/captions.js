@@ -43,6 +43,8 @@ const generateSchema = z.object({
   style: z.string().default('Mass'),
   spoken_language: z.string().default('Telugu'),
   caption_language: z.string().default('Tanglish'),
+  audio_data: z.string().optional(),
+  audio_mime_type: z.string().optional(),
   transcript: z.string().optional(),
   video_description: z.string().optional(),
   idempotency_key: z.string().optional(),
@@ -142,6 +144,8 @@ async function generateCaptionHandler(req, res) {
     const effectiveLanguage = body.language || body.caption_language || 'Tanglish'
     // 3. Call AI Service (Unified Provider Abstraction)
     aiResult = await generateCaption({
+      audioData: body.audio_data,
+      audioMimeType: body.audio_mime_type,
       platform: body.platform,
       style: body.style,
       spokenLanguage: body.spoken_language,

@@ -28,7 +28,7 @@ export default function CaptionRoutes() {
       <Routes>
         <Route path="/" element={<TanglishCaptionDashboard />} />
         <Route path="/history" element={<CaptionHistory />} />
-        <Route path="/editor/:id" element={<CaptionEditor />} />
+        <Route path="/editor/:id" element={<TanglishCaptionDashboard />} />
       </Routes>
     </Suspense>
   )

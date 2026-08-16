@@ -2,20 +2,32 @@
 import { z } from 'zod'
 
 const segmentSchema = z.object({
+  id: z.union([z.number(), z.string()]).optional(),
   index: z.number().optional(),
-  startTime: z.union([z.number(), z.string()]).optional(),
-  endTime: z.union([z.number(), z.string()]).optional(),
-  text: z.string().default(''),
+  startTime: z.union([z.number(), z.string()]),
+  endTime: z.union([z.number(), z.string()]),
+  text: z.string(),
 })
 
-const captionOutputSchema = z.object({
+const socialCaptionSchema = z.object({
   main_caption: z.string().default(''),
   short_caption: z.string().default(''),
   hook: z.string().default(''),
   cta: z.string().default(''),
   hashtags: z.array(z.string()).default([]),
+})
+
+const captionOutputSchema = z.object({
+  language: z.string().optional(),
+  duration: z.number().optional(),
   segments: z.array(segmentSchema).optional(),
   timed_subtitles: z.array(segmentSchema).optional(),
+  main_caption: z.string().optional(),
+  short_caption: z.string().optional(),
+  hook: z.string().optional(),
+  cta: z.string().optional(),
+  hashtags: z.array(z.string()).optional(),
+  social_caption: socialCaptionSchema.optional(),
 })
 
 /**
@@ -44,177 +56,109 @@ function parseAiJson(rawText) {
 }
 
 /**
- * Smart contextual caption generator (supports both English and Tanglish modes).
- * Generates both OUTPUT A (Social Caption) and OUTPUT B (Timed SRT Subtitles).
- */
-export function generateFallbackTanglishCaption({
-  platform = 'Instagram Reels',
-  style = 'Mass',
-  spokenLanguage = 'Telugu',
-  captionLanguage = 'Tanglish',
-  videoDescription = '',
-  transcript = '',
-  videoName = 'video.mp4',
-  videoDuration = 28.6,
-}) {
-  const duration = Math.max(5, Number(videoDuration) || 28.6)
-  const cleanName = (videoName || 'video').replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' ')
-  const context = transcript || videoDescription || cleanName
-
-  const isEditingVideo = /edit|before|after|color|lut|capcut|transition|reel|vlog|cinematic|visual|preview/i.test(context)
-  const isEnglishMode = (captionLanguage || '').toLowerCase() === 'english'
-  
-  let hook = ''
-  let mainCaption = ''
-  let shortCaption = ''
-  let cta = ''
-  let hashtags = []
-  let lines = []
-
-  if (isEnglishMode) {
-    if (isEditingVideo) {
-      hook = '💥 Check out this before vs after video transformation!'
-      mainCaption = `Elevate your reels with this high-level video editing and color grading style! 🎬\n\nContent details: ${context}.\n\nSeamless transitions and sharp visuals combined to create viral content.\n\nSave this video right now for your next editing project!`
-      shortCaption = `💥 Next-Level Video Editing Transformation | ${cleanName}`
-      cta = '🔥 Save this reel & share it with your creator friends!'
-      hashtags = ['#VideoEditing', '#BeforeAfter', '#ReelEditing', '#IconEditz', '#ViralEdits']
-    } else {
-      hook = `✨ Have you seen this video content? Highly recommended!`
-      mainCaption = `Unseen highlights and impressive moments in this video! 🚀\n\nContent summary: ${context}.\n\nCheck out these visuals and share your favorite part in the comments below!`
-      shortCaption = `✨ ${cleanName} — Full Video Highlights!`
-      cta = '👇 Comment below and tag your friends who need to see this!'
-      hashtags = ['#EnglishSubtitles', '#ReelHighlights', '#IconEditz', '#ViralContent', '#VideoReels']
-    }
-
-    lines = [
-      hook,
-      `Video editing and visual style details: ${context}.`,
-      `Seamless transitions and rich color depth for maximum engagement.`,
-      `Save this reel and tag @icon._editz in your creation!`,
-    ]
-  } else {
-    if (isEditingVideo) {
-      hook = '💥 Ee Before vs After Visual Transformation chusara? Mass Overloaded!'
-      mainCaption = `Ee level video editing & color grading style mee reels ki next-level look isthundi! 🎬\n\nContent details: ${context}.\n\nSeamless transitions and sharp visuals combined together to create viral social media content.\n\nTry this visual look right now and save this reel for your next project!`
-      shortCaption = `💥 Ee Visual Transformation Edit Next-Level! | ${cleanName}`
-      cta = '🔥 Save this reel & share with your creator friends!'
-      hashtags = ['#VideoEditing', '#BeforeAfter', '#ReelsTelugu', '#IconEditz', '#ViralEdits']
-    } else {
-      hook = `✨ Ee Video Content Chusara? Highly Recommended!`
-      mainCaption = `Ee video lo unseen highlights & impressive moments unnai! 🚀\n\nContent summary: ${context}.\n\nCheck out these visuals and let us know your favorite part in the comments below!`
-      shortCaption = `✨ ${cleanName} — Full Video Highlights!`
-      cta = '👇 Comment below and tag your friends who need to see this!'
-      hashtags = ['#TanglishCaptions', '#TeluguReels', '#IconEditz', '#ViralContent', '#ReelsIndia']
-    }
-
-    lines = [
-      hook,
-      `Ee video editing & visual style details: ${context}.`,
-      `Seamless transitions and rich color depth for maximum engagement.`,
-      `Save this reel and tag @icon._editz in your creation!`,
-    ]
-  }
-
-  const partDuration = Number((duration / lines.length).toFixed(2))
-  const timedSubtitles = lines.map((text, idx) => {
-    const start = Number((idx * partDuration).toFixed(2))
-    let end = Number(((idx + 1) * partDuration).toFixed(2))
-    if (idx === lines.length - 1) end = Number(duration.toFixed(2))
-    return {
-      index: idx + 1,
-      startTime: start,
-      endTime: end,
-      text,
-    }
-  })
-
-  return {
-    main_caption: mainCaption,
-    short_caption: shortCaption,
-    hook,
-    cta,
-    hashtags,
-    segments: timedSubtitles,
-    timed_subtitles: timedSubtitles,
-  }
-}
-
-/**
- * Generate Tanglish/English caption using Gemini API
+ * Generate accurate timestamped captions using Gemini AI with Multimodal Audio Input
  */
 export async function generateCaptionWithGemini({
+  audioData = '',
+  audioMimeType = 'audio/wav',
   platform = 'Instagram Reels',
   style = 'Mass',
   spokenLanguage = 'Telugu',
   captionLanguage = 'Tanglish',
   videoDescription = '',
-  transcript = '',
   videoName = 'video.mp4',
   videoDuration = 28.6,
 }) {
   const apiKey = process.env.GEMINI_API_KEY
   if (!apiKey) {
-    console.warn('[Gemini AI] GEMINI_API_KEY not found in environment. Using contextual generator.')
-    return generateFallbackTanglishCaption({ platform, style, spokenLanguage, captionLanguage, videoDescription, transcript, videoName, videoDuration })
+    throw Object.assign(new Error('GEMINI_API_KEY is not configured in server environment.'), { status: 500 })
   }
 
-  const isEnglishMode = (captionLanguage || '').toLowerCase() === 'english'
+  const langKey = (captionLanguage || 'tanglish').toLowerCase()
 
-  const systemInstruction = isEnglishMode
-    ? `You are generating English subtitles and social media post descriptions from the actual uploaded video's speech.
-Listen to the actual audio and translate any Telugu speech into natural, clear English.
-Do not invent dialogue or fake content.
-Return timestamped segments with start time, end time, and text.`
-    : `You are generating Tanglish (Telugu + English) subtitles and social media post descriptions from the actual uploaded video's speech.
-Tanglish means Telugu written using Latin/English characters, mixed naturally with English.
-Do not use Telugu Unicode script. Preserve technical English terms.
-Do not invent dialogue or fake content.
-Return timestamped segments with start time, end time, and text.`
+  let languageInstruction = ''
+  if (langKey === 'english') {
+    languageInstruction = `TRANSLATION RULE: Translate all spoken speech into natural, accurate English subtitles.`
+  } else if (langKey === 'telugu') {
+    languageInstruction = `SCRIPT RULE: Write all subtitles in native Telugu script Unicode (e.g. "మీరు రోజూ ఎడిటింగ్ కోసం టైమ్ వేస్ట్ చేస్తున్నారా?").`
+  } else {
+    // Tanglish default
+    languageInstruction = `TANGLISH RULE: Write Telugu speech using Latin/English characters (e.g. "Meeru daily editing kosam time waste chestunnara?").
+Keep technical English terms naturally in English (e.g. AI, Machine Learning, Prompt Engineering, Google, YouTube, editing, courses, software, reel, video).
+Do NOT use Telugu Unicode script!`
+  }
 
-  const prompt = `INPUT:
+  const systemInstruction = `You are an expert speech recognition and subtitle generator AI.
+Your sole job is to listen to the provided audio recording from the video file and accurately transcribe every spoken sentence into timestamped subtitle segments in the requested target language.
+
+Target Caption Language: ${captionLanguage}
+${languageInstruction}
+
+STRICT TIMESTAMPS INSTRUCTIONS:
+1. Extract REAL speech timestamps (startTime and endTime in seconds) directly corresponding to when each sentence or phrase is spoken in the audio.
+2. Do NOT create fake equal-length segments or split into artificial 2-second blocks. If speech lasts 1.7 seconds, use startTime: 0.0, endTime: 1.7. If 4.3 seconds, use startTime: 1.7, endTime: 6.0.
+3. Keep segments natural, readable, and perfectly synchronized with spoken audio.
+
+SEPARATE TWO DIFFERENT OUTPUTS:
+Output A: Social Media Post Caption (for Instagram description / post body with hook, CTA, and hashtags).
+Output B: Timed SRT Subtitles (array of timestamped segments for video subtitle overlays). Do NOT use the social post caption as the subtitle track!`
+
+  const prompt = `INPUT CONTEXT:
 Platform: ${platform}
 Style: ${style}
-Spoken language: ${spokenLanguage}
-Target subtitle language: ${captionLanguage}
-Video filename: ${videoName}
-Video duration: ${videoDuration} seconds
-Video information: ${videoDescription || 'Short social media video'}
-Audio transcript / speech: ${transcript || 'Audio speech in video'}
+Spoken Language in Audio: ${spokenLanguage}
+Target Subtitle Language: ${captionLanguage}
+Video Filename: ${videoName}
+Total Duration: ${videoDuration} seconds
+User Context: ${videoDescription || 'Social media video'}
 
-Generate both Output A (Social Post Caption) and Output B (Timed SRT Subtitles in ${captionLanguage}).
+Generate both Output A (Social Post Caption) and Output B (Timed Video Subtitles in ${captionLanguage}).
 
-Return ONLY valid JSON matching this schema:
+Return ONLY valid JSON matching this exact structure:
 {
-  "main_caption": "string",
-  "short_caption": "string",
-  "hook": "string",
-  "cta": "string",
-  "hashtags": ["#tag1", "#tag2", "#tag3", "#tag4", "#tag5"],
-  "timed_subtitles": [
-    { "index": 1, "startTime": 0.0, "endTime": 3.5, "text": "Subtitle line 1..." },
-    { "index": 2, "startTime": 3.5, "endTime": 7.0, "text": "Subtitle line 2..." }
-  ]
+  "language": "${langKey}",
+  "duration": ${videoDuration},
+  "segments": [
+    { "id": 1, "startTime": 0.0, "endTime": 2.0, "text": "First spoken line in ${captionLanguage}..." },
+    { "id": 2, "startTime": 2.0, "endTime": 4.2, "text": "Second spoken line..." }
+  ],
+  "social_caption": {
+    "main_caption": "Full social post description...",
+    "short_caption": "Short post summary...",
+    "hook": "Catchy first hook...",
+    "cta": "Call to action...",
+    "hashtags": ["#tag1", "#tag2", "#tag3", "#tag4", "#tag5"]
+  }
 }`
+
+  const parts = []
+
+  // Add Audio inlineData if provided
+  if (audioData) {
+    parts.push({
+      inlineData: {
+        mimeType: audioMimeType || 'audio/wav',
+        data: audioData,
+      },
+    })
+  }
+
+  parts.push({ text: `${systemInstruction}\n\n${prompt}` })
+
+  const payload = {
+    contents: [{ role: 'user', parts }],
+    generationConfig: {
+      temperature: 0.2, // Low temperature for factual, high-precision transcription
+      responseMimeType: 'application/json',
+    },
+  }
 
   const modelsToTry = ['gemini-2.0-flash', 'gemini-1.5-flash', 'gemini-1.5-pro']
   let response = null
   let lastErrorText = ''
 
-  const payload = {
-    contents: [
-      {
-        role: 'user',
-        parts: [{ text: systemInstruction + '\n\n' + prompt }],
-      },
-    ],
-    generationConfig: {
-      temperature: 0.7,
-      responseMimeType: 'application/json',
-    },
-  }
-
   const controller = new AbortController()
-  const timeoutId = setTimeout(() => controller.abort(), 15000)
+  const timeoutId = setTimeout(() => controller.abort(), 25000)
 
   try {
     for (const modelName of modelsToTry) {
@@ -233,9 +177,9 @@ Return ONLY valid JSON matching this schema:
         }
 
         lastErrorText = await res.text().catch(() => '')
-        console.warn(`[Gemini API Warning] Model ${modelName} status ${res.status}:`, lastErrorText)
+        console.warn(`[Gemini AI] Model ${modelName} returned status ${res.status}:`, lastErrorText)
       } catch (err) {
-        console.warn(`[Gemini API Warning] Model ${modelName} fetch failed:`, err.message)
+        console.warn(`[Gemini AI] Model ${modelName} fetch error:`, err.message)
       }
     }
   } finally {
@@ -243,8 +187,10 @@ Return ONLY valid JSON matching this schema:
   }
 
   if (!response || !response.ok) {
-    console.warn('[Gemini API Unavailable] Falling back to contextual generator.')
-    return generateFallbackTanglishCaption({ platform, style, spokenLanguage, captionLanguage, videoDescription, transcript, videoName, videoDuration })
+    throw Object.assign(
+      new Error(`Caption generation failed. Could not process audio with Gemini AI. ${lastErrorText ? `Details: ${lastErrorText}` : ''}`),
+      { status: 502 }
+    )
   }
 
   const data = await response.json()
@@ -252,29 +198,40 @@ Return ONLY valid JSON matching this schema:
 
   const parsed = parseAiJson(rawText)
   if (!parsed) {
-    console.warn('[Gemini Malformed Output] Falling back to contextual generator.')
-    return generateFallbackTanglishCaption({ platform, style, spokenLanguage, captionLanguage, videoDescription, transcript, videoName, videoDuration })
+    throw Object.assign(new Error('Caption generation failed. AI response returned malformed structure.'), { status: 502 })
   }
 
-  const formattedHashtags = (parsed.hashtags || [])
-    .slice(0, 5)
-    .map((h) => (h.startsWith('#') ? h : `#${h}`))
+  const rawSegments = parsed.segments || parsed.timed_subtitles || []
+  if (!Array.isArray(rawSegments) || rawSegments.length === 0) {
+    throw Object.assign(new Error('Caption generation failed. No timestamped speech segments detected in audio.'), { status: 502 })
+  }
 
-  const rawSubtitles = parsed.timed_subtitles || parsed.segments || []
-  const timedSubtitles = rawSubtitles.map((s, i) => ({
+  const formattedSegments = rawSegments.map((s, i) => ({
+    id: s.id || i + 1,
     index: s.index || i + 1,
     startTime: typeof s.startTime === 'number' ? s.startTime : parseFloat(s.startTime) || 0,
     endTime: typeof s.endTime === 'number' ? s.endTime : parseFloat(s.endTime) || 0,
-    text: s.text || '',
+    text: (s.text || '').trim(),
   }))
 
+  const social = parsed.social_caption || {}
+  const mainCaption = social.main_caption || parsed.main_caption || formattedSegments.map((s) => s.text).join(' ')
+  const hook = social.hook || parsed.hook || formattedSegments[0]?.text || ''
+  const shortCaption = social.short_caption || parsed.short_caption || hook
+  const cta = social.cta || parsed.cta || 'Save & Share this reel!'
+  const rawHashtags = social.hashtags || parsed.hashtags || ['#Subtitles', '#IconEditz', '#Reels', '#Video']
+
+  const hashtags = rawHashtags.slice(0, 6).map((h) => (h.startsWith('#') ? h : `#${h}`))
+
   return {
-    main_caption: parsed.main_caption,
-    short_caption: parsed.short_caption,
-    hook: parsed.hook,
-    cta: parsed.cta,
-    hashtags: formattedHashtags.length > 0 ? formattedHashtags : ['#Subtitles', '#IconEditz', '#ViralContent', '#Reels', '#Video'],
-    segments: timedSubtitles,
-    timed_subtitles: timedSubtitles,
+    language: langKey,
+    duration: parsed.duration || videoDuration,
+    main_caption: mainCaption,
+    short_caption: shortCaption,
+    hook,
+    cta,
+    hashtags,
+    segments: formattedSegments,
+    timed_subtitles: formattedSegments,
   }
 }
