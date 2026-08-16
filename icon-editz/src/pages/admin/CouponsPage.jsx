@@ -70,14 +70,29 @@ export default function CouponsPage() {
   })
 
   // Fetch available products catalog for selection
-  const { data: productsList = [] } = useQuery({
+  const {
+    data: productsList = [],
+    isLoading: isProductsLoading,
+    isError: isProductsError,
+    refetch: refetchProducts,
+  } = useQuery({
     queryKey: ['adminProductsSelectionList'],
     queryFn: async () => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('products')
-        .select('id, title, category, price, discountPrice, thumbnail')
+        .select('*')
         .order('created_at', { ascending: false })
-      return data || []
+
+      if (error) {
+        console.error('[Coupons Products Query Error]', error.message)
+        throw error
+      }
+
+      return (data || []).map((p) => ({
+        ...p,
+        discountPrice: p.discount_price ?? p.discountPrice ?? p.price,
+        thumbnail: p.thumbnail_path || p.thumbnail || p.main_image || '/assets/images/og-icon-editz.png',
+      }))
     },
   })
 
@@ -521,8 +536,25 @@ export default function CouponsPage() {
 
               {/* Scrollable Product List */}
               <div className="max-h-60 overflow-y-auto space-y-1 pr-1 divide-y divide-[#292033]">
-                {filteredProductsSelection.length === 0 ? (
-                  <div className="py-6 text-center text-xs text-[#777080]">No products found matching query.</div>
+                {isProductsLoading ? (
+                  <div className="py-6 text-center text-xs text-[#777080]">Loading products...</div>
+                ) : isProductsError ? (
+                  <div className="py-6 text-center text-xs text-rose-400 flex flex-col items-center gap-1">
+                    <span>Unable to load products.</span>
+                    <button
+                      type="button"
+                      onClick={() => refetchProducts()}
+                      className="text-[#8B4DFF] underline hover:text-[#A66BFF]"
+                    >
+                      Retry
+                    </button>
+                  </div>
+                ) : productsList.length === 0 ? (
+                  <div className="py-6 text-center text-xs text-[#777080]">No products available</div>
+                ) : filteredProductsSelection.length === 0 ? (
+                  <div className="py-6 text-center text-xs text-[#777080]">
+                    No products found matching your search.
+                  </div>
                 ) : (
                   filteredProductsSelection.map((product) => {
                     const isSelected = (formData.applicable_product_ids || []).includes(product.id)
@@ -601,8 +633,14 @@ export default function CouponsPage() {
 
               {/* Scrollable List */}
               <div className="max-h-52 overflow-y-auto space-y-1 pr-1 divide-y divide-[#292033]">
-                {filteredCategoriesSelection.length === 0 ? (
-                  <div className="py-6 text-center text-xs text-[#777080]">No categories available.</div>
+                {isProductsLoading ? (
+                  <div className="py-6 text-center text-xs text-[#777080]">Loading categories...</div>
+                ) : categoriesList.length === 0 ? (
+                  <div className="py-6 text-center text-xs text-[#777080]">No categories available</div>
+                ) : filteredCategoriesSelection.length === 0 ? (
+                  <div className="py-6 text-center text-xs text-[#777080]">
+                    No categories found matching your search.
+                  </div>
                 ) : (
                   filteredCategoriesSelection.map((cat) => {
                     const isSelected = (formData.applicable_categories || []).includes(cat)
