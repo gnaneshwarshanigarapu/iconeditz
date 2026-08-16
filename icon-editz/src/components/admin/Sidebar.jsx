@@ -20,6 +20,7 @@ import {
   FiChevronRight,
   FiCpu,
   FiShield,
+  FiZap,
 } from 'react-icons/fi'
 import { useAuth } from '../../hooks/useAuth'
 import Logo from '../common/Logo'
