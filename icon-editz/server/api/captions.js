@@ -193,6 +193,8 @@ async function generateCaptionHandler(req, res) {
       success: true,
       message: 'Caption generated successfully',
       is_admin: isAdmin,
+      segments: aiResult.segments || [],
+      srt: aiResult.srt || '',
       data: {
         id: genData?.id || crypto.randomUUID(),
         ...aiResult,
@@ -200,7 +202,7 @@ async function generateCaptionHandler(req, res) {
         platform: body.platform,
         style: body.style,
         spoken_language: body.spoken_language,
-        caption_language: body.caption_language,
+        caption_language: effectiveLanguage,
         created_at: genData?.created_at || new Date().toISOString(),
       },
     })

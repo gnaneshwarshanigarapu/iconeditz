@@ -1,6 +1,8 @@
 // server/services/ai/gemini.js
 import { z } from 'zod'
 
+const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash'
+
 const segmentSchema = z.object({
   id: z.union([z.number(), z.string()]).optional(),
   index: z.number().optional(),
@@ -31,6 +33,58 @@ const captionOutputSchema = z.object({
 })
 
 /**
+ * Validate, clean, and sort timestamped segments
+ */
+export function validateAndCleanSegments(rawSegments, videoDuration = 60) {
+  if (!Array.isArray(rawSegments)) return []
+
+  const valid = []
+  for (const s of rawSegments) {
+    let start = typeof s.startTime === 'number' ? s.startTime : parseFloat(s.startTime)
+    let end = typeof s.endTime === 'number' ? s.endTime : parseFloat(s.endTime)
+    let text = (s.text || '').trim()
+
+    if (isNaN(start) || start < 0) start = 0
+    if (isNaN(end) || end <= start) end = start + 1.5
+    if (!text) continue
+
+    start = Math.round(start * 1000) / 1000
+    end = Math.round(end * 1000) / 1000
+
+    valid.push({
+      id: valid.length + 1,
+      startTime: start,
+      endTime: end,
+      text,
+    })
+  }
+
+  // Sort by startTime ascending
+  valid.sort((a, b) => a.startTime - b.startTime)
+  return valid
+}
+
+/**
+ * Convert validated segments into standard SubRip (.srt) string format
+ */
+export function generateSrtFromSegments(segments = []) {
+  if (!Array.isArray(segments) || segments.length === 0) return ''
+
+  const formatSrtTime = (seconds) => {
+    const s = Math.max(0, Number(seconds) || 0)
+    const hrs = Math.floor(s / 3600)
+    const mins = Math.floor((s % 3600) / 60)
+    const secs = Math.floor(s % 60)
+    const ms = Math.floor((s % 1) * 1000)
+    return `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')},${String(ms).padStart(3, '0')}`
+  }
+
+  return segments
+    .map((seg, idx) => `${idx + 1}\n${formatSrtTime(seg.startTime)} --> ${formatSrtTime(seg.endTime)}\n${seg.text}`)
+    .join('\n\n')
+}
+
+/**
  * Clean AI output text and parse JSON
  */
 function parseAiJson(rawText) {
@@ -56,7 +110,7 @@ function parseAiJson(rawText) {
 }
 
 /**
- * Generate accurate timestamped captions using Gemini AI with Multimodal Audio Input
+ * Generate accurate timestamped captions using Gemini AI with Multimodal Video/Audio Input
  */
 export async function generateCaptionWithGemini({
   audioData = '',
@@ -64,76 +118,66 @@ export async function generateCaptionWithGemini({
   platform = 'Instagram Reels',
   style = 'Mass',
   spokenLanguage = 'Telugu',
-  captionLanguage = 'Tanglish',
+  captionLanguage = 'tanglish',
   videoDescription = '',
   videoName = 'video.mp4',
   videoDuration = 28.6,
 }) {
   const apiKey = process.env.GEMINI_API_KEY
   if (!apiKey) {
-    throw Object.assign(new Error('GEMINI_API_KEY is not configured in server environment.'), { status: 500 })
+    console.error('[Gemini API Error] GEMINI_API_KEY is not configured in server environment.')
+    throw Object.assign(new Error('Gemini API key is invalid or missing.'), { status: 500 })
   }
 
   const langKey = (captionLanguage || 'tanglish').toLowerCase()
 
-  let languageInstruction = ''
-  if (langKey === 'english') {
-    languageInstruction = `TRANSLATION RULE: Translate all spoken speech into natural, accurate English subtitles.`
-  } else if (langKey === 'telugu') {
-    languageInstruction = `SCRIPT RULE: Write all subtitles in native Telugu script Unicode (e.g. "మీరు రోజూ ఎడిటింగ్ కోసం టైమ్ వేస్ట్ చేస్తున్నారా?").`
-  } else {
-    // Tanglish default
-    languageInstruction = `TANGLISH RULE: Write Telugu speech using Latin/English characters (e.g. "Meeru daily editing kosam time waste chestunnara?").
-Keep technical English terms naturally in English (e.g. AI, Machine Learning, Prompt Engineering, Google, YouTube, editing, courses, software, reel, video).
-Do NOT use Telugu Unicode script!`
-  }
+  const systemInstruction = `You are a professional subtitle transcription engine.
+Analyze the attached video/audio and transcribe the actual spoken dialogue.
+Do not invent dialogue.
+Do not summarize.
+Do not use the filename, title, description or previous captions.
+Return every meaningful spoken segment with accurate start and end timestamps.
+The timestamps must correspond to the actual speech in the uploaded video.
+Requested language: ${langKey}
 
-  const systemInstruction = `You are an expert speech recognition and subtitle generator AI.
-Your sole job is to listen to the provided audio recording from the video file and accurately transcribe every spoken sentence into timestamped subtitle segments in the requested target language.
+For tanglish:
+Write Telugu speech using Latin/English characters. Keep technical English words naturally in English (e.g. AI, YouTube, editing, Google, Machine Learning, Prompt Engineering). Do NOT write in Telugu Unicode.
 
-Target Caption Language: ${captionLanguage}
-${languageInstruction}
+For English:
+Write natural English.
 
-STRICT TIMESTAMPS INSTRUCTIONS:
-1. Extract REAL speech timestamps (startTime and endTime in seconds) directly corresponding to when each sentence or phrase is spoken in the audio.
-2. Do NOT create fake equal-length segments or split into artificial 2-second blocks. If speech lasts 1.7 seconds, use startTime: 0.0, endTime: 1.7. If 4.3 seconds, use startTime: 1.7, endTime: 6.0.
-3. Keep segments natural, readable, and perfectly synchronized with spoken audio.
+For Telugu:
+Write Telugu Unicode script.
 
-SEPARATE TWO DIFFERENT OUTPUTS:
-Output A: Social Media Post Caption (for Instagram description / post body with hook, CTA, and hashtags).
-Output B: Timed SRT Subtitles (array of timestamped segments for video subtitle overlays). Do NOT use the social post caption as the subtitle track!`
+Return ONLY valid JSON.`
 
   const prompt = `INPUT CONTEXT:
 Platform: ${platform}
 Style: ${style}
-Spoken Language in Audio: ${spokenLanguage}
-Target Subtitle Language: ${captionLanguage}
+Spoken Language: ${spokenLanguage}
+Requested Language: ${langKey}
 Video Filename: ${videoName}
 Total Duration: ${videoDuration} seconds
-User Context: ${videoDescription || 'Social media video'}
+Description: ${videoDescription || 'Short video'}
 
-Generate both Output A (Social Post Caption) and Output B (Timed Video Subtitles in ${captionLanguage}).
-
-Return ONLY valid JSON matching this exact structure:
+Return ONLY valid JSON with this exact schema:
 {
   "language": "${langKey}",
   "duration": ${videoDuration},
   "segments": [
-    { "id": 1, "startTime": 0.0, "endTime": 2.0, "text": "First spoken line in ${captionLanguage}..." },
-    { "id": 2, "startTime": 2.0, "endTime": 4.2, "text": "Second spoken line..." }
+    { "startTime": 0.0, "endTime": 2.15, "text": "Transcribed line in ${langKey}..." },
+    { "startTime": 2.15, "endTime": 4.62, "text": "Second line..." }
   ],
   "social_caption": {
-    "main_caption": "Full social post description...",
-    "short_caption": "Short post summary...",
+    "main_caption": "Full social post text...",
+    "short_caption": "Short summary...",
     "hook": "Catchy first hook...",
     "cta": "Call to action...",
-    "hashtags": ["#tag1", "#tag2", "#tag3", "#tag4", "#tag5"]
+    "hashtags": ["#tag1", "#tag2", "#tag3"]
   }
 }`
 
   const parts = []
-
-  // Add Audio inlineData if provided
   if (audioData) {
     parts.push({
       inlineData: {
@@ -148,20 +192,25 @@ Return ONLY valid JSON matching this exact structure:
   const payload = {
     contents: [{ role: 'user', parts }],
     generationConfig: {
-      temperature: 0.2, // Low temperature for factual, high-precision transcription
+      temperature: 0.1,
       responseMimeType: 'application/json',
     },
   }
 
-  const modelsToTry = ['gemini-2.0-flash', 'gemini-1.5-flash', 'gemini-1.5-pro']
+  // Unified model configuration with supported fallbacks
+  const modelsToTry = [GEMINI_MODEL, 'gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.0-flash-lite']
+  // De-duplicate model list
+  const uniqueModels = [...new Set(modelsToTry)]
+
   let response = null
+  let lastErrorStatus = 500
   let lastErrorText = ''
 
   const controller = new AbortController()
-  const timeoutId = setTimeout(() => controller.abort(), 25000)
+  const timeoutId = setTimeout(() => controller.abort(), 30000)
 
   try {
-    for (const modelName of modelsToTry) {
+    for (const modelName of uniqueModels) {
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`
       try {
         const res = await fetch(endpoint, {
@@ -176,10 +225,15 @@ Return ONLY valid JSON matching this exact structure:
           break
         }
 
+        lastErrorStatus = res.status
         lastErrorText = await res.text().catch(() => '')
-        console.warn(`[Gemini AI] Model ${modelName} returned status ${res.status}:`, lastErrorText)
+        console.error(`[Gemini API Error] Model ${modelName} returned HTTP ${res.status}: ${lastErrorText}`)
       } catch (err) {
-        console.warn(`[Gemini AI] Model ${modelName} fetch error:`, err.message)
+        if (err.name === 'AbortError') {
+          console.error(`[Gemini API Error] Timeout Abort for model ${modelName}`)
+          throw Object.assign(new Error('Caption generation timed out. Please retry.'), { status: 504 })
+        }
+        console.error(`[Gemini API Error] Model ${modelName} request failed: ${err.message}`)
       }
     }
   } finally {
@@ -187,8 +241,14 @@ Return ONLY valid JSON matching this exact structure:
   }
 
   if (!response || !response.ok) {
+    if (lastErrorStatus === 404) {
+      throw Object.assign(new Error('Gemini model configuration is invalid.'), { status: 500 })
+    }
+    if (lastErrorStatus === 401 || lastErrorStatus === 403) {
+      throw Object.assign(new Error('Gemini API key is invalid or missing.'), { status: 500 })
+    }
     throw Object.assign(
-      new Error(`Caption generation failed. Could not process audio with Gemini AI. ${lastErrorText ? `Details: ${lastErrorText}` : ''}`),
+      new Error(`Caption generation failed. Server error (${lastErrorStatus}). ${lastErrorText ? `Details: ${lastErrorText}` : ''}`),
       { status: 502 }
     )
   }
@@ -198,40 +258,35 @@ Return ONLY valid JSON matching this exact structure:
 
   const parsed = parseAiJson(rawText)
   if (!parsed) {
-    throw Object.assign(new Error('Caption generation failed. AI response returned malformed structure.'), { status: 502 })
+    throw Object.assign(new Error('Caption generation failed. AI returned invalid JSON structure.'), { status: 502 })
   }
 
   const rawSegments = parsed.segments || parsed.timed_subtitles || []
-  if (!Array.isArray(rawSegments) || rawSegments.length === 0) {
-    throw Object.assign(new Error('Caption generation failed. No timestamped speech segments detected in audio.'), { status: 502 })
+  const validatedSegments = validateAndCleanSegments(rawSegments, videoDuration)
+
+  if (validatedSegments.length === 0) {
+    throw Object.assign(new Error('Caption generation failed. No valid timestamped speech segments detected.'), { status: 502 })
   }
 
-  const formattedSegments = rawSegments.map((s, i) => ({
-    id: s.id || i + 1,
-    index: s.index || i + 1,
-    startTime: typeof s.startTime === 'number' ? s.startTime : parseFloat(s.startTime) || 0,
-    endTime: typeof s.endTime === 'number' ? s.endTime : parseFloat(s.endTime) || 0,
-    text: (s.text || '').trim(),
-  }))
+  const srtString = generateSrtFromSegments(validatedSegments)
 
   const social = parsed.social_caption || {}
-  const mainCaption = social.main_caption || parsed.main_caption || formattedSegments.map((s) => s.text).join(' ')
-  const hook = social.hook || parsed.hook || formattedSegments[0]?.text || ''
+  const mainCaption = social.main_caption || parsed.main_caption || validatedSegments.map((s) => s.text).join(' ')
+  const hook = social.hook || parsed.hook || validatedSegments[0]?.text || ''
   const shortCaption = social.short_caption || parsed.short_caption || hook
   const cta = social.cta || parsed.cta || 'Save & Share this reel!'
   const rawHashtags = social.hashtags || parsed.hashtags || ['#Subtitles', '#IconEditz', '#Reels', '#Video']
-
   const hashtags = rawHashtags.slice(0, 6).map((h) => (h.startsWith('#') ? h : `#${h}`))
 
   return {
     language: langKey,
     duration: parsed.duration || videoDuration,
+    segments: validatedSegments,
+    srt: srtString,
     main_caption: mainCaption,
     short_caption: shortCaption,
     hook,
     cta,
     hashtags,
-    segments: formattedSegments,
-    timed_subtitles: formattedSegments,
   }
 }
