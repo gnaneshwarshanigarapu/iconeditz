@@ -1,7 +1,7 @@
 // server/services/ai/gemini.js
 import { z } from 'zod'
 
-const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash'
+const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.0-flash'
 
 const segmentSchema = z.object({
   id: z.union([z.number(), z.string()]).optional(),
@@ -33,12 +33,38 @@ const captionOutputSchema = z.object({
 })
 
 /**
- * Validate, clean, and sort timestamped segments
+ * Classify Gemini HTTP errors into clean user-facing errors while logging details server-side
+ */
+export function classifyGeminiError(status, errorText = '', model = GEMINI_MODEL) {
+  console.error(`[Gemini API Error] Status: ${status} | Model: ${model} | Details: ${errorText.substring(0, 300)}`)
+
+  if (status === 401 || status === 403) {
+    return Object.assign(new Error('Gemini API key is invalid or unauthorized.'), { status: 401 })
+  }
+  if (status === 404) {
+    return Object.assign(new Error('Gemini model is unavailable or unsupported.'), { status: 404 })
+  }
+  if (status === 429) {
+    return Object.assign(new Error('Gemini rate limit exceeded. Please retry.'), { status: 429 })
+  }
+  if (status === 400) {
+    return Object.assign(new Error('Invalid request payload to Gemini API.'), { status: 400 })
+  }
+  if (status >= 500) {
+    return Object.assign(new Error(`Gemini service error (${status}). Please try again later.`), { status: 502 })
+  }
+  return Object.assign(new Error(`Gemini API error (${status}).`), { status: status || 500 })
+}
+
+/**
+ * Validate, clean, clamp, and sort timestamped segments
  */
 export function validateAndCleanSegments(rawSegments, videoDuration = 60) {
   if (!Array.isArray(rawSegments)) return []
 
+  const maxDuration = Math.max(1, Number(videoDuration) || 60) + 1.0 // Allow slight padding
   const valid = []
+
   for (const s of rawSegments) {
     let start = typeof s.startTime === 'number' ? s.startTime : parseFloat(s.startTime)
     let end = typeof s.endTime === 'number' ? s.endTime : parseFloat(s.endTime)
@@ -46,8 +72,10 @@ export function validateAndCleanSegments(rawSegments, videoDuration = 60) {
 
     if (isNaN(start) || start < 0) start = 0
     if (isNaN(end) || end <= start) end = start + 1.5
+    if (end > maxDuration) end = maxDuration
     if (!text) continue
 
+    // Round to 3 decimal places for precision
     start = Math.round(start * 1000) / 1000
     end = Math.round(end * 1000) / 1000
 
@@ -61,6 +89,14 @@ export function validateAndCleanSegments(rawSegments, videoDuration = 60) {
 
   // Sort by startTime ascending
   valid.sort((a, b) => a.startTime - b.startTime)
+
+  // Adjust overlaps if any
+  for (let i = 0; i < valid.length - 1; i++) {
+    if (valid[i].endTime > valid[i + 1].startTime) {
+      valid[i].endTime = valid[i + 1].startTime
+    }
+  }
+
   return valid
 }
 
@@ -110,6 +146,42 @@ function parseAiJson(rawText) {
 }
 
 /**
+ * Server-side minimal test: Verify Gemini API key & model access before video pipeline
+ */
+export async function verifyGeminiModel(apiKey, modelName = GEMINI_MODEL) {
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`
+  const testPayload = {
+    contents: [{ role: 'user', parts: [{ text: 'Return the word OK.' }] }],
+  }
+
+  const controller = new AbortController()
+  const timeoutId = setTimeout(() => controller.abort(), 10000)
+
+  try {
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(testPayload),
+      signal: controller.signal,
+    })
+
+    if (!res.ok) {
+      const errText = await res.text().catch(() => '')
+      throw classifyGeminiError(res.status, errText, modelName)
+    }
+
+    return true
+  } catch (err) {
+    if (err.name === 'AbortError') {
+      throw Object.assign(new Error('Caption generation timed out. Please retry.'), { status: 504 })
+    }
+    throw err
+  } finally {
+    clearTimeout(timeoutId)
+  }
+}
+
+/**
  * Generate accurate timestamped captions using Gemini AI with Multimodal Video/Audio Input
  */
 export async function generateCaptionWithGemini({
@@ -123,14 +195,22 @@ export async function generateCaptionWithGemini({
   videoName = 'video.mp4',
   videoDuration = 28.6,
 }) {
-  const apiKey = process.env.GEMINI_API_KEY
+  const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || process.env.GEMINI_KEY
+
   if (!apiKey) {
-    console.error('[Gemini API Error] GEMINI_API_KEY is not configured in server environment.')
+    console.error('[Gemini API Diagnostic] Gemini API key: NOT FOUND')
     throw Object.assign(new Error('Gemini API key is invalid or missing.'), { status: 500 })
   }
 
+  console.log('[Gemini API Diagnostic] Gemini API key: FOUND')
+  console.log('[Gemini API Diagnostic] Gemini model:', GEMINI_MODEL)
+
   const langKey = (captionLanguage || 'tanglish').toLowerCase()
 
+  // STEP 1: Execute minimal sanity check first
+  await verifyGeminiModel(apiKey, GEMINI_MODEL)
+
+  // STEP 2: Main Multimodal Subtitle Transcription
   const systemInstruction = `You are a professional subtitle transcription engine.
 Analyze the attached video/audio and transcribe the actual spoken dialogue.
 Do not invent dialogue.
@@ -160,7 +240,7 @@ Video Filename: ${videoName}
 Total Duration: ${videoDuration} seconds
 Description: ${videoDescription || 'Short video'}
 
-Return ONLY valid JSON with this exact schema:
+Return ONLY valid JSON matching this exact schema:
 {
   "language": "${langKey}",
   "duration": ${videoDuration},
@@ -197,60 +277,33 @@ Return ONLY valid JSON with this exact schema:
     },
   }
 
-  // Unified model configuration with supported fallbacks
-  const modelsToTry = [GEMINI_MODEL, 'gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.0-flash-lite']
-  // De-duplicate model list
-  const uniqueModels = [...new Set(modelsToTry)]
-
-  let response = null
-  let lastErrorStatus = 500
-  let lastErrorText = ''
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`
 
   const controller = new AbortController()
-  const timeoutId = setTimeout(() => controller.abort(), 30000)
+  const timeoutId = setTimeout(() => controller.abort(), 35000)
 
+  let response = null
   try {
-    for (const modelName of uniqueModels) {
-      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`
-      try {
-        const res = await fetch(endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-          signal: controller.signal,
-        })
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      signal: controller.signal,
+    })
 
-        if (res.ok) {
-          response = res
-          break
-        }
-
-        lastErrorStatus = res.status
-        lastErrorText = await res.text().catch(() => '')
-        console.error(`[Gemini API Error] Model ${modelName} returned HTTP ${res.status}: ${lastErrorText}`)
-      } catch (err) {
-        if (err.name === 'AbortError') {
-          console.error(`[Gemini API Error] Timeout Abort for model ${modelName}`)
-          throw Object.assign(new Error('Caption generation timed out. Please retry.'), { status: 504 })
-        }
-        console.error(`[Gemini API Error] Model ${modelName} request failed: ${err.message}`)
-      }
+    if (!res.ok) {
+      const errText = await res.text().catch(() => '')
+      throw classifyGeminiError(res.status, errText, GEMINI_MODEL)
     }
+
+    response = res
+  } catch (err) {
+    if (err.name === 'AbortError') {
+      throw Object.assign(new Error('Caption generation timed out. Please retry.'), { status: 504 })
+    }
+    throw err
   } finally {
     clearTimeout(timeoutId)
-  }
-
-  if (!response || !response.ok) {
-    if (lastErrorStatus === 404) {
-      throw Object.assign(new Error('Gemini model configuration is invalid.'), { status: 500 })
-    }
-    if (lastErrorStatus === 401 || lastErrorStatus === 403) {
-      throw Object.assign(new Error('Gemini API key is invalid or missing.'), { status: 500 })
-    }
-    throw Object.assign(
-      new Error(`Caption generation failed. Server error (${lastErrorStatus}). ${lastErrorText ? `Details: ${lastErrorText}` : ''}`),
-      { status: 502 }
-    )
   }
 
   const data = await response.json()
