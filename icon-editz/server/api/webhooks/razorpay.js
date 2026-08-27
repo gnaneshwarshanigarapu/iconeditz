@@ -3,6 +3,7 @@ import { supabaseAdmin } from '../../lib/supabaseAdmin.js'
 import { syncCustomerOnPayment } from '../../lib/customerSync.js'
 import { logPaymentAttempt } from '../../lib/paymentAttemptLog.js'
 import { createDelivery, sendDeliveryEmail } from '../../lib/delivery.js'
+import { sendMetaPurchase } from '../../lib/metaCapi.js'
 
 export default async function razorpayWebhookHandler(req, res) {
   if (req.method !== 'POST') {
@@ -90,6 +91,9 @@ export default async function razorpayWebhookHandler(req, res) {
         } catch (err) {
           console.warn('[Webhook Delivery Warning]:', err.message)
         }
+
+        // Meta CAPI Purchase (deduplicated by purchase_${order.id})
+        sendMetaPurchase(req, order, `purchase_${order.id}`).catch(() => {})
       }
     }
   } else if (event === 'payment.authorized') {

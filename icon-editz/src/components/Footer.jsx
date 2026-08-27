@@ -46,8 +46,9 @@ export default function Footer() {
     event.preventDefault()
     setNotice('')
     try {
-      await request('/api/newsletter', { method: 'POST', body: { email }, token: null })
-      trackMetaLead({ content_name: 'Newsletter Subscription' })
+      const res = await request('/api/newsletter', { method: 'POST', body: { email }, token: null })
+      const eventId = res?.eventId || undefined
+      trackMetaLead({ content_name: 'Newsletter Subscription' }, eventId)
       setEmail('')
       setNotice('Subscribed successfully.')
     } catch (error) {

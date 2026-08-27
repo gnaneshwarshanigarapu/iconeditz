@@ -178,6 +178,6 @@ export function trackMetaPurchase(product, orderDetails = {}, eventId) {
 /**
  * Standard Lead event
  */
-export function trackMetaLead(leadData = {}) {
-  metaEvent('Lead', leadData)
+export function trackMetaLead(leadData = {}, eventId) {
+  metaEvent('Lead', leadData, eventId)
 }

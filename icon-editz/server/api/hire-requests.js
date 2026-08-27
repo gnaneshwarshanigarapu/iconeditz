@@ -3,6 +3,7 @@ import crypto from 'node:crypto'
 import { supabaseAdmin } from '../lib/supabaseAdmin.js'
 import { authorizeAdmin } from '../lib/auth.js'
 import { withApi } from '../lib/handler.js'
+import { sendMetaLead } from '../lib/metaCapi.js'
 
 export const config = { api: { bodyParser: false } }
 
@@ -33,7 +34,9 @@ export default withApi(['GET', 'POST', 'PATCH', 'DELETE'], async (req, res) => {
     const payload = Object.fromEntries(['client_name', 'email', 'phone', 'company', 'project_type', 'budget', 'deadline', 'location', 'service', 'message', 'reference_link', 'preferred_contact'].map((key) => [key, req.body[key] || null]))
     const { data, error } = await supabaseAdmin.from('hire_requests').insert({ ...payload, attachments }).select().single()
     if (error) throw error
-    return res.status(201).json({ data })
+    const eventId = `lead_hire_${data.id}`
+    sendMetaLead(req, { ...payload, id: data.id, content_name: 'Hire Enquiry' }, eventId).catch(() => {})
+    return res.status(201).json({ data, eventId })
   }
 
   await authorizeAdmin(req)
