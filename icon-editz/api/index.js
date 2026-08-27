@@ -19,6 +19,7 @@ import captions from '../server/api/captions.js'
 import adminUsers from '../server/api/admin-users.js'
 import tracking from '../server/api/tracking.js'
 import marketing from '../server/api/marketing.js'
+import visitors from '../server/api/visitors.js'
 
 import fs from 'node:fs'
 import path from 'node:path'
@@ -58,6 +59,8 @@ const handlers = {
   'admin-users': adminUsers,
   tracking,
   marketing,
+  visitors,
+  'analytics/visitor': visitors,
 }
 
 const parseJsonBody = async (req) => {

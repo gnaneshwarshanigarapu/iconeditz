@@ -21,6 +21,7 @@ import {
   FiCpu,
   FiShield,
   FiZap,
+  FiActivity,
 } from 'react-icons/fi'
 import { useAuth } from '../../hooks/useAuth'
 import Logo from '../common/Logo'
@@ -97,8 +98,19 @@ export default function Sidebar({ mobileOpen = false, onMobileClose, collapsed =
       <nav className="custom-scrollbar flex flex-1 flex-col gap-1 overflow-y-auto pr-1">
         {/* 1. Dashboard */}
         <NavLink to="/admin/dashboard" className={navClass} title="Dashboard">
-          <FiGrid className="text-base shrink-0 text-[#8B4DFF]" />
+          <FiGrid className="text-base shrink-0 text-[#8B5CF6]" />
           {!collapsed && <span>Dashboard</span>}
+        </NavLink>
+
+        {/* 1b. Live Visitors */}
+        <NavLink to="/admin/analytics/visitors" className={navClass} title="Live Visitor Analytics">
+          <FiActivity className="text-base shrink-0 text-[#8B5CF6]" />
+          {!collapsed && (
+            <div className="flex items-center justify-between w-full">
+              <span>Live Visitors</span>
+              <span className="h-2 w-2 rounded-full bg-[#8B5CF6] animate-pulse" />
+            </div>
+          )}
         </NavLink>
 
         {/* 2. Website CMS Accordion */}

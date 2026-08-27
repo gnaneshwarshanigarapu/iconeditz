@@ -22,6 +22,7 @@ import SkipLink from './components/ui/SkipLink'
 import { trackPageView } from './utils/tracking'
 import { initMetaPixel } from './lib/metaPixel'
 import { initGA4 } from './lib/ga4'
+import { initVisitorTracking } from './lib/visitorTracker'
 import Analytics from './components/Analytics'
 import ChatWidget from './components/chatbot/ChatWidget'
 import './styles/global.css'
@@ -78,6 +79,7 @@ export default function App() {
   useEffect(() => {
     initMetaPixel()
     initGA4()
+    initVisitorTracking()
   }, [])
 
   return (

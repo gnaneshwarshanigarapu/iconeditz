@@ -1,5 +1,6 @@
 import { trackMetaPageView } from '../lib/metaPixel'
 import { trackGA4PageView } from '../lib/ga4'
+import { trackVisitorPageView } from '../lib/visitorTracker'
 
 export const pushToDataLayer = (event, data) => {
   if (typeof window === 'undefined') return
@@ -20,6 +21,7 @@ export const trackPageView = (path) => {
   })
   trackMetaPageView()
   trackGA4PageView(path)
+  trackVisitorPageView(path)
 }
 
 export const trackEvent = (eventName, eventData) => {
