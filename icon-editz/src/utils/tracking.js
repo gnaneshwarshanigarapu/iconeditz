@@ -1,4 +1,5 @@
 import { trackMetaPageView } from '../lib/metaPixel'
+import { trackGA4PageView } from '../lib/ga4'
 
 export const pushToDataLayer = (event, data) => {
   if (typeof window === 'undefined') return
@@ -18,6 +19,7 @@ export const trackPageView = (path) => {
     },
   })
   trackMetaPageView()
+  trackGA4PageView(path)
 }
 
 export const trackEvent = (eventName, eventData) => {
@@ -32,7 +34,7 @@ export const trackGaCommerce = (eventName, product, transactionId) => {
     value,
     items: [
       {
-        item_id: product.id,
+        item_id: String(product.id || 'unknown'),
         item_name: product.title || product.name,
         item_category: product.category || 'Digital product',
         price: value,
@@ -40,7 +42,7 @@ export const trackGaCommerce = (eventName, product, transactionId) => {
       },
     ],
   }
-  if (transactionId) payload.transaction_id = transactionId
+  if (transactionId) payload.transaction_id = String(transactionId)
   if (typeof window !== 'undefined' && window.gtag) window.gtag('event', eventName, payload)
   pushToDataLayer(eventName, payload)
 }

@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import CheckoutModal from '../../components/store/CheckoutModal'
-import { trackMetaViewContent, trackMetaAddToCart } from '../../lib/metaPixel'
+import { trackMetaViewContent } from '../../lib/metaPixel'
+import { trackGA4ViewItem } from '../../lib/ga4'
 import { trackGaCommerce } from '../../utils/tracking'
 import { useProduct } from '../../hooks/useProduct'
 import { trackProductView, trackIntentEvent } from '../../services/marketingApi'
@@ -62,19 +63,19 @@ export default function ProductDetail() {
   useEffect(() => {
     if (!product || unpublished) return
     trackMetaViewContent(product)
+    trackGA4ViewItem(product)
     trackGaCommerce('view_item', product)
     trackProductView({ product })
   }, [product?.id, unpublished])
 
   useEffect(() => {
     if (showCheckout && product && !unpublished) {
-      trackMetaAddToCart(product)
-      trackGaCommerce('add_to_cart', product)
+      trackGaCommerce('begin_checkout', product)
       trackIntentEvent({
         productId: product.id,
         productName: product.title,
         price: product.discount_price ?? product.price,
-        eventType: 'add_to_cart',
+        eventType: 'checkout_started',
       })
     }
   }, [showCheckout, product, unpublished])

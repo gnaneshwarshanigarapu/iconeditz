@@ -8,10 +8,13 @@ import { sendMetaLead } from '../lib/metaCapi.js'
 const emailSchema = z.object({ email: z.string().email() })
 async function subscribe(req, res) {
   const { email } = emailSchema.parse(req.body)
-  const { error } = await supabaseAdmin.from('newsletter_subscribers').upsert({ email, status: 'active' }, { onConflict: 'email' })
+  const { data, error } = await supabaseAdmin
+    .from('newsletter_subscribers')
+    .upsert({ email, status: 'active' }, { onConflict: 'email' })
+    .select('id')
+    .maybeSingle()
   if (error) throw error
-  const emailHash = crypto.createHash('md5').update(email.toLowerCase().trim()).digest('hex')
-  const eventId = `lead_nl_${emailHash}`
+  const eventId = data?.id ? `lead_nl_${data.id}` : `lead_nl_${crypto.createHash('md5').update(email.toLowerCase().trim()).digest('hex')}`
   sendMetaLead(req, { email, content_name: 'Newsletter Subscription' }, eventId).catch(() => {})
   return res.status(201).json({ success: true, eventId })
 }

@@ -50,6 +50,11 @@ export default async function razorpayWebhookHandler(req, res) {
         .maybeSingle()
 
       if (order) {
+        if (order.payment_status === 'PAID' || order.status === 'paid') {
+          console.log(`[Razorpay Webhook] Order ${order.id} is already marked as PAID. Skipping duplicate processing.`)
+          return res.status(200).json({ success: true, message: 'Order already processed' })
+        }
+
         // Mark order as PAID strictly after payment.captured
         await supabaseAdmin
           .from('orders')

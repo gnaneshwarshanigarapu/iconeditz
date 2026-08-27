@@ -4,6 +4,7 @@ import { FaFacebookF, FaInstagram, FaLinkedinIn, FaXTwitter, FaYoutube } from 'r
 import { request } from '../utils/api'
 import { useCmsSingleton } from '../services/cms'
 import { trackMetaLead } from '../lib/metaPixel'
+import { trackGA4GenerateLead } from '../lib/ga4'
 
 const socialIcons = {
   youtube: FaYoutube,
@@ -49,6 +50,7 @@ export default function Footer() {
       const res = await request('/api/newsletter', { method: 'POST', body: { email }, token: null })
       const eventId = res?.eventId || undefined
       trackMetaLead({ content_name: 'Newsletter Subscription' }, eventId)
+      trackGA4GenerateLead({ lead_type: 'Newsletter Subscription' })
       setEmail('')
       setNotice('Subscribed successfully.')
     } catch (error) {

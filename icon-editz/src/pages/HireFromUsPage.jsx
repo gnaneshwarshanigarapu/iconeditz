@@ -4,6 +4,7 @@ import { Check, Loader2 } from 'lucide-react'
 import { request } from '../utils/api'
 import { useCmsPage } from '../services/cms'
 import { trackMetaLead } from '../lib/metaPixel'
+import { trackGA4GenerateLead } from '../lib/ga4'
 import PageSkeleton from '../components/loading/PageSkeleton'
 
 const services = ['Video Editing', 'Motion Graphics', 'Branding', 'Logo Design', 'YouTube Editing', 'Instagram Reels', 'Wedding Editing', 'Commercial Ads', 'Other']
@@ -33,6 +34,7 @@ export default function HireFromUsPage() {
       const res = await request('/api/hire-requests', { method: 'POST', body, token: null })
       const eventId = res?.eventId || (res?.data?.id ? `lead_hire_${res.data.id}` : undefined)
       trackMetaLead({ content_name: 'Hire Enquiry', service: form.service }, eventId)
+      trackGA4GenerateLead({ lead_type: 'Hire Enquiry', service: form.service })
       setForm(initialForm)
       setFiles([])
       event.currentTarget.reset()

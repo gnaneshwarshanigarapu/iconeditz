@@ -418,74 +418,82 @@ async function verifyPayment(req, res) {
     throw httpError('Payment details do not match the order', 400, 'payment_validation')
   }
 
+  const wasAlreadyPaid = order.payment_status === 'PAID' || order.status === 'paid'
+
   // 4. Update Order to PAID + Generate Signed Download URL
-  console.log(`[Order Verification] Updating order ${order.id} payment_status to PAID...`)
+  console.log(`[Order Verification] Updating order ${order.id} payment_status to PAID (wasAlreadyPaid=${wasAlreadyPaid})...`)
   const [delivery, updateRes] = await Promise.all([
     createDelivery(order),
-    supabaseAdmin
-      .from('orders')
-      .update({
-        payment_status: 'PAID',
-        status: 'paid',
-        razorpay_payment_id: input.razorpay_payment_id,
-        razorpay_signature: input.razorpay_signature,
-        payment_method: payment.method || 'razorpay',
-      })
-      .eq('id', order.id),
+    !wasAlreadyPaid
+      ? supabaseAdmin
+          .from('orders')
+          .update({
+            payment_status: 'PAID',
+            status: 'paid',
+            razorpay_payment_id: input.razorpay_payment_id,
+            razorpay_signature: input.razorpay_signature,
+            payment_method: payment.method || 'razorpay',
+          })
+          .eq('id', order.id)
+      : Promise.resolve({ error: null }),
   ])
 
-  if (updateRes.error) {
+  if (updateRes?.error) {
     console.error(`[Order Update Error] Failed to update order status:`, updateRes.error.message)
-  } else {
+  } else if (!wasAlreadyPaid) {
     console.log(`[Order Update Success] Order ${order.id} updated to PAID with payment ${input.razorpay_payment_id}`)
   }
 
-  // 5. Non-blocking Background Tasks
-  syncCustomerOnPayment({
-    name: order.customer_name,
-    email: order.customer_email,
-    phone: order.customer_phone,
-  }).catch(() => {})
+  // 5. Non-blocking Background Tasks (strictly on first transition to PAID)
+  if (!wasAlreadyPaid) {
+    syncCustomerOnPayment({
+      name: order.customer_name,
+      email: order.customer_email,
+      phone: order.customer_phone,
+    }).catch(() => {})
 
-  Promise.resolve(
-    supabaseAdmin.from('download_logs').insert({
-      user_id: order.user_id,
-      product_id: order.product_id,
+    Promise.resolve(
+      supabaseAdmin.from('download_logs').insert({
+        user_id: order.user_id,
+        product_id: order.product_id,
+        order_id: order.id,
+        ip_address: req.headers['x-forwarded-for']?.split(',')[0]?.trim() || req.socket?.remoteAddress || '127.0.0.1',
+        download_count: 0,
+      })
+    ).catch((err) => console.warn('[Payment Verification] Download log notice:', err.message))
+
+    logPaymentAttempt({
       order_id: order.id,
-      ip_address: req.headers['x-forwarded-for']?.split(',')[0]?.trim() || req.socket?.remoteAddress || '127.0.0.1',
-      download_count: 0,
-    })
-  ).catch((err) => console.warn('[Payment Verification] Download log notice:', err.message))
+      razorpay_order_id: input.razorpay_order_id,
+      razorpay_payment_id: input.razorpay_payment_id,
+      amount: order.amount,
+      currency: 'INR',
+      status: 'captured',
+      payment_method: payment.method || 'razorpay',
+      customer_name: order.customer_name,
+      customer_email: order.customer_email,
+      customer_phone: order.customer_phone,
+      webhook_event: 'payment.captured',
+      raw_response: payment,
+    }).catch(() => {})
 
-  logPaymentAttempt({
-    order_id: order.id,
-    razorpay_order_id: input.razorpay_order_id,
-    razorpay_payment_id: input.razorpay_payment_id,
-    amount: order.amount,
-    currency: 'INR',
-    status: 'captured',
-    payment_method: payment.method || 'razorpay',
-    customer_name: order.customer_name,
-    customer_email: order.customer_email,
-    customer_phone: order.customer_phone,
-    webhook_event: 'payment.captured',
-    raw_response: payment,
-  }).catch(() => {})
+    // 6. Background Email Dispatch (Strictly when RESEND_ENABLED === 'true')
+    if (process.env.RESEND_ENABLED === 'true') {
+      sendDeliveryEmail(order, delivery)
+        .then(() => {
+          Promise.resolve(supabaseAdmin.from('orders').update({ email_status: 'sent' }).eq('id', order.id)).catch(() => {})
+        })
+        .catch((err) => {
+          Promise.resolve(supabaseAdmin.from('orders').update({ email_status: `failed: ${err.message}` }).eq('id', order.id)).catch(() => {})
+        })
+    }
 
-  // 6. Background Email Dispatch (Strictly when RESEND_ENABLED === 'true')
-  if (process.env.RESEND_ENABLED === 'true') {
-    sendDeliveryEmail(order, delivery)
-      .then(() => {
-        Promise.resolve(supabaseAdmin.from('orders').update({ email_status: 'sent' }).eq('id', order.id)).catch(() => {})
-      })
-      .catch((err) => {
-        Promise.resolve(supabaseAdmin.from('orders').update({ email_status: `failed: ${err.message}` }).eq('id', order.id)).catch(() => {})
-      })
+    // 7. Meta CAPI Purchase Dispatch
+    const eventId = `purchase_${order.id}`
+    sendMetaPurchase(req, order, eventId).catch(() => {})
   }
 
-  // 7. Return payload immediately
   const eventId = `purchase_${order.id}`
-  sendMetaPurchase(req, order, eventId).catch(() => {})
 
   console.log(`[PUT /api/orders/verify] SUCCESS: Payment verified for order ${order.id}. Delivery URLs: drive=${Boolean(delivery?.driveUrl)}, r2=${Boolean(delivery?.r2Url)}`)
 

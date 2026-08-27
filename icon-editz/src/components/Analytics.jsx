@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react'
 import { useCMS } from '../hooks/useCMS'
 import { initMetaPixel } from '../lib/metaPixel'
+import { initGA4 } from '../lib/ga4'
 
 const Analytics = () => {
   const { data: cmsData } = useCMS({ section: 'settings' })
@@ -8,6 +9,11 @@ const Analytics = () => {
 
   useEffect(() => {
     if (settings) {
+      // Google Analytics 4 from CMS
+      if (settings.ga4MeasurementId || settings.gaId) {
+        initGA4(settings.ga4MeasurementId || settings.gaId)
+      }
+
       // Google Tag Manager
       if (settings.gtmId && !document.getElementById('gtm-script')) {
         const gtmScript = document.createElement('script')

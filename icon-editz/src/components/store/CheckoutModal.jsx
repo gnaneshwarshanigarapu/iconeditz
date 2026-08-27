@@ -3,6 +3,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { useCreateOrder } from '../../hooks/mutations/useCreateOrder'
 import { useVerifyPayment } from '../../hooks/mutations/useVerifyPayment'
 import { trackMetaInitiateCheckout, trackMetaPurchase } from '../../lib/metaPixel'
+import { trackGA4BeginCheckout, trackGA4Purchase } from '../../lib/ga4'
 import { trackGaCommerce } from '../../utils/tracking'
 import { api } from '../../services/api'
 import { executeAssetDownload } from '../../utils/downloadHelper'
@@ -67,6 +68,7 @@ export default function CheckoutModal({ product, onClose }) {
 
       const razorpayOrder = await createOrder.mutateAsync({ productId: product.id, name: formData.name, email: formData.email, phone: formData.phone })
       trackMetaInitiateCheckout(product)
+      trackGA4BeginCheckout(product)
       trackGaCommerce('begin_checkout', product)
       trackIntentEvent({
         productId: product.id,
@@ -98,6 +100,7 @@ export default function CheckoutModal({ product, onClose }) {
                 razorpayOrderId: verifyData.razorpayOrderId || verifyData.razorpay_order_id || response.razorpay_order_id,
               })
               trackMetaPurchase(product, { amount: verifyData.amount ?? amount }, verifyData.eventId)
+              trackGA4Purchase(product, { amount: verifyData.amount ?? amount }, verifyData.orderId)
               trackGaCommerce('purchase', product, verifyData.orderId)
               trackIntentEvent({
                 productId: product.id,
