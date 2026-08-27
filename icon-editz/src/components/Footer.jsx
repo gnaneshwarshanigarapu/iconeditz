@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { FaFacebookF, FaInstagram, FaLinkedinIn, FaXTwitter, FaYoutube } from 'react-icons/fa6'
 import { request } from '../utils/api'
 import { useCmsSingleton } from '../services/cms'
+import { trackMetaLead } from '../lib/metaPixel'
 
 const socialIcons = {
   youtube: FaYoutube,
@@ -46,6 +47,7 @@ export default function Footer() {
     setNotice('')
     try {
       await request('/api/newsletter', { method: 'POST', body: { email }, token: null })
+      trackMetaLead({ content_name: 'Newsletter Subscription' })
       setEmail('')
       setNotice('Subscribed successfully.')
     } catch (error) {

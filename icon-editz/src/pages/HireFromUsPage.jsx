@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { Check, Loader2 } from 'lucide-react'
 import { request } from '../utils/api'
 import { useCmsPage } from '../services/cms'
+import { trackMetaLead } from '../lib/metaPixel'
 import PageSkeleton from '../components/loading/PageSkeleton'
 
 const services = ['Video Editing', 'Motion Graphics', 'Branding', 'Logo Design', 'YouTube Editing', 'Instagram Reels', 'Wedding Editing', 'Commercial Ads', 'Other']
@@ -30,6 +31,7 @@ export default function HireFromUsPage() {
       Object.entries(form).forEach(([key, value]) => body.append(key, value))
       files.forEach((file) => body.append('files', file))
       await request('/api/hire-requests', { method: 'POST', body, token: null })
+      trackMetaLead({ content_name: 'Hire Enquiry', service: form.service })
       setForm(initialForm)
       setFiles([])
       event.currentTarget.reset()

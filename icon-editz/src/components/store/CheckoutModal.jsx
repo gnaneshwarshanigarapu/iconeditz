@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useAuth } from '../../hooks/useAuth';
 import { useCreateOrder } from '../../hooks/mutations/useCreateOrder'
 import { useVerifyPayment } from '../../hooks/mutations/useVerifyPayment'
-import { commerceData, metaEvent } from '../../lib/metaPixel'
+import { trackMetaInitiateCheckout, trackMetaPurchase } from '../../lib/metaPixel'
 import { trackGaCommerce } from '../../utils/tracking'
 import { api } from '../../services/api'
 import { executeAssetDownload } from '../../utils/downloadHelper'
@@ -66,7 +66,8 @@ export default function CheckoutModal({ product, onClose }) {
       if (!window.Razorpay) throw new Error('Razorpay Checkout is initializing. Please try again in a moment.')
 
       const razorpayOrder = await createOrder.mutateAsync({ productId: product.id, name: formData.name, email: formData.email, phone: formData.phone })
-      metaEvent('InitiateCheckout', commerceData(product)); trackGaCommerce('begin_checkout', product)
+      trackMetaInitiateCheckout(product)
+      trackGaCommerce('begin_checkout', product)
       trackIntentEvent({
         productId: product.id,
         productName: product.title,
@@ -96,7 +97,7 @@ export default function CheckoutModal({ product, onClose }) {
                 razorpayPaymentId: verifyData.razorpayPaymentId || verifyData.razorpay_payment_id || response.razorpay_payment_id,
                 razorpayOrderId: verifyData.razorpayOrderId || verifyData.razorpay_order_id || response.razorpay_order_id,
               })
-              metaEvent('Purchase', commerceData(product), verifyData.eventId)
+              trackMetaPurchase(product, { amount: verifyData.amount ?? amount }, verifyData.eventId)
               trackGaCommerce('purchase', product, verifyData.orderId)
               trackIntentEvent({
                 productId: product.id,

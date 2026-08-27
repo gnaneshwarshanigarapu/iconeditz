@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react'
+import React, { useEffect, useRef } from 'react'
 import { BrowserRouter as Router, Routes, Route, useLocation, Navigate } from 'react-router-dom'
 import Home from './pages/Home'
 import AboutPage from './pages/AboutPage'
@@ -20,6 +20,7 @@ import PageTransition from './components/ui/PageTransition'
 import ErrorBoundary from './components/ui/ErrorBoundary'
 import SkipLink from './components/ui/SkipLink'
 import { trackPageView } from './utils/tracking'
+import { initMetaPixel } from './lib/metaPixel'
 import Analytics from './components/Analytics'
 import ChatWidget from './components/chatbot/ChatWidget'
 import './styles/global.css'
@@ -27,10 +28,15 @@ import './styles/global.css'
 function AppChrome() {
   const location = useLocation()
   const isAdminRoute = location.pathname.startsWith('/admin')
+  const lastTrackedLocation = useRef('')
 
   useEffect(() => {
-    trackPageView(location.pathname + location.search)
-  }, [location])
+    const currentPath = location.pathname + location.search
+    if (lastTrackedLocation.current !== currentPath) {
+      lastTrackedLocation.current = currentPath
+      trackPageView(currentPath)
+    }
+  }, [location.pathname, location.search])
 
   return (
     <>
@@ -68,6 +74,10 @@ function AppChrome() {
 }
 
 export default function App() {
+  useEffect(() => {
+    initMetaPixel()
+  }, [])
+
   return (
     <Router>
       <ProductsProvider>

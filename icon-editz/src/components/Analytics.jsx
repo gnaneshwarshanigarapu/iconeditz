@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react'
 import { useCMS } from '../hooks/useCMS'
+import { initMetaPixel } from '../lib/metaPixel'
 
 const Analytics = () => {
   const { data: cmsData } = useCMS({ section: 'settings' })
@@ -8,8 +9,9 @@ const Analytics = () => {
   useEffect(() => {
     if (settings) {
       // Google Tag Manager
-      if (settings.gtmId) {
+      if (settings.gtmId && !document.getElementById('gtm-script')) {
         const gtmScript = document.createElement('script')
+        gtmScript.id = 'gtm-script'
         gtmScript.innerHTML = `(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
         new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
         j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
@@ -23,31 +25,15 @@ const Analytics = () => {
         document.body.prepend(gtmNoScript)
       }
 
-      // Meta Pixel
+      // Meta Pixel from CMS (re-uses initMetaPixel singleton to prevent duplicate injections)
       if (settings.metaPixelId) {
-        const metaPixelScript = document.createElement('script')
-        metaPixelScript.innerHTML = `!function(f,b,e,v,n,t,s)
-        {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-        n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-        if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-        n.queue=[];t=b.createElement(e);t.async=!0;
-        t.src=v;s=b.getElementsByTagName(e)[0];
-        s.parentNode.insertBefore(t,s)}(window, document,'script',
-        'https://connect.facebook.net/en_US/fbevents.js');
-        fbq('init', '${settings.metaPixelId}');
-        fbq('track', 'PageView');`
-        document.head.appendChild(metaPixelScript)
-
-        const metaPixelNoScript = document.createElement('noscript')
-        metaPixelNoScript.innerHTML = `<img height="1" width="1" style="display:none"
-        src="https://www.facebook.com/tr?id=${settings.metaPixelId}&ev=PageView&noscript=1"
-        />`
-        document.head.appendChild(metaPixelNoScript)
+        initMetaPixel(settings.metaPixelId)
       }
 
       // Microsoft Clarity
-      if (settings.clarityId) {
+      if (settings.clarityId && !document.getElementById('clarity-script')) {
         const clarityScript = document.createElement('script')
+        clarityScript.id = 'clarity-script'
         clarityScript.innerHTML = `(function(c,l,a,r,i,t,y){
         c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
         t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
