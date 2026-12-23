@@ -25,7 +25,7 @@ const ShowreelSection = memo(function ShowreelSection({ showreel }) {
         <motion.div
           variants={cardMotion}
           transition={{ duration: 0.4 }}
-          className="overflow-hidden rounded-2xl border border-[#27312D] bg-[#111A16] shadow-xl"
+          className="overflow-hidden rounded-2xl border border-[#303030] bg-[#171717] shadow-xl"
         >
           <CmsVideo
             videoUrl={showreel.videoUrl}
@@ -43,20 +43,20 @@ const ShowreelSection = memo(function ShowreelSection({ showreel }) {
         <motion.div
           variants={cardMotion}
           transition={{ duration: 0.5 }}
-          className="rounded-2xl border border-[#27312D] bg-[#111A16] p-8 flex flex-col justify-between"
+          className="rounded-2xl border border-[#303030] bg-[#171717] p-8 flex flex-col justify-between"
         >
           <div>
-            <div className="inline-flex rounded-xl border border-[#8B45F7]/35 bg-[#8B45F7]/10 p-3 text-[#A879FF]">
-              <Play className="h-5 w-5 fill-[#8B45F7]" />
+            <div className="inline-flex rounded-xl border border-[#C5F542]/30 bg-[#252F13] p-3 text-[#C5F542]">
+              <Play className="h-5 w-5 fill-[#C5F542]" />
             </div>
             <h3 className="mt-5 text-2xl font-bold text-[#FFFFFF]">{showreel.title || showreel.heading || 'Showreel 2026'}</h3>
-            <p className="mt-3 text-sm leading-relaxed text-[#B3BDB8]">{showreel.description || showreel.sectionDescription}</p>
+            <p className="mt-3 text-sm leading-relaxed text-[#B9B9B9]">{showreel.description || showreel.sectionDescription}</p>
           </div>
           <a
             href={showreel.buttonUrl || '/projects'}
-            className="mt-6 inline-flex items-center gap-2 rounded-full border border-[#27312D] bg-transparent px-5 py-3 text-sm font-semibold text-[#FFFFFF] transition-colors hover:bg-[#202923] hover:border-[#8B45F7] self-start"
+            className="mt-6 inline-flex items-center gap-2 rounded-full border border-[#303030] bg-transparent px-5 py-3 text-sm font-semibold text-[#FFFFFF] transition-colors hover:bg-[#202020] hover:border-[#C5F542] self-start"
           >
-            {showreel.buttonText || 'View Projects'} <ArrowRight className="h-4 w-4 text-[#A879FF]" />
+            {showreel.buttonText || 'View Projects'} <ArrowRight className="h-4 w-4 text-[#C5F542]" />
           </a>
         </motion.div>
       </div>

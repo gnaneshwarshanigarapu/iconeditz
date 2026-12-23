@@ -3,8 +3,8 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Float, MeshDistortMaterial, OrbitControls } from '@react-three/drei'
 import * as THREE from 'three'
 
-const purple = '#8B45F7'
-const softPurple = '#A879FF'
+const purple = '#C5F542'
+const softPurple = '#A9D92E'
 
 function PlayButton({ pos = [-3.9, 1.2, -2.6], scale = 1 }) {
   return (

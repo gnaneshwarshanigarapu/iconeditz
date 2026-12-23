@@ -3,28 +3,36 @@
 @tailwind utilities;
 
 :root {
-  /* ICON EDITZ BRAND - OFFICIAL LOGO PALETTE */
-  --brand: #8B45F7;
-  --brand-hover: #C4A5FF;
-  --brand-dark: #6E2EE0;
+  /* ICON EDITZ BRAND - CARBON + ACID LIME HYBRID SAAS */
+  --brand: #C5F542;
+  --brand-hover: #E1FF85;
+  --brand-dark: #A9D92E;
+  --brand-subtle: #252F13;
 
-  /* BACKGROUNDS */
-  --background: #080E0C;
-  --background-secondary: #0D1511;
+  /* DARK BACKGROUNDS */
+  --background: #0A0A0A;
+  --background-secondary: #111111;
 
-  /* SURFACES */
-  --surface: #111A16;
-  --surface-hover: #202923;
-  --surface-elevated: #202923;
+  /* DARK SURFACES */
+  --surface: #171717;
+  --surface-hover: #202020;
+  --surface-elevated: #202020;
 
   /* BORDERS */
-  --border: #27312D;
-  --border-hover: #3A4741;
+  --border: #303030;
+  --border-hover: #454545;
 
   /* TEXT */
   --text-primary: #FFFFFF;
-  --text-secondary: #B3BDB8;
-  --text-muted: #73807A;
+  --text-secondary: #B9B9B9;
+  --text-muted: #858585;
+
+  /* LIGHT SAAS SURFACES */
+  --light-bg: #F5F6F0;
+  --light-card: #FFFFFF;
+  --light-border: #E5E7DF;
+  --light-text: #171717;
+  --light-muted: #666B61;
 
   /* SEMANTIC COLORS */
   --success: #22C55E;
@@ -35,17 +43,17 @@
 
 @layer components {
   .admin-input {
-    @apply w-full rounded-xl border border-[#27312D] bg-[#111A16] px-3.5 py-2.5 text-sm text-[#FFFFFF] outline-none transition placeholder:text-[#73807A];
+    @apply w-full rounded-xl border border-[#303030] bg-[#171717] px-3.5 py-2.5 text-sm text-[#FFFFFF] outline-none transition placeholder:text-[#858585];
   }
   .admin-input:focus {
-    border-color: #8B45F7;
-    box-shadow: 0 0 0 3px rgba(139, 69, 247, 0.16);
+    border-color: #C5F542;
+    box-shadow: 0 0 0 3px rgba(197, 245, 66, 0.14);
   }
   .admin-button-primary {
-    @apply inline-flex items-center gap-2 rounded-xl bg-[#8B45F7] px-4 py-2.5 text-sm font-semibold text-[#FFFFFF] shadow-md transition hover:bg-[#A879FF] disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex items-center gap-2 rounded-xl bg-[#C5F542] px-4 py-2.5 text-sm font-semibold text-[#0A0A0A] shadow-md transition hover:bg-[#E1FF85] disabled:cursor-not-allowed disabled:opacity-60;
   }
   .admin-button-secondary {
-    @apply inline-flex items-center gap-2 rounded-xl border border-[#27312D] bg-[#111A16] px-3.5 py-2.5 text-sm font-medium text-[#FFFFFF] transition hover:bg-[#202923] hover:border-[#3A4741];
+    @apply inline-flex items-center gap-2 rounded-xl border border-[#303030] bg-[#171717] px-3.5 py-2.5 text-sm font-medium text-[#FFFFFF] transition hover:bg-[#202020] hover:border-[#454545];
   }
 }
 
@@ -85,7 +93,7 @@ textarea {
 }
 
 ::selection {
-  background: rgba(139, 69, 247, 0.35);
+  background: rgba(197, 245, 66, 0.30);
   color: #FFFFFF;
 }
 
@@ -99,7 +107,7 @@ textarea {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #27312D;
+  background: #303030;
   border-radius: 5px;
 }
 
@@ -109,7 +117,7 @@ textarea {
 
 .admin-sidebar-scroll {
   scrollbar-width: thin;
-  scrollbar-color: #27312D var(--background);
+  scrollbar-color: #303030 var(--background);
 }
 
 .admin-sidebar-scroll::-webkit-scrollbar {
@@ -121,7 +129,7 @@ textarea {
 }
 
 .admin-sidebar-scroll::-webkit-scrollbar-thumb {
-  background: #27312D;
+  background: #303030;
   border-radius: 999px;
 }
 
@@ -131,7 +139,7 @@ textarea {
 
 /* Global Utilities */
 .glass-effect {
-  background: rgba(13, 21, 17, 0.85);
+  background: rgba(17, 17, 17, 0.88);
   backdrop-filter: blur(12px);
   border: 1px solid var(--border);
 }
@@ -144,15 +152,15 @@ textarea {
 }
 
 .glow-purple {
-  box-shadow: 0 0 22px rgba(139, 69, 247, 0.16);
+  box-shadow: 0 0 20px rgba(197, 245, 66, 0.14);
 }
 
 .glow-purple-lg {
-  box-shadow: 0 0 32px rgba(139, 69, 247, 0.22);
+  box-shadow: 0 0 30px rgba(197, 245, 66, 0.18);
 }
 
 .glow-purple-xl {
-  box-shadow: 0 0 42px rgba(139, 69, 247, 0.26);
+  box-shadow: 0 0 40px rgba(197, 245, 66, 0.22);
 }
 
 .neon-border {
@@ -165,7 +173,7 @@ textarea {
 
 /* Text Gradients */
 .text-gradient {
-  background: linear-gradient(135deg, #FFFFFF 0%, #A879FF 100%);
+  background: linear-gradient(135deg, #FFFFFF 0%, #C5F542 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -288,15 +296,15 @@ textarea {
 .shimmer-purple {
   background: linear-gradient(
     90deg,
-    #111A16 0%,
-    #202923 50%,
-    #111A16 100%
+    #171717 0%,
+    #202020 50%,
+    #171717 100%
   );
   background-size: 200% 100%;
   animation: shimmerLoading 1.4s infinite linear;
 }
 
 .shimmer-card {
-  background: #111A16;
-  border: 1px solid #27312D;
+  background: #171717;
+  border: 1px solid #303030;
 }

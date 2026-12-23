@@ -25,13 +25,13 @@ const FeaturedServicesSection = memo(function FeaturedServicesSection({ services
             key={service.id || service.title}
             variants={cardMotion}
             transition={{ delay: index * 0.05, duration: 0.35 }}
-            className="group rounded-3xl border border-[#27312D] bg-[#111A16]/90 p-7 backdrop-blur-xl shadow-xl transition-all duration-300 hover:-translate-y-1 hover:border-[#8B45F7]/50 hover:shadow-glow-purple"
+            className="group rounded-3xl border border-[#303030] bg-[#171717] p-7 shadow-xl transition-all duration-300 hover:-translate-y-1 hover:border-[#C5F542]/50"
           >
-            <div className="inline-flex rounded-2xl border border-[#8B45F7]/35 bg-[#202923]/80 p-3 text-[#A879FF]">
+            <div className="inline-flex rounded-2xl border border-[#C5F542]/30 bg-[#252F13] p-3 text-[#C5F542]">
               <Sparkles className="h-5 w-5" />
             </div>
-            <h3 className="mt-5 text-xl font-bold text-[#FFFFFF] group-hover:text-[#C4A5FF] transition-colors">{service.title}</h3>
-            <p className="mt-3 text-sm leading-relaxed text-[#B3BDB8]">{service.description}</p>
+            <h3 className="mt-5 text-xl font-bold text-[#FFFFFF] group-hover:text-[#C5F542] transition-colors">{service.title}</h3>
+            <p className="mt-3 text-sm leading-relaxed text-[#B9B9B9]">{service.description}</p>
           </motion.div>
         ))}
       </div>
@@ -40,7 +40,7 @@ const FeaturedServicesSection = memo(function FeaturedServicesSection({ services
         <div className="mt-10 flex justify-center">
           <Link
             to={servicesPage.homeServices?.buttonUrl || '/services'}
-            className="group inline-flex items-center gap-2 rounded-full border border-[#8B45F7]/40 bg-gradient-to-r from-[#202923] via-[#111A16] to-[#202923] px-7 py-3.5 text-sm font-bold text-[#FFFFFF] shadow-glow-purple hover:border-[#C4A5FF] hover:text-[#C4A5FF] transition-all"
+            className="group inline-flex items-center gap-2 rounded-full bg-[#C5F542] hover:bg-[#E1FF85] px-7 py-3.5 text-sm font-bold text-[#0A0A0A] shadow-sm transition-all"
           >
             <span>{servicesPage.homeServices?.buttonText || 'Explore All Services'}</span>
             <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />

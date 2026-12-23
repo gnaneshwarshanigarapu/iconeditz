@@ -94,13 +94,13 @@ export default function Projects() {
         >
           {/* Dynamic Section Header */}
           <motion.div variants={fadeInUp} className="mb-12 text-center">
-            <span className="text-xs font-semibold uppercase tracking-[0.3em] text-[#A879FF]">
+            <span className="text-xs font-semibold uppercase tracking-[0.3em] text-[#C5F542]">
               {sectionSubtitle}
             </span>
             <h2 className="text-4xl md:text-5xl font-bold text-[#FFFFFF] mt-1">
               {sectionTitle}
             </h2>
-            <p className="text-sm text-[#B3BDB8] max-w-xl mx-auto mt-2">
+            <p className="text-sm text-[#B9B9B9] max-w-xl mx-auto mt-2">
               {sectionDescription}
             </p>
           </motion.div>
@@ -116,8 +116,8 @@ export default function Projects() {
                   onClick={() => setSelectedCategory(category)}
                   className={`px-5 py-2 rounded-full text-xs font-semibold transition-all ${
                     selectedCategory === category
-                      ? 'bg-[#202923] text-[#C4A5FF] border border-[#8B45F7]/45 shadow-glow-purple'
-                      : 'bg-[#111A16] text-[#B3BDB8] border border-[#27312D] hover:text-[#FFFFFF] hover:border-[#3A4741]'
+                      ? 'bg-[#C5F542] text-[#0A0A0A] shadow-sm'
+                      : 'bg-[#171717] text-[#B9B9B9] border border-[#303030] hover:text-[#FFFFFF] hover:border-[#C5F542]/40'
                   }`}
                 >
                   {category}
@@ -141,11 +141,11 @@ export default function Projects() {
                   className="group flex flex-col h-full"
                 >
                   <div
-                    className="rounded-2xl border border-[#27312D] bg-[#111A16] overflow-hidden hover:border-[#8B45F7]/50 transition-all h-full flex flex-col shadow-sm cursor-pointer"
+                    className="rounded-2xl border border-[#303030] bg-[#171717] overflow-hidden hover:border-[#C5F542]/50 transition-all h-full flex flex-col shadow-sm cursor-pointer"
                     onClick={() => setSelectedProject(project)}
                   >
                     {/* Consistent 16:9 Thumbnail Container */}
-                    <div className="relative aspect-video w-full overflow-hidden bg-[#080E0C]">
+                    <div className="relative aspect-video w-full overflow-hidden bg-[#0A0A0A]">
                       {project.thumbnailUrl ? (
                         <img
                           src={project.thumbnailUrl}
@@ -161,15 +161,15 @@ export default function Projects() {
                           className="h-full w-full object-cover opacity-85 group-hover:opacity-100 transition-opacity"
                         />
                       ) : (
-                        <div className="flex h-full w-full items-center justify-center p-6 text-center text-xs font-semibold text-[#73807A]">
+                        <div className="flex h-full w-full items-center justify-center p-6 text-center text-xs font-semibold text-[#858585]">
                           No preview available
                         </div>
                       )}
 
-                      {/* Centered Circular Purple Play Button */}
-                      <div className="absolute inset-0 z-10 flex items-center justify-center bg-[#080E0C]/35 transition-opacity duration-300 group-hover:bg-[#080E0C]/15">
-                        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#8B45F7] group-hover:bg-[#A879FF] text-[#FFFFFF] shadow-glow-purple transition-all duration-300 group-hover:scale-110">
-                          <FiPlay className="text-xl ml-0.5 fill-white text-white" />
+                      {/* Centered Circular Acid Lime Play Button */}
+                      <div className="absolute inset-0 z-10 flex items-center justify-center bg-[#0A0A0A]/35 transition-opacity duration-300 group-hover:bg-[#0A0A0A]/15">
+                        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#C5F542] group-hover:bg-[#E1FF85] text-[#0A0A0A] shadow-glow-lime transition-all duration-300 group-hover:scale-110">
+                          <FiPlay className="text-xl ml-0.5 fill-[#0A0A0A] text-[#0A0A0A]" />
                         </div>
                       </div>
                     </div>
@@ -177,11 +177,11 @@ export default function Projects() {
                     <div className="p-6 flex-1 flex flex-col justify-between">
                       <div>
                         <div className="flex items-center justify-between gap-2 mb-1.5">
-                          <p className="text-[#A879FF] text-xs font-semibold uppercase tracking-wider">
+                          <p className="text-[#C5F542] text-xs font-semibold uppercase tracking-wider">
                             {project.category}
                           </p>
                           {project.client && (
-                            <span className="text-[10px] text-[#73807A] font-medium">
+                            <span className="text-[10px] text-[#858585] font-medium">
                               {project.client}
                             </span>
                           )}
@@ -189,7 +189,7 @@ export default function Projects() {
                         <h3 className="text-lg font-bold text-[#FFFFFF] mb-2 line-clamp-1">
                           {project.title}
                         </h3>
-                        <p className="text-[#B3BDB8] text-xs leading-relaxed line-clamp-2 mb-4">
+                        <p className="text-[#B9B9B9] text-xs leading-relaxed line-clamp-2 mb-4">
                           {project.description}
                         </p>
                       </div>
@@ -199,7 +199,7 @@ export default function Projects() {
                           {project.tags.map((tag, tagIdx) => (
                             <span
                               key={typeof tag === 'string' ? tag : tagIdx}
-                              className="text-[10px] px-2.5 py-0.5 bg-[#8B45F7]/15 border border-[#8B45F7]/30 text-[#C4A5FF] rounded-full font-medium"
+                              className="text-[10px] px-2.5 py-0.5 bg-[#252F13] border border-[#C5F542]/30 text-[#C5F542] rounded-full font-medium"
                             >
                               #{String(tag)}
                             </span>
@@ -211,7 +211,7 @@ export default function Projects() {
                             target="_blank"
                             rel="noopener noreferrer"
                             onClick={(e) => e.stopPropagation()}
-                            className="inline-flex items-center gap-1 text-xs text-[#A879FF] hover:text-[#C4A5FF] hover:underline font-semibold"
+                            className="inline-flex items-center gap-1 text-xs text-[#C5F542] hover:text-[#E1FF85] hover:underline font-semibold"
                           >
                             <span>View</span> <FiExternalLink className="text-[10px]" />
                           </a>

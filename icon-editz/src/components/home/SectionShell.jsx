@@ -18,9 +18,9 @@ const SectionShell = memo(function SectionShell({ eyebrow, title, description, c
       className="relative mx-auto w-full max-w-7xl px-4 py-20 sm:px-6 lg:px-8"
     >
       <div className="mb-10 max-w-2xl">
-        <p className="text-sm uppercase tracking-[0.36em] text-[#A879FF]">{eyebrow}</p>
+        <p className="text-sm uppercase tracking-[0.36em] text-[#C5F542]">{eyebrow}</p>
         <h2 className="mt-3 text-3xl font-semibold text-[#FFFFFF] sm:text-4xl">{title}</h2>
-        {description ? <p className="mt-4 text-base leading-8 text-[#B3BDB8]">{description}</p> : null}
+        {description ? <p className="mt-4 text-base leading-8 text-[#B9B9B9]">{description}</p> : null}
       </div>
       {children}
     </motion.section>

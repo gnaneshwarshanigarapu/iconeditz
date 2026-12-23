@@ -21,21 +21,21 @@ const ToolsSection = memo(function ToolsSection({ visibleTools, content = {} }) 
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ delay: index * 0.05, duration: 0.35 }}
-            className="rounded-2xl border border-[#27312D] bg-[#111A16] p-6 transition-colors hover:border-[#8B45F7]/50"
+            className="rounded-2xl border border-[#303030] bg-[#171717] p-6 transition-colors hover:border-[#C5F542]/50"
           >
-            <div className="inline-flex rounded-xl border border-[#8B45F7]/35 bg-[#8B45F7]/10 p-3 text-[#A879FF]">
+            <div className="inline-flex rounded-xl border border-[#C5F542]/30 bg-[#252F13] p-3 text-[#C5F542]">
               <Sparkles className="h-5 w-5" />
             </div>
             <h3 className="mt-4 text-lg font-bold text-[#FFFFFF]">{tool.name}</h3>
-            <p className="mt-2 text-xs leading-relaxed text-[#73807A]">{tool.description}</p>
+            <p className="mt-2 text-xs leading-relaxed text-[#858585]">{tool.description}</p>
             <div className="mt-5">
-              <div className="mb-2 flex items-center justify-between text-xs text-[#B3BDB8]">
+              <div className="mb-2 flex items-center justify-between text-xs text-[#B9B9B9]">
                 <span>Proficiency</span>
-                <span className="font-semibold text-[#A879FF]">{tool.percentage || 95}%</span>
+                <span className="font-semibold text-[#C5F542]">{tool.percentage || 95}%</span>
               </div>
-              <div className="h-2 overflow-hidden rounded-full bg-[#27312D]">
+              <div className="h-2 overflow-hidden rounded-full bg-[#303030]">
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-[#8B45F7] to-[#A879FF]"
+                  className="h-full rounded-full bg-[#C5F542]"
                   style={{ width: `${tool.percentage || 95}%` }}
                 />
               </div>

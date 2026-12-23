@@ -35,11 +35,11 @@ const FeaturedProjectsSection = memo(function FeaturedProjectsSection({ visibleP
               className="group flex flex-col h-full"
             >
               <div
-                className="rounded-2xl border border-[#27312D] bg-[#111A16] overflow-hidden hover:border-[#8B45F7]/50 transition-all h-full flex flex-col shadow-sm cursor-pointer"
+                className="rounded-2xl border border-[#303030] bg-[#171717] overflow-hidden hover:border-[#C5F542]/50 transition-all h-full flex flex-col shadow-sm cursor-pointer"
                 onClick={() => setSelectedProject(project)}
               >
                 {/* Fixed Responsive 16:9 Thumbnail Area */}
-                <div className="relative aspect-video w-full overflow-hidden bg-[#080E0C]">
+                <div className="relative aspect-video w-full overflow-hidden bg-[#0A0A0A]">
                   {posterSrc ? (
                     <img
                       src={posterSrc}
@@ -55,32 +55,32 @@ const FeaturedProjectsSection = memo(function FeaturedProjectsSection({ visibleP
                       className="h-full w-full object-cover opacity-85 group-hover:opacity-100 transition-opacity"
                     />
                   ) : (
-                    <div className="flex h-full w-full items-center justify-center p-6 text-center text-xs font-semibold text-[#73807A]">
+                    <div className="flex h-full w-full items-center justify-center p-6 text-center text-xs font-semibold text-[#858585]">
                       No preview available
                     </div>
                   )}
 
-                  {/* Centered Circular Purple Play Button */}
-                  <div className="absolute inset-0 z-10 flex items-center justify-center bg-[#080E0C]/35 transition-opacity duration-300 group-hover:bg-[#080E0C]/15">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#8B45F7] group-hover:bg-[#A879FF] text-[#FFFFFF] shadow-glow-purple transition-all duration-300 group-hover:scale-110">
-                      <FiPlay className="text-xl ml-0.5 fill-[#FFFFFF] text-[#FFFFFF]" />
+                  {/* Centered Circular Acid Lime Play Button */}
+                  <div className="absolute inset-0 z-10 flex items-center justify-center bg-[#0A0A0A]/35 transition-opacity duration-300 group-hover:bg-[#0A0A0A]/15">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#C5F542] group-hover:bg-[#E1FF85] text-[#0A0A0A] shadow-glow-lime transition-all duration-300 group-hover:scale-110">
+                      <FiPlay className="text-xl ml-0.5 fill-[#0A0A0A] text-[#0A0A0A]" />
                     </div>
                   </div>
                 </div>
 
                 <div className="p-6 flex-1 flex flex-col justify-between">
                   <div>
-                    <p className="text-[#A879FF] text-xs font-semibold uppercase tracking-wider mb-1">
+                    <p className="text-[#C5F542] text-xs font-semibold uppercase tracking-wider mb-1">
                       {project.category || 'Featured'}
                     </p>
                     <h3 className="text-lg font-bold text-[#FFFFFF] mb-2 line-clamp-1">{project.title}</h3>
-                    <p className="text-[#B3BDB8] text-xs leading-relaxed line-clamp-2">{project.description}</p>
+                    <p className="text-[#B9B9B9] text-xs leading-relaxed line-clamp-2">{project.description}</p>
                   </div>
 
                   <a
                     href="/projects"
                     onClick={(e) => e.stopPropagation()}
-                    className="mt-6 inline-flex items-center gap-2 text-xs font-bold text-[#A879FF] hover:text-[#C4A5FF] hover:underline transition-colors"
+                    className="mt-6 inline-flex items-center gap-2 text-xs font-bold text-[#C5F542] hover:text-[#E1FF85] hover:underline transition-colors"
                   >
                     <span>View Details</span> <ArrowRight className="h-3.5 w-3.5" />
                   </a>
