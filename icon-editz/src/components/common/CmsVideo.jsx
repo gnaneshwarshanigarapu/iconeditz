@@ -24,7 +24,9 @@ export default function CmsVideo({
   const [hasStarted, setHasStarted] = useState(false)
 
   const resolvedVideo = resolveVideoUrl(videoUrl)
-  const resolvedPoster = resolveMediaUrl(thumbnailUrl || poster || image)
+  const rawPoster = resolveMediaUrl(thumbnailUrl || poster || image, '')
+  const isBrandLogoPoster = /og-icon-editz\.png|icon-editz\.jpg/i.test(rawPoster)
+  const resolvedPoster = resolvedVideo && isBrandLogoPoster ? '' : rawPoster
 
   const isAutoplay = Boolean(autoplay)
   const isMuted = isAutoplay ? true : Boolean(muted)
@@ -100,7 +102,7 @@ export default function CmsVideo({
   return (
     <div
       ref={containerRef}
-      className={`relative w-full overflow-hidden bg-[#07040e] rounded-xl flex items-center justify-center ${aspectClass} ${className}`}
+      className={`relative w-full overflow-hidden bg-[#09090D] rounded-xl flex items-center justify-center ${aspectClass} ${className}`}
       style={aspectRatio === 'auto' && detectedRatio ? { aspectRatio: detectedRatio } : undefined}
     >
       {resolvedVideo ? (
@@ -127,7 +129,7 @@ export default function CmsVideo({
               onClick={handleManualPlay}
               className="absolute inset-0 z-10 flex cursor-pointer items-center justify-center bg-black/40 backdrop-blur-[2px] transition-opacity duration-300 hover:bg-black/20"
             >
-              <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#8B4DFF] hover:bg-[#A66BFF] text-white shadow-xl shadow-[#8B4DFF]/30 transition-transform duration-300 hover:scale-110">
+              <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#7547F8] hover:bg-[#A879FF] text-white shadow-xl shadow-[#7547F8]/30 transition-transform duration-300 hover:scale-110">
                 <FiPlay className="text-2xl ml-1 fill-white text-white" />
               </div>
             </div>

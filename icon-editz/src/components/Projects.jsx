@@ -3,9 +3,10 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { useCmsPage } from '../services/cms'
 import { useCMS } from '../hooks/useCMS'
 import { staggerContainer, fadeInUp, scaleIn } from '../utils/animations'
-import { FiPlay, FiExternalLink } from 'react-icons/fi'
-import { resolveVideoUrl, resolveMediaUrl } from '../utils/media'
+import { FiExternalLink } from 'react-icons/fi'
+import { resolveVideoUrl } from '../utils/media'
 import VideoPreviewModal from './common/VideoPreviewModal'
+import DirectVideoCard from './common/DirectVideoCard'
 
 /**
  * Normalizes raw project record from Supabase or CMS into canonical shape.
@@ -30,7 +31,7 @@ function normalizeProject(item) {
     client: String(item.client || ''),
     projectLink: item.projectLink || item.project_url || item.url || '',
     videoUrl: resolveVideoUrl(item.videoUrl || item.video || item.demo_video || item.demoVideo || ''),
-    thumbnailUrl: resolveMediaUrl(item.videoThumbnailUrl || item.video_thumbnail_url || item.thumbnailUrl || item.thumbnail || item.image_url || item.image || '', ''),
+    thumbnailUrl: '',
     aspectRatio: item.aspectRatio || item.aspect_ratio || 'auto',
     fitMode: item.fitMode || item.fit_mode || 'contain',
     autoplay: Boolean(item.autoplay ?? item.auto_play ?? item.videoSettings?.autoplay ?? false),
@@ -127,15 +128,9 @@ export default function Projects() {
           )}
 
           {/* Responsive Editorial Portfolio Grid: 3-col desktop, 2-col tablet, 1-col mobile */}
-          <motion.div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-7 items-stretch">
+          <motion.div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-7 items-start">
             <AnimatePresence>
-              {filteredProjects.map((project, index) => {
-                const videoPreviewSrc = project.videoUrl
-                  ? project.videoUrl.includes('#t=')
-                    ? project.videoUrl
-                    : `${project.videoUrl}#t=1.2`
-                  : ''
-                return (
+              {filteredProjects.map((project, index) => (
                 <motion.div
                   key={project.id || project.title || index}
                   variants={scaleIn}
@@ -150,35 +145,14 @@ export default function Projects() {
                     className="rounded-2xl border border-[#292630] bg-[#15141B] overflow-hidden hover:border-[#7547F8]/50 transition-all duration-300 h-full flex flex-col shadow-lg cursor-pointer"
                     onClick={() => setSelectedProject(project)}
                   >
-                    {/* Large 16:9 Thumbnail Container */}
-                    <div className="relative aspect-video w-full overflow-hidden bg-[#101015]">
-                      {project.thumbnailUrl ? (
-                        <img
-                          src={project.thumbnailUrl}
-                          alt={project.title}
-                          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                        />
-                      ) : videoPreviewSrc ? (
-                        <video
-                          src={videoPreviewSrc}
-                          preload="metadata"
-                          muted
-                          playsInline
-                          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                        />
-                      ) : (
-                        <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-[#101015] p-6 text-center text-xs font-medium text-[#7C7888]">
-                          <span>Preview unavailable</span>
-                        </div>
-                      )}
-
-                      {/* Subtle Gradient Scrim + Centered Purple Play Button */}
-                      <div className="absolute inset-0 z-10 flex items-center justify-center bg-[#09090D]/25 transition-colors duration-300 group-hover:bg-[#09090D]/10">
-                        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#7547F8] group-hover:bg-[#A879FF] text-[#FFFFFF] shadow-glow-purple transition-all duration-300 group-hover:scale-110">
-                          <FiPlay className="text-lg ml-0.5 fill-white text-white" />
-                        </div>
-                      </div>
-                    </div>
+                    {/* Direct Embedded Video Player */}
+                    <DirectVideoCard
+                      src={project.videoUrl}
+                      title={project.title}
+                      category={project.category}
+                      aspectRatio={project.aspectRatio}
+                      onExpand={() => setSelectedProject(project)}
+                    />
 
                     <div className="p-6 flex-1 flex flex-col justify-between gap-4">
                       <div>
@@ -191,6 +165,18 @@ export default function Projects() {
                         <p className="text-[#AAA6B5] text-sm leading-relaxed line-clamp-2">
                           {project.description}
                         </p>
+                        {project.tags?.length > 0 && (
+                          <div className="mt-3 flex flex-wrap gap-1.5">
+                            {project.tags.slice(0, 3).map((tag, tagIdx) => (
+                              <span
+                                key={typeof tag === 'string' ? tag : tagIdx}
+                                className="text-[10px] px-2 py-0.5 bg-[#201D29] border border-[#292630] text-[#C4ADFF] rounded-full font-medium"
+                              >
+                                #{String(tag)}
+                              </span>
+                            ))}
+                          </div>
+                        )}
                       </div>
 
                       <div className="flex items-center justify-between pt-3 border-t border-[#292630]/80">
@@ -214,7 +200,7 @@ export default function Projects() {
                     </div>
                   </div>
                 </motion.div>
-              )})}
+              ))}
             </AnimatePresence>
           </motion.div>
         </motion.div>

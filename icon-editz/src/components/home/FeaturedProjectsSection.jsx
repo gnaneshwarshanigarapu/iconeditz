@@ -4,7 +4,8 @@ import { ArrowRight } from 'lucide-react'
 import { FiPlay } from 'react-icons/fi'
 import SectionShell from './SectionShell'
 import VideoPreviewModal from '../common/VideoPreviewModal'
-import { resolveVideoUrl, resolveMediaUrl } from '../../utils/media'
+import DirectVideoCard from '../common/DirectVideoCard'
+import { resolveVideoUrl } from '../../utils/media'
 
 const cardMotion = {
   hidden: { opacity: 0, y: 20 },
@@ -25,8 +26,6 @@ const FeaturedProjectsSection = memo(function FeaturedProjectsSection({ visibleP
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {visibleProjects.map((project, index) => {
           const videoSrc = resolveVideoUrl(project.videoUrl || project.video || project.demo_video || '')
-          const videoPreviewSrc = videoSrc ? (videoSrc.includes('#t=') ? videoSrc : `${videoSrc}#t=1.2`) : ''
-          const posterSrc = resolveMediaUrl(project.thumbnailUrl || project.thumbnail || project.image_url || project.image || '', '')
 
           return (
             <motion.div
@@ -39,35 +38,14 @@ const FeaturedProjectsSection = memo(function FeaturedProjectsSection({ visibleP
                 className="rounded-2xl border border-[#292630] bg-[#15141B] overflow-hidden hover:border-[#7547F8]/50 transition-all duration-300 h-full flex flex-col shadow-lg cursor-pointer"
                 onClick={() => setSelectedProject(project)}
               >
-                {/* Fixed Responsive 16:9 Thumbnail Area */}
-                <div className="relative aspect-video w-full overflow-hidden bg-[#101015]">
-                  {posterSrc ? (
-                    <img
-                      src={posterSrc}
-                      alt={project.title}
-                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                    />
-                  ) : videoPreviewSrc ? (
-                    <video
-                      src={videoPreviewSrc}
-                      preload="metadata"
-                      muted
-                      playsInline
-                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                    />
-                  ) : (
-                    <div className="flex h-full w-full items-center justify-center bg-[#101015] p-6 text-center text-xs font-medium text-[#7C7888]">
-                      Preview unavailable
-                    </div>
-                  )}
-
-                  {/* Centered Circular Purple Play Button */}
-                  <div className="absolute inset-0 z-10 flex items-center justify-center bg-[#09090D]/25 transition-colors duration-300 group-hover:bg-[#09090D]/10">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#7547F8] group-hover:bg-[#A879FF] text-[#FFFFFF] shadow-glow-purple transition-all duration-300 group-hover:scale-110">
-                      <FiPlay className="text-lg ml-0.5 fill-white text-white" />
-                    </div>
-                  </div>
-                </div>
+                {/* Embedded Direct Video Player */}
+                <DirectVideoCard
+                  src={videoSrc}
+                  title={project.title}
+                  category={project.category}
+                  aspectRatio={project.aspectRatio}
+                  onExpand={() => setSelectedProject(project)}
+                />
 
                 <div className="p-6 flex-1 flex flex-col justify-between gap-4">
                   <div>
@@ -98,7 +76,6 @@ const FeaturedProjectsSection = memo(function FeaturedProjectsSection({ visibleP
           isOpen={!!selectedProject}
           onClose={() => setSelectedProject(null)}
           src={resolveVideoUrl(selectedProject.videoUrl || selectedProject.video || selectedProject.demo_video || '')}
-          poster={resolveMediaUrl(selectedProject.thumbnailUrl || selectedProject.thumbnail || selectedProject.image_url || selectedProject.image || '')}
           title={selectedProject.title}
           category={selectedProject.category}
           client={selectedProject.client}

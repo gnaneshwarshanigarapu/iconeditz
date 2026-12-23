@@ -29,12 +29,11 @@ const ShowreelSection = memo(function ShowreelSection({ showreel }) {
         >
           <CmsVideo
             videoUrl={showreel.videoUrl}
-            thumbnailUrl={showreel.thumbnail || showreel.poster}
             aspectRatio={showreel.aspectRatio || '16:9'}
             fitMode={showreel.fitMode || 'contain'}
-            autoplay={Boolean(vs.autoplay ?? showreel.autoplay ?? false)}
+            autoplay={Boolean(vs.autoplay ?? showreel.autoplay ?? true)}
             muted={Boolean(vs.muted ?? showreel.muted ?? true)}
-            loop={Boolean(vs.loop ?? showreel.loop ?? false)}
+            loop={Boolean(vs.loop ?? showreel.loop ?? true)}
             showControls={Boolean(vs.controls ?? showreel.showControls ?? true)}
             playsInline
             title={showreel.title}

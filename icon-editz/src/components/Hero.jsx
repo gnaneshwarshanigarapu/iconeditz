@@ -1,8 +1,9 @@
 import React, { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { FiPlay, FiX } from 'react-icons/fi'
+import { FiPlay, FiX, FiMaximize2 } from 'react-icons/fi'
 import { Link } from 'react-router-dom'
 import { useSiteContent } from '../hooks/useSiteContent'
+import { resolveVideoUrl } from '../utils/media'
 
 export default function Hero({ content: suppliedContent }) {
   const { content: loadedContent } = useSiteContent()
@@ -12,6 +13,7 @@ export default function Hero({ content: suppliedContent }) {
   const [showreelModalOpen, setShowreelModalOpen] = useState(false)
 
   const badges = hero.badges || ['Cinematic Editing', 'Motion Graphics', 'Premium Assets']
+  const heroVideoSrc = resolveVideoUrl(hero.videoUrl || showreel?.videoUrl || '')
 
   if (hero.visible === false) return null
   return (
@@ -99,25 +101,38 @@ export default function Hero({ content: suppliedContent }) {
             <div className="pointer-events-none absolute -inset-4 rounded-3xl bg-[radial-gradient(circle_at_50%_50%,rgba(117,71,248,0.16),transparent_70%)] blur-2xl" />
             <div
               onClick={() => setShowreelModalOpen(true)}
-              className="group relative flex h-[min(380px,calc(100vw-3rem))] w-[min(380px,calc(100vw-3rem))] items-center justify-center rounded-2xl border border-[#292630] bg-[#15141B] p-8 shadow-xl cursor-pointer hover:border-[#7547F8]/50 transition-colors"
+              className="group relative flex w-full max-w-[460px] items-center justify-center rounded-2xl border border-[#292630] bg-[#15141B] p-3 shadow-xl cursor-pointer hover:border-[#7547F8]/50 transition-colors"
             >
-              {/* Original Logo Displayed Purely */}
-              <div className="relative overflow-hidden rounded-xl border border-[#292630] bg-[#09090D] p-4 shadow-lg transition-transform duration-300 group-hover:scale-105">
-                <img
-                  src="/assets/logos/icon-editz.jpg"
-                  alt="ICON EDITZ ALL ROUNDER"
-                  decoding="async"
-                  fetchPriority="high"
-                  className="h-48 sm:h-56 w-auto object-contain rounded-lg"
-                />
-
-                {/* Play Icon Overlay */}
-                <div className="absolute inset-0 bg-[#09090D]/40 flex items-center justify-center opacity-90 group-hover:opacity-100 transition-opacity">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#7547F8] hover:bg-[#A879FF] text-[#FFFFFF] shadow-glow-purple transition-transform duration-300 group-hover:scale-110">
-                    <FiPlay className="text-xl ml-1" />
+              {heroVideoSrc ? (
+                <div className="relative aspect-video w-full overflow-hidden rounded-xl border border-[#292630] bg-[#09090D]">
+                  <video
+                    src={heroVideoSrc}
+                    autoPlay
+                    muted
+                    loop
+                    playsInline
+                    preload="metadata"
+                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+                  />
+                  <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-[#09090D]/80 via-[#09090D]/20 to-transparent p-3">
+                    <span className="text-[11px] font-semibold text-[#FFFFFF]/90">Showreel Preview</span>
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#7547F8] px-3 py-1 text-[11px] font-semibold text-[#FFFFFF] shadow-sm">
+                      <FiMaximize2 className="h-3 w-3" />
+                      <span>Watch Full</span>
+                    </span>
                   </div>
                 </div>
-              </div>
+              ) : (
+                <div className="relative overflow-hidden rounded-xl border border-[#292630] bg-[#09090D] p-4 shadow-lg transition-transform duration-300 group-hover:scale-105">
+                  <img
+                    src="/assets/logos/icon-editz.jpg"
+                    alt="ICON EDITZ ALL ROUNDER"
+                    decoding="async"
+                    fetchPriority="high"
+                    className="h-48 sm:h-56 w-auto object-contain rounded-lg"
+                  />
+                </div>
+              )}
             </div>
           </motion.div>
         </div>
@@ -146,9 +161,8 @@ export default function Hero({ content: suppliedContent }) {
                 <FiX className="text-xl" />
               </button>
               <video
-                src={resolveVideoUrl(showreel?.videoUrl)}
-                poster={resolveMediaUrl(showreel?.thumbnail || showreel?.poster || '/assets/images/og-icon-editz.png')}
-                className="w-full h-full object-cover"
+                src={heroVideoSrc}
+                className="w-full h-full object-contain bg-[#09090D]"
                 controls
                 autoPlay
                 playsInline

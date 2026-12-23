@@ -83,33 +83,33 @@ export default function VideoPreviewModal({
       onClick={onClose}
     >
       <div
-        className={`relative w-full rounded-2xl border border-[#292033] bg-[#110D18] p-5 shadow-2xl space-y-4 my-auto transition-all duration-300 ${wrapperWidthClass}`}
+        className={`relative w-full rounded-2xl border border-[#292630] bg-[#15141B] p-5 shadow-2xl space-y-4 my-auto transition-all duration-300 ${wrapperWidthClass}`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-start justify-between border-b border-white/10 pb-3.5">
+        <div className="flex items-start justify-between border-b border-[#292630] pb-3.5">
           <div className="flex items-center gap-3 min-w-0 pr-2">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#8B4DFF]/20 text-[#8B4DFF] border border-[#8B4DFF]/30">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#7547F8]/20 text-[#A879FF] border border-[#7547F8]/35">
               <FiVideo className="text-lg" />
             </div>
             <div className="min-w-0">
               {category && (
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#8B4DFF] block">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#A879FF] block">
                   {category} {client ? `• ${client}` : ''}
                 </span>
               )}
-              <h3 className="text-base font-bold text-white truncate max-w-full">
+              <h3 className="text-base font-bold text-[#FFFFFF] truncate max-w-full">
                 {title || 'Video Preview'}
               </h3>
               {subtitle && (
-                <p className="text-xs text-text-muted truncate mt-0.5">{subtitle}</p>
+                <p className="text-xs text-[#AAA6B5] truncate mt-0.5">{subtitle}</p>
               )}
             </div>
           </div>
 
           <button
             onClick={onClose}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-text-muted hover:bg-[#8B4DFF] hover:text-white transition-all"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#292630] bg-[#201D29] text-[#AAA6B5] hover:bg-[#7547F8] hover:text-[#FFFFFF] transition-all"
             title="Close Preview (Esc)"
           >
             <FiX className="text-lg" />
@@ -119,9 +119,9 @@ export default function VideoPreviewModal({
         {/* Video Player Container */}
         <div className="relative flex w-full items-center justify-center overflow-hidden rounded-xl bg-black/90 border border-white/10 p-1 min-h-[220px]">
           {!isLoaded && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/60 backdrop-blur-sm z-10">
-              <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#8B4DFF] border-t-transparent mb-2" />
-              <span className="text-xs text-text-muted font-mono">Loading video...</span>
+            <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#09090D]/80 backdrop-blur-sm z-10">
+              <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#7547F8] border-t-transparent mb-2" />
+              <span className="text-xs text-[#AAA6B5] font-mono">Loading video...</span>
             </div>
           )}
 
@@ -149,7 +149,7 @@ export default function VideoPreviewModal({
         {(description || (tags && tags.length > 0)) && (
           <div className="space-y-2.5 pt-1">
             {description && (
-              <p className="text-xs text-[#B8B2C2] leading-relaxed bg-white/[0.02] p-3 rounded-xl border border-white/5">
+              <p className="text-xs text-[#AAA6B5] leading-relaxed bg-[#101015] p-3 rounded-xl border border-[#292630]">
                 {description}
               </p>
             )}
@@ -159,7 +159,7 @@ export default function VideoPreviewModal({
                   {tags.map((tag, idx) => (
                     <span
                       key={idx}
-                      className="rounded-lg bg-[#8B4DFF]/15 border border-[#8B4DFF]/30 px-2.5 py-1 text-[10px] font-semibold text-purple-200 tracking-wide"
+                      className="rounded-lg bg-[#201D29] border border-[#7547F8]/30 px-2.5 py-1 text-[10px] font-semibold text-[#C4ADFF] tracking-wide"
                     >
                       #{tag}
                     </span>
@@ -172,7 +172,7 @@ export default function VideoPreviewModal({
                   href={projectLink}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-xs font-bold text-[#8B4DFF] hover:underline ml-auto"
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-[#A879FF] hover:text-[#FFFFFF] hover:underline ml-auto"
                 >
                   <span>Open Link</span> <FiExternalLink className="text-xs" />
                 </a>
