@@ -35,11 +35,11 @@ const FeaturedProjectsSection = memo(function FeaturedProjectsSection({ visibleP
               className="group flex flex-col h-full"
             >
               <div
-                className="rounded-2xl border border-[#292033] bg-[#110D18] overflow-hidden hover:border-[#46315C] transition-all h-full flex flex-col shadow-sm cursor-pointer"
+                className="rounded-2xl border border-[#27312D] bg-[#111A16] overflow-hidden hover:border-[#8B45F7]/50 transition-all h-full flex flex-col shadow-sm cursor-pointer"
                 onClick={() => setSelectedProject(project)}
               >
                 {/* Fixed Responsive 16:9 Thumbnail Area */}
-                <div className="relative aspect-video w-full overflow-hidden bg-[#07040e]">
+                <div className="relative aspect-video w-full overflow-hidden bg-[#080E0C]">
                   {posterSrc ? (
                     <img
                       src={posterSrc}
@@ -55,32 +55,32 @@ const FeaturedProjectsSection = memo(function FeaturedProjectsSection({ visibleP
                       className="h-full w-full object-cover opacity-85 group-hover:opacity-100 transition-opacity"
                     />
                   ) : (
-                    <div className="flex h-full w-full items-center justify-center p-6 text-center text-xs font-semibold text-[#777080]">
+                    <div className="flex h-full w-full items-center justify-center p-6 text-center text-xs font-semibold text-[#73807A]">
                       No preview available
                     </div>
                   )}
 
                   {/* Centered Circular Purple Play Button */}
-                  <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/30 transition-opacity duration-300 group-hover:bg-black/15">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#8B4DFF] text-white shadow-xl shadow-[#8B4DFF]/40 transition-transform duration-300 group-hover:scale-110">
-                      <FiPlay className="text-xl ml-0.5 fill-white text-white" />
+                  <div className="absolute inset-0 z-10 flex items-center justify-center bg-[#080E0C]/35 transition-opacity duration-300 group-hover:bg-[#080E0C]/15">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#8B45F7] group-hover:bg-[#A879FF] text-[#FFFFFF] shadow-glow-purple transition-all duration-300 group-hover:scale-110">
+                      <FiPlay className="text-xl ml-0.5 fill-[#FFFFFF] text-[#FFFFFF]" />
                     </div>
                   </div>
                 </div>
 
                 <div className="p-6 flex-1 flex flex-col justify-between">
                   <div>
-                    <p className="text-[#8B4DFF] text-xs font-semibold uppercase tracking-wider mb-1">
+                    <p className="text-[#A879FF] text-xs font-semibold uppercase tracking-wider mb-1">
                       {project.category || 'Featured'}
                     </p>
                     <h3 className="text-lg font-bold text-[#FFFFFF] mb-2 line-clamp-1">{project.title}</h3>
-                    <p className="text-[#B8B2C2] text-xs leading-relaxed line-clamp-2">{project.description}</p>
+                    <p className="text-[#B3BDB8] text-xs leading-relaxed line-clamp-2">{project.description}</p>
                   </div>
 
                   <a
                     href="/projects"
                     onClick={(e) => e.stopPropagation()}
-                    className="mt-6 inline-flex items-center gap-2 text-xs font-bold text-[#8B4DFF] hover:underline"
+                    className="mt-6 inline-flex items-center gap-2 text-xs font-bold text-[#A879FF] hover:text-[#C4A5FF] hover:underline transition-colors"
                   >
                     <span>View Details</span> <ArrowRight className="h-3.5 w-3.5" />
                   </a>

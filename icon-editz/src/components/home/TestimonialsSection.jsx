@@ -20,17 +20,17 @@ const TestimonialsSection = memo(function TestimonialsSection({ visibleTestimoni
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ delay: index * 0.05, duration: 0.35 }}
-            className="rounded-2xl border border-[#292033] bg-[#110D18] p-7 transition-colors hover:border-[#46315C]"
+            className="rounded-2xl border border-[#27312D] bg-[#111A16] p-7 transition-colors hover:border-[#8B45F7]/50"
           >
-            <div className="mb-4 flex gap-1 text-[#8B4DFF]">
+            <div className="mb-4 flex gap-1 text-[#8B45F7]">
               {Array.from({ length: item.rating || 5 }).map((_, starIndex) => (
                 <span key={starIndex}>★</span>
               ))}
             </div>
-            <p className="text-sm leading-relaxed text-[#A6ADA8]">“{item.review}”</p>
-            <div className="mt-6 pt-4 border-t border-[#292033]">
-              <p className="font-semibold text-[#F5F5F7] text-sm">{item.name}</p>
-              <p className="mt-0.5 text-xs text-[#707873]">{item.company}</p>
+            <p className="text-sm leading-relaxed text-[#B3BDB8]">“{item.review}”</p>
+            <div className="mt-6 pt-4 border-t border-[#27312D]">
+              <p className="font-semibold text-[#FFFFFF] text-sm">{item.name}</p>
+              <p className="mt-0.5 text-xs text-[#73807A]">{item.company}</p>
             </div>
           </motion.div>
         ))}

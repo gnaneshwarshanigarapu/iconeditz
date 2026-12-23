@@ -3,28 +3,28 @@
 @tailwind utilities;
 
 :root {
-  /* ICON EDITZ BRAND */
-  --brand: #8B4DFF;
-  --brand-hover: #A66BFF;
-  --brand-dark: #6C35D9;
+  /* ICON EDITZ BRAND - OFFICIAL LOGO PALETTE */
+  --brand: #8B45F7;
+  --brand-hover: #C4A5FF;
+  --brand-dark: #6E2EE0;
 
   /* BACKGROUNDS */
-  --background: #070509;
-  --background-secondary: #0B0810;
+  --background: #080E0C;
+  --background-secondary: #0D1511;
 
   /* SURFACES */
-  --surface: #110D18;
-  --surface-hover: #171021;
-  --surface-elevated: #1D1528;
+  --surface: #111A16;
+  --surface-hover: #202923;
+  --surface-elevated: #202923;
 
   /* BORDERS */
-  --border: #292033;
-  --border-hover: #46315C;
+  --border: #27312D;
+  --border-hover: #3A4741;
 
   /* TEXT */
   --text-primary: #FFFFFF;
-  --text-secondary: #B8B2C2;
-  --text-muted: #777080;
+  --text-secondary: #B3BDB8;
+  --text-muted: #73807A;
 
   /* SEMANTIC COLORS */
   --success: #22C55E;
@@ -35,17 +35,17 @@
 
 @layer components {
   .admin-input {
-    @apply w-full rounded-xl border border-[#292033] bg-[#110D18] px-3.5 py-2.5 text-sm text-[#FFFFFF] outline-none transition placeholder:text-[#777080];
+    @apply w-full rounded-xl border border-[#27312D] bg-[#111A16] px-3.5 py-2.5 text-sm text-[#FFFFFF] outline-none transition placeholder:text-[#73807A];
   }
   .admin-input:focus {
-    border-color: #8B4DFF;
-    box-shadow: 0 0 0 3px rgba(139, 77, 255, 0.12);
+    border-color: #8B45F7;
+    box-shadow: 0 0 0 3px rgba(139, 69, 247, 0.16);
   }
   .admin-button-primary {
-    @apply inline-flex items-center gap-2 rounded-xl bg-[#8B4DFF] px-4 py-2.5 text-sm font-semibold text-white shadow-md transition hover:bg-[#A66BFF] disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex items-center gap-2 rounded-xl bg-[#8B45F7] px-4 py-2.5 text-sm font-semibold text-[#FFFFFF] shadow-md transition hover:bg-[#A879FF] disabled:cursor-not-allowed disabled:opacity-60;
   }
   .admin-button-secondary {
-    @apply inline-flex items-center gap-2 rounded-xl border border-[#292033] bg-[#110D18] px-3.5 py-2.5 text-sm font-medium text-[#FFFFFF] transition hover:bg-[#171021] hover:border-[#46315C];
+    @apply inline-flex items-center gap-2 rounded-xl border border-[#27312D] bg-[#111A16] px-3.5 py-2.5 text-sm font-medium text-[#FFFFFF] transition hover:bg-[#202923] hover:border-[#3A4741];
   }
 }
 
@@ -85,8 +85,8 @@ textarea {
 }
 
 ::selection {
-  background: rgba(139, 77, 255, 0.35);
-  color: #ffffff;
+  background: rgba(139, 69, 247, 0.35);
+  color: #FFFFFF;
 }
 
 /* Scrollbar Styling */
@@ -99,7 +99,7 @@ textarea {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #292033;
+  background: #27312D;
   border-radius: 5px;
 }
 
@@ -109,7 +109,7 @@ textarea {
 
 .admin-sidebar-scroll {
   scrollbar-width: thin;
-  scrollbar-color: #292033 var(--background);
+  scrollbar-color: #27312D var(--background);
 }
 
 .admin-sidebar-scroll::-webkit-scrollbar {
@@ -121,7 +121,7 @@ textarea {
 }
 
 .admin-sidebar-scroll::-webkit-scrollbar-thumb {
-  background: #292033;
+  background: #27312D;
   border-radius: 999px;
 }
 
@@ -131,7 +131,7 @@ textarea {
 
 /* Global Utilities */
 .glass-effect {
-  background: rgba(17, 13, 24, 0.85);
+  background: rgba(13, 21, 17, 0.85);
   backdrop-filter: blur(12px);
   border: 1px solid var(--border);
 }
@@ -144,15 +144,15 @@ textarea {
 }
 
 .glow-purple {
-  box-shadow: 0 0 20px rgba(139, 77, 255, 0.08);
+  box-shadow: 0 0 22px rgba(139, 69, 247, 0.16);
 }
 
 .glow-purple-lg {
-  box-shadow: 0 0 30px rgba(139, 77, 255, 0.12);
+  box-shadow: 0 0 32px rgba(139, 69, 247, 0.22);
 }
 
 .glow-purple-xl {
-  box-shadow: 0 0 40px rgba(139, 77, 255, 0.16);
+  box-shadow: 0 0 42px rgba(139, 69, 247, 0.26);
 }
 
 .neon-border {
@@ -165,7 +165,7 @@ textarea {
 
 /* Text Gradients */
 .text-gradient {
-  background: linear-gradient(135deg, #FFFFFF 0%, #8B4DFF 100%);
+  background: linear-gradient(135deg, #FFFFFF 0%, #A879FF 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -288,15 +288,15 @@ textarea {
 .shimmer-purple {
   background: linear-gradient(
     90deg,
-    #110D18 0%,
-    #171021 50%,
-    #110D18 100%
+    #111A16 0%,
+    #202923 50%,
+    #111A16 100%
   );
   background-size: 200% 100%;
   animation: shimmerLoading 1.4s infinite linear;
 }
 
 .shimmer-card {
-  background: #110D18;
-  border: 1px solid #292033;
+  background: #111A16;
+  border: 1px solid #27312D;
 }

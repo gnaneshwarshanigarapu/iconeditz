@@ -55,26 +55,26 @@ export default function ChatWindow({
 
   return (
     <div
-      className="fixed z-50 flex flex-col overflow-hidden bg-[#0a0712] text-white shadow-2xl backdrop-blur-xl border border-violet-500/20
+      className="fixed z-50 flex flex-col overflow-hidden bg-[#080E0C] text-[#FFFFFF] shadow-2xl backdrop-blur-xl border border-[#27312D]
                  inset-0 sm:inset-auto sm:bottom-24 sm:right-6 sm:h-[620px] sm:w-[420px] sm:rounded-3xl animate-fade-in"
     >
       {/* 1. Header */}
-      <div className="flex items-center justify-between border-b border-white/10 bg-gradient-to-r from-[#140b24] via-[#10081d] to-[#0d0618] px-4 py-3.5 shadow-md">
+      <div className="flex items-center justify-between border-b border-[#27312D] bg-gradient-to-r from-[#111A16] via-[#0D1511] to-[#111A16] px-4 py-3.5 shadow-md">
         <div className="flex items-center gap-3">
           {/* Logo Badge */}
-          <div className="relative flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-600 to-purple-600 text-white shadow-lg shadow-violet-900/50 border border-violet-300/40">
+          <div className="relative flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-[#8B45F7] to-[#6E2EE0] text-[#FFFFFF] shadow-glow-purple border border-[#A879FF]/40">
             <FiStar className="h-5 w-5 animate-pulse" />
             {/* Online Status Dot */}
             <span className="absolute -bottom-0.5 -right-0.5 flex h-3 w-3">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500 border-2 border-[#0a0712]"></span>
+              <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500 border-2 border-[#080E0C]"></span>
             </span>
           </div>
 
           <div>
-            <h3 className="font-extrabold text-base tracking-wide text-white flex items-center gap-1.5">
+            <h3 className="font-extrabold text-base tracking-wide text-[#FFFFFF] flex items-center gap-1.5">
               <span>Icon Editz AI</span>
-              <span className="rounded-md bg-violet-500/20 border border-violet-400/30 px-1.5 py-0.5 text-[10px] font-semibold text-violet-300">
+              <span className="rounded-md bg-[#8B45F7]/20 border border-[#8B45F7]/35 px-1.5 py-0.5 text-[10px] font-semibold text-[#C4A5FF]">
                 PRO
               </span>
             </h3>
@@ -111,16 +111,16 @@ export default function ChatWindow({
       <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3 custom-scrollbar bg-radial-dark">
         {/* Welcome Greeting if Chat is Empty */}
         {messages.length === 0 && (
-          <div className="my-6 rounded-2xl border border-violet-500/20 bg-gradient-to-b from-violet-950/30 to-transparent p-5 text-center shadow-lg">
-            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-600 to-purple-600 text-white shadow-lg shadow-violet-900/50">
+          <div className="my-6 rounded-2xl border border-[#27312D] bg-gradient-to-b from-[#111A16] to-transparent p-5 text-center shadow-lg">
+            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#8B45F7] to-[#6E2EE0] text-[#FFFFFF] shadow-glow-purple">
               <FiMessageSquare className="h-6 w-6" />
             </div>
-            <h4 className="text-base font-bold text-white">Hi 👋 Welcome to Icon Editz!</h4>
-            <p className="mt-1.5 text-xs text-text-muted leading-relaxed">
+            <h4 className="text-base font-bold text-[#FFFFFF]">Hi 👋 Welcome to Icon Editz!</h4>
+            <p className="mt-1.5 text-xs text-[#B3BDB8] leading-relaxed">
               I can help you explore editing packs, find presets, verify order downloads, and answer technical support questions.
             </p>
-            <div className="mt-4 pt-3 border-t border-white/10 text-left">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-violet-400 mb-2">
+            <div className="mt-4 pt-3 border-t border-[#27312D] text-left">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[#A879FF] mb-2">
                 Quick Shortcuts:
               </p>
               <QuickActions onSelectAction={handleQuickAction} disabled={isLoading} />
@@ -139,8 +139,8 @@ export default function ChatWindow({
             <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-violet-900/50 border border-violet-500/30 text-violet-200">
               <FiStar className="h-4 w-4 animate-spin" />
             </div>
-            <div className="flex items-center gap-1.5 rounded-2xl bg-[#140f24] px-4 py-2.5 border border-white/10 shadow-md">
-              <span className="text-xs font-semibold text-violet-300">Thinking</span>
+            <div className="flex items-center gap-1.5 rounded-2xl bg-[#111A16] px-4 py-2.5 border border-[#27312D] shadow-md">
+              <span className="text-xs font-semibold text-[#C4A5FF]">Thinking</span>
               <span className="flex gap-1">
                 <span className="h-1.5 w-1.5 rounded-full bg-violet-400 animate-bounce"></span>
                 <span className="h-1.5 w-1.5 rounded-full bg-violet-400 animate-bounce [animation-delay:0.2s]"></span>
@@ -175,13 +175,13 @@ export default function ChatWindow({
 
       {/* 3. Quick Action Chips (when messages exist) */}
       {messages.length > 0 && (
-        <div className="border-t border-white/5 bg-[#0f0a1c]/80 px-2">
+        <div className="border-t border-[#27312D] bg-[#0D1511]/85 px-2">
           <QuickActions onSelectAction={handleQuickAction} disabled={isLoading} />
         </div>
       )}
 
       {/* 4. Input Form Footer */}
-      <div className="border-t border-white/10 bg-[#0d0718] p-3">
+      <div className="border-t border-[#27312D] bg-[#0D1511] p-3">
         <form onSubmit={handleFormSubmit} className="flex items-center gap-2">
           <input
             ref={inputRef}
@@ -191,7 +191,7 @@ export default function ChatWindow({
             maxLength={1000}
             placeholder="Ask about presets, order downloads, pricing..."
             disabled={isLoading}
-            className="flex-1 rounded-xl border border-white/10 bg-black/40 px-3.5 py-2.5 text-xs sm:text-sm text-white placeholder-white/40 outline-none transition-all focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 disabled:opacity-50"
+            className="flex-1 rounded-xl border border-[#27312D] bg-[#080E0C]/80 px-3.5 py-2.5 text-xs sm:text-sm text-[#FFFFFF] placeholder-[#73807A] outline-none transition-all focus:border-[#8B45F7] focus:ring-2 focus:ring-[#8B45F7]/20 disabled:opacity-50"
           />
 
           <button

@@ -8,7 +8,7 @@ export function SkeletonBox({ className = '' }) {
 
 export function SkeletonCard({ children, className = '' }) {
   return (
-    <div className={`relative overflow-hidden rounded-3xl border border-violet-500/15 bg-[#120824]/60 p-6 backdrop-blur-xl shadow-xl ${className}`}>
+    <div className={`relative overflow-hidden rounded-3xl border border-[#27312D] bg-[#111A16]/75 p-6 backdrop-blur-xl shadow-xl ${className}`}>
       {children}
     </div>
   )
@@ -25,15 +25,15 @@ export default function HomeSkeleton() {
         filter: 'blur(4px)',
         transition: { duration: 0.4 },
       }}
-      className="relative min-h-screen w-full overflow-hidden bg-[#05020a] text-white"
+      className="relative min-h-screen w-full overflow-hidden bg-[#080E0C] text-[#FFFFFF]"
     >
       {/* Background Mesh Glows */}
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_left,_rgba(157,92,255,0.25),transparent_35%),radial-gradient(circle_at_bottom_right,_rgba(168,85,247,0.18),transparent_40%)]" />
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_left,_rgba(139,69,247,0.16),transparent_35%),radial-gradient(circle_at_bottom_right,_rgba(32,41,35,0.35),transparent_40%)]" />
 
       {/* NAVBAR SKELETON */}
       <div className="fixed top-6 left-0 z-50 w-full pointer-events-none">
         <div className="mx-auto w-[84%] max-w-[1380px]">
-          <div className="flex h-[60px] items-center justify-between rounded-full border border-violet-500/20 bg-[#130A22]/90 px-6 backdrop-blur-xl shadow-2xl">
+          <div className="flex h-[60px] items-center justify-between rounded-full border border-[#27312D] bg-[#0D1511]/90 px-6 backdrop-blur-xl shadow-2xl">
             {/* Logo */}
             <div className="flex items-center gap-3">
               <SkeletonBox className="h-10 w-10 !rounded-lg" />
@@ -64,7 +64,7 @@ export default function HomeSkeleton() {
 
       {/* HERO SECTION SKELETON */}
       <section id="hero-skeleton" className="relative mx-auto flex min-h-[90vh] max-w-7xl items-center px-6 pb-20 pt-[140px] lg:px-8 lg:pb-24">
-        <div className="absolute inset-0 -z-10 rounded-[2.5rem] border border-violet-500/10 bg-gradient-to-br from-violet-950/20 via-black/40 to-purple-950/20" />
+        <div className="absolute inset-0 -z-10 rounded-[2.5rem] border border-[#27312D]/70 bg-gradient-to-br from-[#0D1511]/70 via-[#080E0C]/50 to-[#111A16]/60" />
         
         <div className="grid w-full gap-12 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16 items-center">
           {/* Left Hero Side */}
@@ -88,7 +88,7 @@ export default function HomeSkeleton() {
 
             {/* Two Action Buttons */}
             <div className="flex flex-wrap gap-4 pt-4">
-              <SkeletonBox className="h-12 w-44 !rounded-full shadow-[0_0_20px_rgba(168,85,247,0.25)]" />
+              <SkeletonBox className="h-12 w-44 !rounded-full shadow-[0_0_22px_rgba(139,69,247,0.18)]" />
               <SkeletonBox className="h-12 w-36 !rounded-full" />
             </div>
 
@@ -104,12 +104,12 @@ export default function HomeSkeleton() {
           {/* Right Hero Side */}
           <div className="relative mx-auto flex w-full justify-center">
             {/* Soft Radial Glow behind card */}
-            <div aria-hidden="true" className="absolute -inset-4 rounded-full bg-[radial-gradient(circle,rgba(168,85,247,0.35),transparent_70%)] blur-3xl animate-pulse" />
+            <div aria-hidden="true" className="absolute -inset-4 rounded-full bg-[radial-gradient(circle,rgba(139,69,247,0.20),transparent_70%)] blur-3xl animate-pulse" />
             
             {/* Large Rounded Card */}
-            <div className="relative flex h-[min(420px,calc(100vw-3rem))] w-[min(420px,calc(100vw-3rem))] items-center justify-center rounded-3xl border border-violet-500/25 bg-[#140a26]/70 shadow-[0_24px_70px_rgba(0,0,0,.6)] backdrop-blur-2xl">
+            <div className="relative flex h-[min(420px,calc(100vw-3rem))] w-[min(420px,calc(100vw-3rem))] items-center justify-center rounded-3xl border border-[#27312D] bg-[#111A16]/80 shadow-[0_24px_70px_rgba(0,0,0,.6)] backdrop-blur-2xl">
               {/* Pulsing Play Icon Placeholder */}
-              <div className="flex h-20 w-20 items-center justify-center rounded-full border border-violet-400/40 bg-gradient-to-tr from-violet-600/30 to-fuchsia-600/30 text-violet-300 shadow-[0_0_35px_rgba(168,85,247,0.4)] animate-pulse">
+              <div className="flex h-20 w-20 items-center justify-center rounded-full border border-[#8B45F7]/40 bg-gradient-to-tr from-[#8B45F7]/30 to-[#202923]/80 text-[#A879FF] shadow-[0_0_30px_rgba(139,69,247,0.24)] animate-pulse">
                 <Play className="h-8 w-8 ml-1 fill-current opacity-70" />
               </div>
             </div>
@@ -205,7 +205,7 @@ export default function HomeSkeleton() {
       </section>
 
       {/* FOOTER SKELETON */}
-      <footer className="border-t border-violet-500/15 bg-[#070310] py-16 px-6 lg:px-8">
+      <footer className="border-t border-[#27312D] bg-[#080E0C] py-16 px-6 lg:px-8">
         <div className="mx-auto max-w-7xl grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4">
           {/* Col 1 */}
           <div className="space-y-4">

@@ -46,12 +46,12 @@ export default function PremiumHomepage() {
     .sort((a, b) => (a.content?._meta?.sortOrder ?? 0) - (b.content?._meta?.sortOrder ?? 0))
 
   return (
-    <div className="relative min-h-screen bg-[#050308] text-white">
+    <div className="relative min-h-screen bg-[#080E0C] text-[#FFFFFF]">
       {/* Seamless Continuous Background Gradient */}
-      <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,#050308_0%,#07040D_18%,#0A0613_35%,#0D0718_55%,#090512_75%,#050308_100%)]" />
+      <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,#080E0C_0%,#0A120F_20%,#0D1511_45%,#111A16_65%,#0A120F_85%,#080E0C_100%)]" />
       
       {/* Subtle Radial Purple Glow near Hero-Showreel boundary */}
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_15%,rgba(139,77,255,0.07)_0%,rgba(139,77,255,0.025)_35%,transparent_70%)]" />
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_15%,rgba(139,69,247,0.08)_0%,rgba(139,69,247,0.025)_35%,transparent_70%)]" />
 
       {homeSections.map((section) => (
         <Suspense key={section.id} fallback={<SectionSkeleton />}>
