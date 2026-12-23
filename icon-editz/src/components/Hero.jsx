@@ -27,7 +27,7 @@ export default function Hero({ content: suppliedContent }) {
           >
             {/* Eyebrow / Tagline */}
             <div>
-              <span className="inline-flex items-center rounded-full border border-[#303030] bg-[#252F13] px-3.5 py-1 text-xs font-semibold uppercase tracking-[0.22em] text-[#C5F542]">
+              <span className="inline-flex items-center rounded-full border border-[#292630] bg-[#15141B] px-3.5 py-1 text-xs font-semibold uppercase tracking-[0.22em] text-[#A879FF]">
                 {hero.eyebrow || hero.badgeText || 'CREATIVE TECHNOLOGY STUDIO'}
               </span>
             </div>
@@ -38,20 +38,20 @@ export default function Hero({ content: suppliedContent }) {
                 hero.heading
               ) : (
                 <>
-                  Make Your Vision <span className="text-[#C5F542]">Stand Out.</span>
+                  Make Your Vision <span className="text-[#A879FF]">Stand Out.</span>
                 </>
               )}
             </h1>
 
             {/* Subtitle */}
             {(hero.subtitle || hero.titleLine2) && (
-              <p className="text-base sm:text-lg font-medium text-[#B9B9B9]">
+              <p className="text-base sm:text-lg font-medium text-[#AAA6B5]">
                 {hero.subtitle || hero.titleLine2}
               </p>
             )}
 
             {/* Description */}
-            <p className="text-sm sm:text-base leading-relaxed text-[#B9B9B9] max-w-xl font-normal">
+            <p className="text-sm sm:text-base leading-relaxed text-[#AAA6B5] max-w-xl font-normal">
               {hero.description ||
                 'From cinematic video editing to premium creative assets, ICON EDITZ brings everything you need to create powerful visual experiences.'}
             </p>
@@ -60,17 +60,17 @@ export default function Hero({ content: suppliedContent }) {
             <div className="flex flex-wrap items-center gap-4 pt-2">
               <Link
                 to={hero.primaryUrl || hero.primaryHref || hero.primaryCtaLink || '/store'}
-                className="inline-flex items-center gap-2.5 rounded-full bg-[#C5F542] hover:bg-[#E1FF85] px-7 py-3.5 text-sm font-bold text-[#0A0A0A] shadow-sm transition-all duration-200"
+                className="inline-flex items-center gap-2.5 rounded-full bg-gradient-to-r from-[#7547F8] to-[#5B32D6] hover:from-[#8A61FA] hover:to-[#7547F8] px-7 py-3.5 text-sm font-semibold text-[#FFFFFF] shadow-glow-purple transition-all duration-200"
               >
                 <span>{hero.primaryCtaText || hero.primaryLabel || 'Explore Store'}</span>
-                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#0A0A0A]/15 text-xs">
+                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-white/15 text-xs">
                   →
                 </span>
               </Link>
 
               <Link
                 to={hero.secondaryUrl || hero.secondaryHref || hero.secondaryCtaLink || '/projects'}
-                className="inline-flex items-center gap-2 rounded-full border border-[#303030] bg-transparent hover:bg-[#171717] hover:border-[#C5F542]/60 px-7 py-3.5 text-sm font-semibold text-[#FFFFFF] transition-all duration-200"
+                className="inline-flex items-center gap-2 rounded-full border border-[#292630] bg-transparent hover:bg-[#15141B] hover:border-[#7547F8]/50 px-7 py-3.5 text-sm font-semibold text-[#FFFFFF] transition-all duration-200"
               >
                 <span>{hero.secondaryCtaText || hero.secondaryLabel || 'View Our Work'}</span>
               </Link>
@@ -81,7 +81,7 @@ export default function Hero({ content: suppliedContent }) {
               {badges.map((badge, idx) => (
                 <span
                   key={idx}
-                  className="rounded-full border border-[#303030] bg-[#171717] px-3.5 py-1 text-xs font-medium text-[#B9B9B9]"
+                  className="rounded-full border border-[#292630] bg-[#15141B] px-3.5 py-1 text-xs font-medium text-[#AAA6B5]"
                 >
                   {badge}
                 </span>
@@ -96,13 +96,13 @@ export default function Hero({ content: suppliedContent }) {
             transition={{ duration: 0.6, delay: 0.1 }}
             className="lg:col-span-5 relative flex justify-center lg:justify-end"
           >
-            <div className="pointer-events-none absolute -inset-4 rounded-3xl bg-[radial-gradient(circle_at_50%_50%,rgba(197,245,66,0.12),transparent_70%)] blur-2xl" />
+            <div className="pointer-events-none absolute -inset-4 rounded-3xl bg-[radial-gradient(circle_at_50%_50%,rgba(117,71,248,0.16),transparent_70%)] blur-2xl" />
             <div
               onClick={() => setShowreelModalOpen(true)}
-              className="group relative flex h-[min(380px,calc(100vw-3rem))] w-[min(380px,calc(100vw-3rem))] items-center justify-center rounded-2xl border border-[#303030] bg-[#171717] p-8 shadow-xl cursor-pointer hover:border-[#C5F542]/50 transition-colors"
+              className="group relative flex h-[min(380px,calc(100vw-3rem))] w-[min(380px,calc(100vw-3rem))] items-center justify-center rounded-2xl border border-[#292630] bg-[#15141B] p-8 shadow-xl cursor-pointer hover:border-[#7547F8]/50 transition-colors"
             >
               {/* Original Logo Displayed Purely */}
-              <div className="relative overflow-hidden rounded-xl border border-[#303030] bg-[#0A0A0A] p-4 shadow-lg transition-transform duration-300 group-hover:scale-105">
+              <div className="relative overflow-hidden rounded-xl border border-[#292630] bg-[#09090D] p-4 shadow-lg transition-transform duration-300 group-hover:scale-105">
                 <img
                   src="/assets/logos/icon-editz.jpg"
                   alt="ICON EDITZ ALL ROUNDER"
@@ -112,8 +112,8 @@ export default function Hero({ content: suppliedContent }) {
                 />
 
                 {/* Play Icon Overlay */}
-                <div className="absolute inset-0 bg-[#0A0A0A]/45 flex items-center justify-center opacity-90 group-hover:opacity-100 transition-opacity">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#C5F542] hover:bg-[#E1FF85] text-[#0A0A0A] shadow-glow-lime transition-transform duration-300 group-hover:scale-110">
+                <div className="absolute inset-0 bg-[#09090D]/40 flex items-center justify-center opacity-90 group-hover:opacity-100 transition-opacity">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#7547F8] hover:bg-[#A879FF] text-[#FFFFFF] shadow-glow-purple transition-transform duration-300 group-hover:scale-110">
                     <FiPlay className="text-xl ml-1" />
                   </div>
                 </div>
@@ -136,11 +136,11 @@ export default function Hero({ content: suppliedContent }) {
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
-              className="relative w-full max-w-5xl aspect-video bg-[#171717] rounded-2xl overflow-hidden border border-[#303030] shadow-2xl"
+              className="relative w-full max-w-5xl aspect-video bg-[#15141B] rounded-2xl overflow-hidden border border-[#292630] shadow-2xl"
             >
               <button
                 onClick={() => setShowreelModalOpen(false)}
-                className="absolute top-4 right-4 z-10 p-3 bg-[#0A0A0A]/85 text-[#FFFFFF] rounded-full hover:bg-[#C5F542] hover:text-[#0A0A0A] transition-colors"
+                className="absolute top-4 right-4 z-10 p-3 bg-[#09090D]/85 text-[#FFFFFF] rounded-full hover:bg-[#7547F8] transition-colors"
                 aria-label="Close Showreel"
               >
                 <FiX className="text-xl" />

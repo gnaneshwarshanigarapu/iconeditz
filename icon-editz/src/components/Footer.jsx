@@ -59,12 +59,12 @@ export default function Footer() {
   }
 
   return (
-    <footer className="border-t border-[#303030] bg-[#0A0A0A] text-[#FFFFFF]">
+    <footer className="border-t border-[#292630] bg-[#09090D] text-[#FFFFFF]">
       <div className="mx-auto grid max-w-7xl gap-10 px-6 py-16 sm:grid-cols-2 lg:grid-cols-4 lg:px-8">
         {/* Brand info */}
         <div className="space-y-4">
           <div className="flex items-center gap-3">
-            <div className="h-9 w-9 rounded-full border border-[#303030] overflow-hidden flex items-center justify-center">
+            <div className="h-9 w-9 rounded-full border border-[#292630] overflow-hidden flex items-center justify-center">
               <img
                 src={content.logo || "/assets/logos/icon-editz.jpg"}
                 alt={content.brandName || 'ICON EDITZ'}
@@ -76,7 +76,7 @@ export default function Footer() {
             </span>
           </div>
 
-          <p className="text-xs leading-relaxed text-[#B9B9B9] max-w-xs font-normal">
+          <p className="text-xs leading-relaxed text-[#AAA6B5] max-w-xs font-normal">
             {content.description}
           </p>
 
@@ -92,7 +92,7 @@ export default function Footer() {
                     href={url}
                     target="_blank"
                     rel="noreferrer"
-                    className="grid h-9 w-9 place-items-center rounded-full border border-[#303030] bg-[#171717] text-[#B9B9B9] transition-colors hover:border-[#C5F542] hover:text-[#C5F542]"
+                    className="grid h-9 w-9 place-items-center rounded-full border border-[#292630] bg-[#15141B] text-[#AAA6B5] transition-colors hover:border-[#7547F8] hover:text-[#C4ADFF]"
                   >
                     <Icon className="text-xs" />
                   </a>
@@ -106,7 +106,7 @@ export default function Footer() {
           <h3 className="text-xs font-bold text-[#FFFFFF] uppercase tracking-wider">Navigation</h3>
           <div className="space-y-2">
             {quickLinksList.map((link) => (
-              <Link key={link.label} to={link.url} className="block text-xs text-[#B9B9B9] hover:text-[#C5F542] transition-colors">
+              <Link key={link.label} to={link.url} className="block text-xs text-[#AAA6B5] hover:text-[#C4ADFF] transition-colors">
                 {link.label}
               </Link>
             ))}
@@ -116,10 +116,10 @@ export default function Footer() {
         {/* Contact info */}
         <div className="space-y-3">
           <h3 className="text-xs font-bold text-[#FFFFFF] uppercase tracking-wider">Studio Contact</h3>
-          <div className="space-y-2 text-xs text-[#B9B9B9]">
+          <div className="space-y-2 text-xs text-[#AAA6B5]">
             <p className="text-[#FFFFFF] font-medium">{content.contactName}</p>
             <p>{content.contactAddress}</p>
-            <a href={`mailto:${content.contactEmail}`} className="block text-[#C5F542] hover:text-[#E1FF85] hover:underline">
+            <a href={`mailto:${content.contactEmail}`} className="block text-[#A879FF] hover:text-[#C4ADFF] hover:underline">
               {content.contactEmail}
             </a>
           </div>
@@ -130,7 +130,7 @@ export default function Footer() {
           <h3 className="text-xs font-bold text-[#FFFFFF] uppercase tracking-wider">
             {content.newsletterTitle || 'Preset Drops & Updates'}
           </h3>
-          <p className="text-xs text-[#B9B9B9] leading-relaxed">
+          <p className="text-xs text-[#AAA6B5] leading-relaxed">
             {content.newsletterDescription || 'Subscribe for free video editing presets, LUT giveaways, and tutorial releases.'}
           </p>
           <form onSubmit={subscribe} className="flex gap-2 pt-1">
@@ -140,20 +140,20 @@ export default function Footer() {
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               placeholder={content.newsletterInputPlaceholder || 'Your email address'}
-              className="min-w-0 flex-1 rounded-full border border-[#303030] bg-[#171717] px-4 py-2.5 text-xs text-[#FFFFFF] outline-none focus:border-[#C5F542] placeholder:text-[#858585]"
+              className="min-w-0 flex-1 rounded-full border border-[#292630] bg-[#15141B] px-4 py-2.5 text-xs text-[#FFFFFF] outline-none focus:border-[#7547F8] placeholder:text-[#7C7888]"
             />
             <button
               type="submit"
-              className="rounded-full bg-[#C5F542] hover:bg-[#E1FF85] px-5 py-2.5 text-xs font-bold text-[#0A0A0A] shadow-sm transition-colors"
+              className="rounded-full bg-[#7547F8] hover:bg-[#A879FF] px-5 py-2.5 text-xs font-bold text-[#FFFFFF] shadow-sm transition-colors"
             >
               {content.newsletterButtonText || 'Join'}
             </button>
           </form>
-          {notice && <p className="text-[11px] text-[#C5F542]">{notice}</p>}
+          {notice && <p className="text-[11px] text-[#A879FF]">{notice}</p>}
         </div>
       </div>
 
-      <div className="mx-auto flex max-w-7xl flex-col gap-4 border-t border-[#303030] px-6 py-6 text-[11px] text-[#858585] sm:flex-row sm:items-center sm:justify-between lg:px-8">
+      <div className="mx-auto flex max-w-7xl flex-col gap-4 border-t border-[#292630] px-6 py-6 text-[11px] text-[#7C7888] sm:flex-row sm:items-center sm:justify-between lg:px-8">
         <p>{(content.copyrightText || '© {year} Icon Editz. All rights reserved.').replace('{year}', new Date().getFullYear())}</p>
         <div className="flex gap-4">
           <Link to="/privacy" className="hover:text-[#FFFFFF] transition-colors">Privacy Policy</Link>

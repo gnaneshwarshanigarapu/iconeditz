@@ -59,11 +59,11 @@ export default function Store() {
   return (
     <main className="relative mx-auto max-w-7xl px-3 pb-24 pt-24 sm:px-6 lg:px-8 space-y-6 sm:space-y-8">
       {/* Top Banner Box */}
-      <header className="rounded-2xl border border-[#303030] bg-[#171717] p-5 sm:p-10 shadow-2xl">
+      <header className="rounded-2xl border border-[#292630] bg-[#15141B] p-5 sm:p-10 shadow-2xl">
         <h1 className="text-2xl font-extrabold text-[#FFFFFF] sm:text-4xl lg:text-5xl">
           {hero.heading || 'Premium Creative Assets'}
         </h1>
-        <p className="mt-2 text-xs font-medium leading-relaxed text-[#B9B9B9] sm:mt-3 sm:text-base">
+        <p className="mt-2 text-xs font-medium leading-relaxed text-[#AAA6B5] sm:mt-3 sm:text-base">
           {hero.description || 'Templates, presets and creative tools built to make your next project stand out.'}
         </p>
       </header>
@@ -79,8 +79,8 @@ export default function Store() {
               onClick={() => setFilters((prev) => ({ ...prev, category: cat }))}
               className={`whitespace-nowrap rounded-full px-4 py-2 text-xs font-bold transition-all duration-200 sm:px-5 sm:py-2.5 sm:text-sm ${
                 isActive
-                  ? 'bg-[#C5F542] text-[#0A0A0A] shadow-sm'
-                  : 'border border-[#303030] bg-[#171717] text-[#B9B9B9] hover:bg-[#202020] hover:text-[#FFFFFF]'
+                  ? 'bg-[#7547F8] text-[#FFFFFF] shadow-glow-purple'
+                  : 'border border-[#292630] bg-[#15141B] text-[#AAA6B5] hover:bg-[#201D29] hover:text-[#FFFFFF]'
               }`}
             >
               {cat}
@@ -93,16 +93,16 @@ export default function Store() {
       <button
         type="button"
         onClick={openDrawer}
-        className="flex h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-[#303030] bg-[#171717] px-4 text-xs font-semibold text-[#FFFFFF] shadow-lg transition hover:border-[#C5F542]/50 hover:bg-[#202020] lg:hidden"
+        className="flex h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-[#292630] bg-[#15141B] px-4 text-xs font-semibold text-[#FFFFFF] shadow-lg transition hover:border-[#7547F8]/50 hover:bg-[#201D29] lg:hidden"
       >
-        <SlidersHorizontal className="h-4 w-4 text-[#C5F542]" />
+        <SlidersHorizontal className="h-4 w-4 text-[#A879FF]" />
         FILTERS & CATEGORIES
       </button>
 
       {/* Main Grid Layout (Sidebar + 2-Col Mobile / 4-Col Desktop Product Cards) */}
       <div className="grid gap-6 lg:grid-cols-[240px_minmax(0,1fr)] xl:grid-cols-[260px_minmax(0,1fr)]">
         {/* Left Sidebar Filters */}
-        <aside className="hidden h-fit rounded-2xl border border-[#303030] bg-[#171717] p-5 shadow-xl lg:sticky lg:top-28 lg:block">
+        <aside className="hidden h-fit rounded-2xl border border-[#292630] bg-[#15141B] p-5 shadow-xl lg:sticky lg:top-28 lg:block">
           <FilterSidebar filters={filters} setFilters={setFilters} />
         </aside>
 
@@ -130,35 +130,35 @@ function FilterSidebar({ filters, setFilters }) {
 
   return (
     <div className="space-y-6 text-xs">
-      <p className="font-mono font-bold uppercase tracking-widest text-[#858585]">
+      <p className="font-mono font-bold uppercase tracking-widest text-[#7C7888]">
         FILTERS
       </p>
 
       {/* Search Assets */}
       <div className="relative">
-        <Search className="absolute left-3 top-3 h-4 w-4 text-[#858585]" />
+        <Search className="absolute left-3 top-3 h-4 w-4 text-[#7C7888]" />
         <input
           value={filters.query}
           onChange={(e) => set('query', e.target.value)}
           placeholder="Search assets..."
-          className="w-full rounded-xl border border-[#303030] bg-[#0A0A0A] py-2.5 pl-9 pr-3 text-xs text-[#FFFFFF] outline-none placeholder:text-[#858585] focus:border-[#C5F542]"
+          className="w-full rounded-xl border border-[#292630] bg-[#09090D] py-2.5 pl-9 pr-3 text-xs text-[#FFFFFF] outline-none placeholder:text-[#7C7888] focus:border-[#7547F8]"
         />
       </div>
 
       {/* Sort By Radio Options */}
-      <div className="space-y-3 pt-1 border-t border-[#303030]">
+      <div className="space-y-3 pt-1 border-t border-[#292630]">
         <p className="font-bold text-[#FFFFFF]">Sort By</p>
         <div className="space-y-2">
           {['Newest First', 'Oldest First', 'Price Low → High', 'Price High → Low'].map((opt) => (
             <label
               key={opt}
               onClick={() => set('sort', opt)}
-              className="flex items-center gap-2.5 cursor-pointer text-[#B9B9B9] hover:text-[#FFFFFF] select-none"
+              className="flex items-center gap-2.5 cursor-pointer text-[#AAA6B5] hover:text-[#FFFFFF] select-none"
             >
               <div className={`h-4 w-4 rounded-full border flex items-center justify-center ${
-                filters.sort === opt ? 'border-[#C5F542] bg-[#252F13]' : 'border-[#303030]'
+                filters.sort === opt ? 'border-[#7547F8] bg-[#201D29]' : 'border-[#292630]'
               }`}>
-                {filters.sort === opt && <div className="h-2 w-2 rounded-full bg-[#C5F542]" />}
+                {filters.sort === opt && <div className="h-2 w-2 rounded-full bg-[#A879FF]" />}
               </div>
               <span className={filters.sort === opt ? 'font-bold text-[#FFFFFF]' : ''}>{opt}</span>
             </label>
@@ -167,19 +167,19 @@ function FilterSidebar({ filters, setFilters }) {
       </div>
 
       {/* Price Radio Options */}
-      <div className="space-y-3 pt-3 border-t border-[#303030]">
+      <div className="space-y-3 pt-3 border-t border-[#292630]">
         <p className="font-bold text-[#FFFFFF]">Price</p>
         <div className="space-y-2">
           {['All', 'Free', 'Paid'].map((opt) => (
             <label
               key={opt}
               onClick={() => set('price', opt)}
-              className="flex items-center gap-2.5 cursor-pointer text-[#B9B9B9] hover:text-[#FFFFFF] select-none"
+              className="flex items-center gap-2.5 cursor-pointer text-[#AAA6B5] hover:text-[#FFFFFF] select-none"
             >
               <div className={`h-4 w-4 rounded-full border flex items-center justify-center ${
-                filters.price === opt ? 'border-[#C5F542] bg-[#252F13]' : 'border-[#303030]'
+                filters.price === opt ? 'border-[#7547F8] bg-[#201D29]' : 'border-[#292630]'
               }`}>
-                {filters.price === opt && <div className="h-2 w-2 rounded-full bg-[#C5F542]" />}
+                {filters.price === opt && <div className="h-2 w-2 rounded-full bg-[#A879FF]" />}
               </div>
               <span className={filters.price === opt ? 'font-bold text-[#FFFFFF]' : ''}>{opt}</span>
             </label>
@@ -205,20 +205,20 @@ function MobileFilterDrawer({ draft, setDraft, onApply, onReset, onClose }) {
         exit={{ y: '100%' }}
         transition={{ type: 'spring', damping: 28, stiffness: 280 }}
         onClick={(event) => event.stopPropagation()}
-        className="absolute inset-x-0 bottom-0 max-h-[86vh] overflow-y-auto rounded-t-[24px] border border-[#303030] bg-[#171717] p-6 shadow-2xl space-y-4"
+        className="absolute inset-x-0 bottom-0 max-h-[86vh] overflow-y-auto rounded-t-[24px] border border-[#292630] bg-[#15141B] p-6 shadow-2xl space-y-4"
       >
         <div className="flex items-center justify-between">
           <h2 className="text-base font-bold text-[#FFFFFF]">Filters</h2>
-          <button onClick={onClose} aria-label="Close filters" className="grid h-9 w-9 place-items-center rounded-full bg-[#202020] text-[#FFFFFF]">
+          <button onClick={onClose} aria-label="Close filters" className="grid h-9 w-9 place-items-center rounded-full bg-[#201D29] text-[#FFFFFF]">
             <X className="h-4 w-4" />
           </button>
         </div>
         <FilterSidebar filters={draft} setFilters={setDraft} />
-        <div className="sticky bottom-0 mt-4 grid grid-cols-[1fr_auto] gap-3 border-t border-[#303030] bg-[#171717] pt-4">
-          <button onClick={onApply} className="h-11 rounded-xl bg-[#C5F542] hover:bg-[#E1FF85] text-xs font-bold text-[#0A0A0A] shadow-sm">
+        <div className="sticky bottom-0 mt-4 grid grid-cols-[1fr_auto] gap-3 border-t border-[#292630] bg-[#15141B] pt-4">
+          <button onClick={onApply} className="h-11 rounded-xl bg-gradient-to-r from-[#7547F8] to-[#5B32D6] hover:from-[#8A61FA] hover:to-[#7547F8] text-xs font-bold text-[#FFFFFF] shadow-glow-purple">
             Apply Filters
           </button>
-          <button onClick={onReset} className="h-11 rounded-xl border border-[#303030] px-4 text-xs font-bold text-[#B9B9B9] hover:bg-[#202020]">
+          <button onClick={onReset} className="h-11 rounded-xl border border-[#292630] px-4 text-xs font-bold text-[#AAA6B5] hover:bg-[#201D29]">
             Reset
           </button>
         </div>

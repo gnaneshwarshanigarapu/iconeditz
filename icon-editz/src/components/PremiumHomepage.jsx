@@ -46,12 +46,12 @@ export default function PremiumHomepage() {
     .sort((a, b) => (a.content?._meta?.sortOrder ?? 0) - (b.content?._meta?.sortOrder ?? 0))
 
   return (
-    <div className="relative min-h-screen bg-[#0A0A0A] text-[#FFFFFF]">
-      {/* Seamless Continuous Carbon Background */}
-      <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,#0A0A0A_0%,#0E0E0E_25%,#111111_55%,#0E0E0E_85%,#0A0A0A_100%)]" />
+    <div className="relative min-h-screen bg-[#09090D] text-[#FFFFFF]">
+      {/* Seamless Continuous Midnight Background */}
+      <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,#09090D_0%,#0C0C11_25%,#101015_55%,#0C0C11_85%,#09090D_100%)]" />
       
-      {/* Subtle Acid Lime Ambient Highlight near Hero */}
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_12%,rgba(197,245,66,0.06)_0%,rgba(197,245,66,0.015)_35%,transparent_70%)]" />
+      {/* Subtle Purple Ambient Highlight near Hero */}
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_12%,rgba(117,71,248,0.08)_0%,rgba(117,71,248,0.02)_35%,transparent_70%)]" />
 
       {homeSections.map((section) => (
         <Suspense key={section.id} fallback={<SectionSkeleton />}>

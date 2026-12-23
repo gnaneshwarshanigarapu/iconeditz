@@ -25,8 +25,8 @@ const FaqSection = memo(function FaqSection({ visibleFaq, content = {} }) {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.3 }}
-              className={`overflow-hidden rounded-xl border border-[#303030] transition-colors ${
-                isOpen ? 'bg-[#202020] border-[#C5F542]/50' : 'bg-[#171717] hover:border-[#454545]'
+              className={`overflow-hidden rounded-xl border border-[#292630] transition-colors ${
+                isOpen ? 'bg-[#201D29] border-[#7547F8]/50' : 'bg-[#15141B] hover:border-[#3D3849]'
               }`}
             >
               <button
@@ -35,7 +35,7 @@ const FaqSection = memo(function FaqSection({ visibleFaq, content = {} }) {
                 className="flex w-full items-center justify-between px-6 py-4 text-left"
               >
                 <span className="font-semibold text-[#FFFFFF] text-sm">{item.question}</span>
-                <ChevronDown className={`h-4 w-4 text-[#C5F542] transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
+                <ChevronDown className={`h-4 w-4 text-[#A879FF] transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
               </button>
               <AnimatePresence initial={false}>
                 {isOpen ? (
@@ -44,9 +44,9 @@ const FaqSection = memo(function FaqSection({ visibleFaq, content = {} }) {
                     animate={{ height: 'auto', opacity: 1 }}
                     exit={{ height: 0, opacity: 0 }}
                     transition={{ duration: 0.2 }}
-                    className="overflow-hidden px-6 pb-5 border-t border-[#303030]/60 pt-3"
+                    className="overflow-hidden px-6 pb-5 border-t border-[#292630]/60 pt-3"
                   >
-                    <p className="text-sm leading-relaxed text-[#B9B9B9]">{item.answer}</p>
+                    <p className="text-sm leading-relaxed text-[#AAA6B5]">{item.answer}</p>
                   </motion.div>
                 ) : null}
               </AnimatePresence>

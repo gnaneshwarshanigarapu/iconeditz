@@ -25,7 +25,8 @@ const FeaturedProjectsSection = memo(function FeaturedProjectsSection({ visibleP
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {visibleProjects.map((project, index) => {
           const videoSrc = resolveVideoUrl(project.videoUrl || project.video || project.demo_video || '')
-          const posterSrc = resolveMediaUrl(project.thumbnailUrl || project.thumbnail || project.image_url || project.image || '')
+          const videoPreviewSrc = videoSrc ? (videoSrc.includes('#t=') ? videoSrc : `${videoSrc}#t=1.2`) : ''
+          const posterSrc = resolveMediaUrl(project.thumbnailUrl || project.thumbnail || project.image_url || project.image || '', '')
 
           return (
             <motion.div
@@ -35,54 +36,54 @@ const FeaturedProjectsSection = memo(function FeaturedProjectsSection({ visibleP
               className="group flex flex-col h-full"
             >
               <div
-                className="rounded-2xl border border-[#303030] bg-[#171717] overflow-hidden hover:border-[#C5F542]/50 transition-all h-full flex flex-col shadow-sm cursor-pointer"
+                className="rounded-2xl border border-[#292630] bg-[#15141B] overflow-hidden hover:border-[#7547F8]/50 transition-all duration-300 h-full flex flex-col shadow-lg cursor-pointer"
                 onClick={() => setSelectedProject(project)}
               >
                 {/* Fixed Responsive 16:9 Thumbnail Area */}
-                <div className="relative aspect-video w-full overflow-hidden bg-[#0A0A0A]">
+                <div className="relative aspect-video w-full overflow-hidden bg-[#101015]">
                   {posterSrc ? (
                     <img
                       src={posterSrc}
                       alt={project.title}
-                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                     />
-                  ) : videoSrc ? (
+                  ) : videoPreviewSrc ? (
                     <video
-                      src={videoSrc}
+                      src={videoPreviewSrc}
                       preload="metadata"
                       muted
                       playsInline
-                      className="h-full w-full object-cover opacity-85 group-hover:opacity-100 transition-opacity"
+                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                     />
                   ) : (
-                    <div className="flex h-full w-full items-center justify-center p-6 text-center text-xs font-semibold text-[#858585]">
-                      No preview available
+                    <div className="flex h-full w-full items-center justify-center bg-[#101015] p-6 text-center text-xs font-medium text-[#7C7888]">
+                      Preview unavailable
                     </div>
                   )}
 
-                  {/* Centered Circular Acid Lime Play Button */}
-                  <div className="absolute inset-0 z-10 flex items-center justify-center bg-[#0A0A0A]/35 transition-opacity duration-300 group-hover:bg-[#0A0A0A]/15">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#C5F542] group-hover:bg-[#E1FF85] text-[#0A0A0A] shadow-glow-lime transition-all duration-300 group-hover:scale-110">
-                      <FiPlay className="text-xl ml-0.5 fill-[#0A0A0A] text-[#0A0A0A]" />
+                  {/* Centered Circular Purple Play Button */}
+                  <div className="absolute inset-0 z-10 flex items-center justify-center bg-[#09090D]/25 transition-colors duration-300 group-hover:bg-[#09090D]/10">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#7547F8] group-hover:bg-[#A879FF] text-[#FFFFFF] shadow-glow-purple transition-all duration-300 group-hover:scale-110">
+                      <FiPlay className="text-lg ml-0.5 fill-white text-white" />
                     </div>
                   </div>
                 </div>
 
-                <div className="p-6 flex-1 flex flex-col justify-between">
+                <div className="p-6 flex-1 flex flex-col justify-between gap-4">
                   <div>
-                    <p className="text-[#C5F542] text-xs font-semibold uppercase tracking-wider mb-1">
+                    <p className="text-[#A879FF] text-[11px] font-semibold uppercase tracking-[0.18em] mb-1.5">
                       {project.category || 'Featured'}
                     </p>
                     <h3 className="text-lg font-bold text-[#FFFFFF] mb-2 line-clamp-1">{project.title}</h3>
-                    <p className="text-[#B9B9B9] text-xs leading-relaxed line-clamp-2">{project.description}</p>
+                    <p className="text-[#AAA6B5] text-sm leading-relaxed line-clamp-2">{project.description}</p>
                   </div>
 
                   <a
                     href="/projects"
                     onClick={(e) => e.stopPropagation()}
-                    className="mt-6 inline-flex items-center gap-2 text-xs font-bold text-[#C5F542] hover:text-[#E1FF85] hover:underline transition-colors"
+                    className="inline-flex items-center gap-2 text-xs font-semibold text-[#C4ADFF] hover:text-[#FFFFFF] transition-colors pt-3 border-t border-[#292630]/80"
                   >
-                    <span>View Details</span> <ArrowRight className="h-3.5 w-3.5" />
+                    <span>View Project</span> <ArrowRight className="h-3.5 w-3.5" />
                   </a>
                 </div>
               </div>

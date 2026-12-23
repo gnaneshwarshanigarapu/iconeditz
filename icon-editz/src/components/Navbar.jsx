@@ -16,8 +16,8 @@ const navItems = [
 const linkClass = ({ isActive }) =>
   `inline-flex items-center justify-center rounded-full px-4 py-1.5 text-xs font-semibold whitespace-nowrap transition-all duration-200 ${
     isActive
-      ? 'bg-[#C5F542] text-[#0A0A0A] shadow-sm'
-      : 'text-[#B9B9B9] hover:text-[#FFFFFF] hover:bg-[#202020]'
+      ? 'bg-[#7547F8] text-[#FFFFFF] shadow-sm'
+      : 'text-[#AAA6B5] hover:text-[#FFFFFF] hover:bg-[#201D29]'
   }`
 
 export default function Navbar() {
@@ -37,11 +37,11 @@ export default function Navbar() {
             initial={{ y: -20, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             transition={{ duration: 0.35, ease: 'easeOut' }}
-            className="h-14 rounded-full border border-[#303030] bg-[#111111]/90 px-4 sm:px-6 backdrop-blur-xl shadow-navbar-shadow flex items-center justify-between"
+            className="h-14 rounded-full border border-[#292630] bg-[#09090D]/85 px-4 sm:px-6 backdrop-blur-xl shadow-navbar-shadow flex items-center justify-between"
           >
             {/* Logo */}
             <Link to="/" className="flex items-center gap-3" aria-label={`${brandName} home`}>
-              <div className="h-8 w-8 rounded-full overflow-hidden border border-[#303030] flex-shrink-0">
+              <div className="h-8 w-8 rounded-full overflow-hidden border border-[#292630] flex-shrink-0">
                 <img src={logoUrl} alt={brandName} className="h-full w-full object-cover" />
               </div>
               <span className="text-sm font-bold tracking-tight text-[#FFFFFF]">{brandName}</span>
@@ -60,7 +60,7 @@ export default function Navbar() {
             <button
               type="button"
               onClick={() => setIsOpen(!isOpen)}
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-[#303030] bg-[#171717] text-[#B9B9B9] md:hidden hover:text-[#C5F542] hover:border-[#C5F542]/50 transition-colors"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-[#292630] bg-[#15141B] text-[#AAA6B5] md:hidden hover:text-[#FFFFFF] hover:border-[#7547F8]/50 transition-colors"
               aria-label={isOpen ? 'Close menu' : 'Open menu'}
             >
               {isOpen ? <FiX className="text-lg" /> : <FiMenu className="text-lg" />}
@@ -77,7 +77,7 @@ export default function Navbar() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
             transition={{ duration: 0.2 }}
-            className="fixed inset-x-4 top-24 z-40 rounded-2xl border border-[#303030] bg-[#111111]/95 p-6 shadow-2xl backdrop-blur-2xl md:hidden"
+            className="fixed inset-x-4 top-24 z-40 rounded-2xl border border-[#292630] bg-[#101015]/95 p-6 shadow-2xl backdrop-blur-2xl md:hidden"
           >
             <nav className="flex flex-col gap-2">
               {editableNavItems.filter((item) => item.visible !== false).map((item, idx) => (

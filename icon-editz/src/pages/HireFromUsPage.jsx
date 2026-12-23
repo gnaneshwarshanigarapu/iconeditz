@@ -9,7 +9,7 @@ import PageSkeleton from '../components/loading/PageSkeleton'
 
 const services = ['Video Editing', 'Motion Graphics', 'Branding', 'Logo Design', 'YouTube Editing', 'Instagram Reels', 'Wedding Editing', 'Commercial Ads', 'Other']
 const initialForm = { client_name: '', email: '', phone: '', company: '', project_type: '', budget: '', deadline: '', location: '', service: '', message: '', reference_link: '', preferred_contact: 'Email' }
-const fieldClass = 'mt-2 w-full rounded-xl border border-[#303030] bg-[#0A0A0A] px-4 py-3 text-sm text-[#FFFFFF] outline-none transition focus:border-[#C5F542] focus:ring-2 focus:ring-[#C5F542]/20'
+const fieldClass = 'mt-2 w-full rounded-xl border border-[#292630] bg-[#09090D] px-4 py-3 text-sm text-[#FFFFFF] outline-none transition focus:border-[#7547F8] focus:ring-2 focus:ring-[#7547F8]/20'
 
 export default function HireFromUsPage() {
   const { content } = useCmsPage('hire')
@@ -43,46 +43,46 @@ export default function HireFromUsPage() {
   }
 
   return (
-    <div className="relative overflow-hidden bg-[#0A0A0A] py-32 text-[#FFFFFF]">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_15%_20%,rgba(197,245,66,0.08),transparent_28%),radial-gradient(circle_at_80%_70%,rgba(32,32,32,0.35),transparent_35%)]" />
+    <div className="relative overflow-hidden bg-[#09090D] py-32 text-[#FFFFFF]">
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_15%_20%,rgba(117,71,248,0.12),transparent_28%),radial-gradient(circle_at_80%_70%,rgba(32,29,41,0.35),transparent_35%)]" />
       <div className="relative mx-auto grid max-w-7xl gap-10 px-6 lg:grid-cols-[.82fr_1fr] lg:px-8">
         <motion.section initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} className="self-center space-y-8">
           <div>
-            <span className="inline-flex rounded-full border border-[#303030] bg-[#252F13] px-4 py-2 text-xs font-semibold tracking-[.18em] text-[#C5F542]">{hero.eyebrow || 'BOOK ICON EDITZ'}</span>
+            <span className="inline-flex rounded-full border border-[#292630] bg-[#15141B] px-4 py-2 text-xs font-semibold tracking-[.18em] text-[#A879FF]">{hero.eyebrow || 'BOOK ICON EDITZ'}</span>
             <h1 className="mt-6 text-4xl font-semibold leading-[.98] tracking-tight sm:text-5xl lg:text-6xl">{hero.heading || "Let's Create Something Powerful."}</h1>
-            <p className="mt-6 max-w-xl text-base leading-8 text-[#B9B9B9] sm:text-lg">{hero.description || "Have a project in mind? Let's turn your ideas into engaging visual content."}</p>
+            <p className="mt-6 max-w-xl text-base leading-8 text-[#AAA6B5] sm:text-lg">{hero.description || "Have a project in mind? Let's turn your ideas into engaging visual content."}</p>
           </div>
 
           {/* Smartphone Mockup Card */}
-          <div className="relative max-w-[340px] overflow-hidden rounded-[2.5rem] border-[4px] border-[#303030] bg-[#171717] p-4 shadow-2xl">
-            <div className="mx-auto mb-4 h-4 w-28 rounded-full bg-[#0A0A0A] border border-[#303030]" />
+          <div className="relative max-w-[340px] overflow-hidden rounded-[2.5rem] border-[4px] border-[#292630] bg-[#15141B] p-4 shadow-2xl">
+            <div className="mx-auto mb-4 h-4 w-28 rounded-full bg-[#09090D] border border-[#292630]" />
 
-            <div className="rounded-2xl border border-[#303030] bg-[#111111] p-4 text-center">
-              <div className="relative mx-auto h-20 w-20 overflow-hidden rounded-full border-2 border-[#C5F542] shadow-glow-lime">
+            <div className="rounded-2xl border border-[#292630] bg-[#101015] p-4 text-center">
+              <div className="relative mx-auto h-20 w-20 overflow-hidden rounded-full border-2 border-[#7547F8] shadow-glow-purple">
                 <img src="/assets/logos/icon-editz.jpg" alt="Profile" className="h-full w-full object-cover" />
               </div>
 
               <h3 className="mt-3 text-base font-extrabold text-[#FFFFFF]">{hero.profileName || 'ICON EDITZ'}</h3>
 
-              <button type="button" className="mt-4 w-full rounded-xl bg-[#C5F542] hover:bg-[#E1FF85] py-2 text-xs font-bold text-[#0A0A0A] shadow-sm transition-colors">
+              <button type="button" className="mt-4 w-full rounded-xl bg-gradient-to-r from-[#7547F8] to-[#5B32D6] hover:from-[#8A61FA] hover:to-[#7547F8] py-2 text-xs font-bold text-[#FFFFFF] shadow-sm transition-colors">
                 Follow Us
               </button>
             </div>
 
             <div className="mt-3 grid grid-cols-3 gap-2">
               {['REEL', 'POST', 'VIDEO'].map((tag, idx) => (
-                <div key={idx} className="group relative aspect-[3/4] overflow-hidden rounded-xl border border-[#303030] bg-gradient-to-b from-[#202020] to-[#0A0A0A] p-2 text-left">
-                  <span className="rounded bg-[#252F13] px-1 py-0.5 text-[8px] font-black text-[#C5F542] uppercase">{tag}</span>
+                <div key={idx} className="group relative aspect-[3/4] overflow-hidden rounded-xl border border-[#292630] bg-gradient-to-b from-[#201D29] to-[#09090D] p-2 text-left">
+                  <span className="rounded bg-[#201D29] border border-[#7547F8]/40 px-1 py-0.5 text-[8px] font-black text-[#C4ADFF] uppercase">{tag}</span>
                   <p className="absolute bottom-2 left-2 right-2 text-[10px] font-bold text-[#FFFFFF] leading-tight">Project {idx + 1}</p>
                 </div>
               ))}
             </div>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2">{(contact.cards || ['Fast Response', 'Professional Editing', 'Brand Strategy', 'Worldwide Remote Service']).map((item, index) => { const label = typeof item === 'string' ? item : item.title || item.label || ''; return <div key={`${label}-${index}`} className="flex items-center gap-3 rounded-2xl border border-[#303030] bg-[#171717] p-4 shadow-xl"><span className="grid h-8 w-8 place-items-center rounded-full bg-[#252F13] text-[#C5F542]"><Check className="h-4 w-4" /></span><span className="text-sm font-semibold">{label}</span></div> })}</div>
+          <div className="grid gap-3 sm:grid-cols-2">{(contact.cards || ['Fast Response', 'Professional Editing', 'Brand Strategy', 'Worldwide Remote Service']).map((item, index) => { const label = typeof item === 'string' ? item : item.title || item.label || ''; return <div key={`${label}-${index}`} className="flex items-center gap-3 rounded-2xl border border-[#292630] bg-[#15141B] p-4 shadow-xl"><span className="grid h-8 w-8 place-items-center rounded-full bg-[#201D29] text-[#A879FF]"><Check className="h-4 w-4" /></span><span className="text-sm font-semibold">{label}</span></div> })}</div>
         </motion.section>
 
-        <motion.form initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} onSubmit={submit} className="rounded-[2rem] border border-[#303030] bg-[#171717] p-6 shadow-2xl sm:p-8">
+        <motion.form initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} onSubmit={submit} className="rounded-[2rem] border border-[#292630] bg-[#15141B] p-6 shadow-2xl sm:p-8">
           <div className="grid gap-5 sm:grid-cols-2">
             <Field label={formCms.clientNameLabel || 'Client Name'} required value={form.client_name} onChange={(v) => set('client_name', v)} />
             <Field label={formCms.emailLabel || 'Email Address'} type="email" required value={form.email} onChange={(v) => set('email', v)} />
@@ -92,18 +92,18 @@ export default function HireFromUsPage() {
             <Field label={formCms.budgetLabel || 'Budget'} required value={form.budget} onChange={(v) => set('budget', v)} placeholder={formCms.budgetPlaceholder || 'e.g. ₹25,000–₹50,000'} />
             <Field label={formCms.deadlineLabel || 'Deadline'} type="date" required value={form.deadline} onChange={(v) => set('deadline', v)} />
             <Field label={formCms.locationLabel || 'Location'} required value={form.location} onChange={(v) => set('location', v)} />
-            <label className="block sm:col-span-2"><span className="text-sm font-medium text-[#B9B9B9]">{formCms.serviceLabel || 'Service Required'}</span><select required value={form.service} onChange={(e) => set('service', e.target.value)} className={fieldClass}><option value="">{formCms.servicePlaceholder || 'Select a service'}</option>{services.map((service) => <option key={service}>{service}</option>)}</select></label>
-            <label className="block sm:col-span-2"><span className="text-sm font-medium text-[#B9B9B9]">{formCms.messageLabel || 'Message'}</span><textarea required value={form.message} onChange={(e) => set('message', e.target.value)} rows="4" className={fieldClass} /></label>
+            <label className="block sm:col-span-2"><span className="text-sm font-medium text-[#AAA6B5]">{formCms.serviceLabel || 'Service Required'}</span><select required value={form.service} onChange={(e) => set('service', e.target.value)} className={fieldClass}><option value="">{formCms.servicePlaceholder || 'Select a service'}</option>{services.map((service) => <option key={service}>{service}</option>)}</select></label>
+            <label className="block sm:col-span-2"><span className="text-sm font-medium text-[#AAA6B5]">{formCms.messageLabel || 'Message'}</span><textarea required value={form.message} onChange={(e) => set('message', e.target.value)} rows="4" className={fieldClass} /></label>
             <Field label={formCms.referenceLinkLabel || 'Reference Link'} type="url" value={form.reference_link} onChange={(v) => set('reference_link', v)} placeholder="https://" />
-            <label className="block"><span className="text-sm font-medium text-[#B9B9B9]">{formCms.uploadFilesLabel || 'Upload Files'}</span><input type="file" multiple onChange={(e) => setFiles(Array.from(e.target.files || []))} className="mt-2 block w-full text-sm text-[#B9B9B9] file:mr-3 file:rounded-full file:border-0 file:bg-[#252F13] file:px-4 file:py-2 file:text-sm file:font-semibold file:text-[#C5F542]" />{files.length > 0 && <p className="mt-2 text-xs text-[#858585]">{files.length} file(s) selected</p>}</label>
-            <fieldset className="sm:col-span-2"><legend className="text-sm font-medium text-[#B9B9B9]">{formCms.preferredContactLabel || 'Preferred Contact'}</legend><div className="mt-2 flex flex-wrap gap-3">{['Email', 'WhatsApp', 'Call'].map((option) => <label key={option} className="cursor-pointer"><input className="sr-only" type="radio" checked={form.preferred_contact === option} onChange={() => set('preferred_contact', option)} /><span className={`inline-flex rounded-full border px-4 py-2 text-sm font-semibold ${form.preferred_contact === option ? 'border-[#C5F542] bg-[#C5F542] text-[#0A0A0A]' : 'border-[#303030] bg-[#0A0A0A] text-[#B9B9B9]'}`}>{option}</span></label>)}</div></fieldset>
+            <label className="block"><span className="text-sm font-medium text-[#AAA6B5]">{formCms.uploadFilesLabel || 'Upload Files'}</span><input type="file" multiple onChange={(e) => setFiles(Array.from(e.target.files || []))} className="mt-2 block w-full text-sm text-[#AAA6B5] file:mr-3 file:rounded-full file:border-0 file:bg-[#201D29] file:px-4 file:py-2 file:text-sm file:font-semibold file:text-[#C4ADFF]" />{files.length > 0 && <p className="mt-2 text-xs text-[#7C7888]">{files.length} file(s) selected</p>}</label>
+            <fieldset className="sm:col-span-2"><legend className="text-sm font-medium text-[#AAA6B5]">{formCms.preferredContactLabel || 'Preferred Contact'}</legend><div className="mt-2 flex flex-wrap gap-3">{['Email', 'WhatsApp', 'Call'].map((option) => <label key={option} className="cursor-pointer"><input className="sr-only" type="radio" checked={form.preferred_contact === option} onChange={() => set('preferred_contact', option)} /><span className={`inline-flex rounded-full border px-4 py-2 text-sm font-semibold ${form.preferred_contact === option ? 'border-[#7547F8] bg-[#7547F8] text-[#FFFFFF]' : 'border-[#292630] bg-[#09090D] text-[#AAA6B5]'}`}>{option}</span></label>)}</div></fieldset>
           </div>
           {notice && <p className={`mt-5 rounded-xl border p-3 text-sm ${notice.startsWith('Thank') ? 'border-emerald-400/30 bg-emerald-400/10 text-emerald-100' : 'border-red-400/30 bg-red-400/10 text-red-100'}`}>{notice}</p>}
-          <button disabled={submitting} className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#C5F542] hover:bg-[#E1FF85] px-6 py-4 font-bold text-[#0A0A0A] shadow-sm transition hover:scale-[1.01] disabled:opacity-60">{submitting && <Loader2 className="h-4 w-4 animate-spin" />}{formCms.submitLabel || 'Send Project Enquiry'}</button>
+          <button disabled={submitting} className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#7547F8] to-[#5B32D6] hover:from-[#8A61FA] hover:to-[#7547F8] px-6 py-4 font-bold text-[#FFFFFF] shadow-glow-purple transition hover:scale-[1.01] disabled:opacity-60">{submitting && <Loader2 className="h-4 w-4 animate-spin" />}{formCms.submitLabel || 'Send Project Enquiry'}</button>
         </motion.form>
       </div>
     </div>
   )
 }
 
-function Field({ label, type = 'text', required, value, onChange, placeholder }) { return <label className="block"><span className="text-sm font-medium text-[#B9B9B9]">{label}</span><input required={required} type={type} value={value} onChange={(event) => onChange(event.target.value)} placeholder={placeholder} className={fieldClass} /></label> }
+function Field({ label, type = 'text', required, value, onChange, placeholder }) { return <label className="block"><span className="text-sm font-medium text-[#AAA6B5]">{label}</span><input required={required} type={type} value={value} onChange={(event) => onChange(event.target.value)} placeholder={placeholder} className={fieldClass} /></label> }

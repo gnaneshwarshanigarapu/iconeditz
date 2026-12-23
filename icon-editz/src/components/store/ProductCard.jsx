@@ -21,11 +21,11 @@ export default function ProductCard({ product }) {
   }
 
   return (
-    <article className="group relative flex h-full w-full flex-col overflow-hidden rounded-2xl border border-[#303030] bg-[#171717] shadow-xl transition-all duration-300 hover:-translate-y-1 hover:border-[#C5F542]/50 hover:shadow-2xl">
+    <article className="group relative flex h-full w-full flex-col overflow-hidden rounded-2xl border border-[#292630] bg-[#15141B] shadow-xl transition-all duration-300 hover:-translate-y-1 hover:border-[#7547F8]/50 hover:shadow-2xl">
       <Link to={productPath} className="absolute inset-0 z-0" aria-label={`View ${product.title}`} />
 
       {/* Square Thumbnail Image ratio 1:1 */}
-      <div className="relative z-10 aspect-square w-full overflow-hidden bg-[#0A0A0A]">
+      <div className="relative z-10 aspect-square w-full overflow-hidden bg-[#101015]">
         <img
           src={image}
           alt={product.title}
@@ -39,7 +39,7 @@ export default function ProductCard({ product }) {
 
         {/* Top Left SALE! Badge */}
         {badge && (
-          <span className="absolute left-2 top-2 rounded-md bg-[#C5F542] px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-[#0A0A0A] shadow-md sm:left-3 sm:top-3 sm:px-2.5 sm:py-1 sm:text-[11px]">
+          <span className="absolute left-2 top-2 rounded-md bg-[#7547F8] px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-[#FFFFFF] shadow-md sm:left-3 sm:top-3 sm:px-2.5 sm:py-1 sm:text-[11px]">
             {badge}
           </span>
         )}
@@ -49,7 +49,7 @@ export default function ProductCard({ product }) {
           <button
             type="button"
             onClick={share}
-            className="grid h-7 w-7 place-items-center rounded-full border border-[#303030] bg-[#0A0A0A]/80 text-[#FFFFFF] backdrop-blur transition hover:bg-[#C5F542] hover:text-[#0A0A0A] sm:h-9 sm:w-9"
+            className="grid h-7 w-7 place-items-center rounded-full border border-[#292630] bg-[#09090D]/80 text-[#FFFFFF] backdrop-blur transition hover:bg-[#7547F8] sm:h-9 sm:w-9"
             aria-label="Share product"
           >
             <Share2 className="h-3 w-3 sm:h-4 sm:w-4" />
@@ -60,7 +60,7 @@ export default function ProductCard({ product }) {
       {/* Content Section optimized for 2-column mobile & multi-column desktop */}
       <div className="relative z-10 flex flex-1 flex-col p-3 sm:p-5">
         {/* Category Pill */}
-        <span className="w-fit rounded-full border border-[#C5F542]/30 bg-[#252F13] px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[#C5F542] sm:px-2.5 sm:text-[10px]">
+        <span className="w-fit rounded-full border border-[#7547F8]/30 bg-[#201D29] px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[#C4ADFF] sm:px-2.5 sm:text-[10px]">
           {product.category || 'Asset'}
         </span>
 
@@ -70,18 +70,18 @@ export default function ProductCard({ product }) {
         </h3>
 
         {/* Subtitle Description */}
-        <p className="mt-1 line-clamp-1 text-[10px] leading-relaxed text-[#B9B9B9] sm:mt-1.5 sm:line-clamp-2 sm:text-xs">
+        <p className="mt-1 line-clamp-1 text-[10px] leading-relaxed text-[#AAA6B5] sm:mt-1.5 sm:line-clamp-2 sm:text-xs">
           {product.description || 'Premium creative asset for editors and content creators.'}
         </p>
 
         {/* Price Row */}
         <div className="mt-3 flex items-baseline gap-1.5 sm:mt-4 sm:gap-2">
           {isSale && (
-            <span className="text-[10px] text-[#858585] line-through sm:text-xs">
+            <span className="text-[10px] text-[#7C7888] line-through sm:text-xs">
               Rs {price.toFixed(0)}
             </span>
           )}
-          <span className="text-sm font-extrabold text-[#C5F542] sm:text-xl">
+          <span className="text-sm font-extrabold text-[#FFFFFF] sm:text-xl">
             {isFree ? 'Free' : `Rs ${Number(currentPrice).toFixed(0)}`}
           </span>
         </div>
@@ -90,7 +90,7 @@ export default function ProductCard({ product }) {
         <div className="mt-3 pt-0.5 sm:mt-4 sm:pt-1">
           <Link
             to={productPath}
-            className="flex w-full items-center justify-center rounded-full bg-[#C5F542] hover:bg-[#E1FF85] py-1.5 text-[11px] font-bold text-[#0A0A0A] shadow-sm transition-all duration-300 sm:py-2.5 sm:text-sm"
+            className="flex w-full items-center justify-center rounded-full bg-gradient-to-r from-[#7547F8] to-[#5B32D6] hover:from-[#8A61FA] hover:to-[#7547F8] py-1.5 text-[11px] font-bold text-[#FFFFFF] shadow-glow-purple transition-all duration-300 sm:py-2.5 sm:text-sm"
           >
             Buy Now
           </Link>

@@ -7,7 +7,7 @@ import { useSiteContent } from '../hooks/useSiteContent'
 import { organization, website } from '../utils/schema'
 
 function StablePageShell() {
-  return <div className="min-h-screen bg-[#0A0A0A]" />
+  return <div className="min-h-screen bg-[#09090D]" />
 }
 
 export default function Home() {
@@ -34,7 +34,7 @@ export default function Home() {
   }, [])
 
   return (
-    <div className="relative min-h-screen bg-[#0A0A0A]">
+    <div className="relative min-h-screen bg-[#09090D]">
       <Seo 
         title={seo.title || 'Icon Editz - Premium Video Editing & Motion Graphics'} 
         description={seo.description || 'Premium video editing, motion graphics, and creative storytelling by Icon Editz. We bring your vision to life.'} 
